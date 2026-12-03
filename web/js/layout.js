@@ -110,7 +110,7 @@ const staleDays=()=>Math.max(1,parseInt(S.stale_days,10)||7);
 const ageDays=n=>Math.max(0,Math.floor((Date.now()-new Date(n.updated_on).getTime())/864e5));
 const isStale=n=>{const s=stOf(n);return (s==="대기"||(S.stale_progress==="1"&&s==="진행"))&&ageDays(n)>=staleDays()};   // 마지막 수정일 기준
 const staleBadge=n=>{if(!isStale(n))return"";const a=ageDays(n);return `<span class="stale ${a>=staleDays()*2?"hi":""}" title="${stOf(n)} 상태로 마지막 수정 후 ${a}일 지났습니다 (기준 ${staleDays()}일)">⏳ ${a}일</span>`};
-const starBtn=n=>`<button class="star ${n.starred?"on":""}" data-star-id="${n.issue_id}" title="${n.starred?"즐겨찾기 해제":"즐겨찾기 (목록 맨 위에 고정)"}">${n.starred?"★":"☆"}</button>`;
+const starBtn=n=>`<button class="star ${n.starred?"on":""}" data-star-id="${n.issue_id}" title="${n.starred?"즐겨찾기 해제":"즐겨찾기 (오늘 화면 ★ 즐겨찾기에 모이고, 목록 맨 위에 둬요)"}" aria-label="${n.starred?"즐겨찾기 해제":"즐겨찾기"}">${n.starred?"★":"☆"}</button>`;
 async function toggleStar(id){
   const n=all.find(x=>x.issue_id===id);if(!n)return;
   const v=n.starred?0:1;await post("/api/star",{issue_id:id,starred:v});n.starred=v;renderAll();
