@@ -38,7 +38,7 @@ function openSimilar(n){
   sel=ts.map(t=>t.id);selMode="and";Object.assign(hist,{cat:"전체",per:"all",flag:"",more:60,pop:false});
   $("#q").value="";setNav("history",{keepSel:true});
 }
-/* 목록 한 줄: 제목 · #번호 · 구분 · 태그만 (상태 · 며칠 전 수정 · 비슷한 과거는 노트 본문에서). 제목은 줄 전체 너비, 번호 · 제목 복사와 ☆ 고정은 아랫줄 오른쪽 */
+/* 목록 한 줄: 제목 · #번호 · 구분 · 태그만 (상태 · 며칠 전 수정 · 비슷한 과거는 노트 본문에서). 제목은 줄 전체 너비, 번호 · 제목 복사와 ☆ 즐겨찾기는 아랫줄 오른쪽 */
 const CP_NO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>',CP_T='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
 function nrow(n,o={}){
   const s=stOf(n),c=catOf(n),tier=tierOf(n),drAdded=drManualHas(n.issue_id);
@@ -46,7 +46,7 @@ function nrow(n,o={}){
   const tag=tier==="assigned"?`<span class="tg">내 앞으로</span>`:tier==="watch"?`<span class="tg ghost">관람</span>`:tier==="added"?`<span class="tg ghost">추가됨</span>`:tier==="ref"?`<span class="tg ghost">참조</span>`:"";
   return `<div class="nrow s-${s} ${n.issue_id===cur?"sel":""}${isUnseen(n)?" unseen":""}${drAdded?" drmanual":""}" data-id="${n.issue_id}" role="button" tabindex="0"${o.drag?' draggable="true" title="끌어서 순서를 바꿀 수 있어요"':""}>
     <div class="rb"><div class="rt">${title(n.subject)}</div>
-    <div class="rm"><span>#${n.issue_id}</span>${c!=="기타"?`<span class="cat ${c} mini" title="${esc(n.project)}">${c}</span>`:""}${tag}${todoBadge(n)}<span class="ract">${o.hide?`<button type="button" class="rhide" data-whide="${n.issue_id}" title="${o.hide==="back"?"지켜보는 중 목록에 다시 넣어요":"지켜보는 중 목록에서 숨겨요 (새 활동이 생기면 다시 보여요)"}">${o.hide==="back"?"↩ 되돌리기":"✕ 숨기기"}</button>`:""}${canAddDr?`<button type="button" class="rcp dradd" data-dradd="${n.issue_id}" title="${drAdded?"DR 모아보기에서 빼기":"DR 모아보기에 추가"}" aria-label="${drAdded?"DR 모아보기에서 빼기":"DR 모아보기에 추가"}">${drAdded?"−":"＋"}</button>`:""}<button type="button" class="rcp" data-cpno="${n.issue_id}" title="‘#${n.issue_id}’ 복사" aria-label="번호 복사">${CP_NO}</button><button type="button" class="rcp" data-cpt="${n.issue_id}" title="제목 복사" aria-label="제목 복사">${CP_T}</button><button type="button" class="rstar ${n.starred?"on":""}" data-star-id="${n.issue_id}" title="${n.starred?"고정 해제":"고정: 목록 맨 위에 둬요 (즐겨찾기)"}" aria-label="고정">${n.starred?"★":"☆"}</button></span></div></div></div>`;
+    <div class="rm"><span>#${n.issue_id}</span>${c!=="기타"?`<span class="cat ${c} mini" title="${esc(n.project)}">${c}</span>`:""}${tag}${todoBadge(n)}<span class="ract">${o.hide?`<button type="button" class="rhide" data-whide="${n.issue_id}" title="${o.hide==="back"?"지켜보는 중 목록에 다시 넣어요":"지켜보는 중 목록에서 숨겨요 (새 활동이 생기면 다시 보여요)"}">${o.hide==="back"?"↩ 되돌리기":"✕ 숨기기"}</button>`:""}${canAddDr?`<button type="button" class="rcp dradd" data-dradd="${n.issue_id}" title="${drAdded?"DR 모아보기에서 빼기":"DR 모아보기에 추가"}" aria-label="${drAdded?"DR 모아보기에서 빼기":"DR 모아보기에 추가"}">${drAdded?"−":"＋"}</button>`:""}<button type="button" class="rcp" data-cpno="${n.issue_id}" title="‘#${n.issue_id}’ 복사" aria-label="번호 복사">${CP_NO}</button><button type="button" class="rcp" data-cpt="${n.issue_id}" title="제목 복사" aria-label="제목 복사">${CP_T}</button><button type="button" class="rstar ${n.starred?"on":""}" data-star-id="${n.issue_id}" title="${n.starred?"즐겨찾기 해제":"즐겨찾기: 오늘 화면 ★ 즐겨찾기에 모이고, 목록에서도 맨 위에 둬요"}" aria-label="${n.starred?"즐겨찾기 해제":"즐겨찾기"}">${n.starred?"★":"☆"}</button></span></div></div></div>`;
 }
 function wireRows(root){
   root.querySelectorAll(".nrow").forEach(r=>{
@@ -69,7 +69,7 @@ function wireRows(root){
   });
   wireStars(root);
 }
-/* ---------- 오늘 '지금 할 일' 정렬: 기본 · 최신순(레드마인 수정일) · 등록순(일감 번호) · 내 순서(끌어서). 고정(★)한 것은 항상 맨 위 ---------- */
+/* ---------- 오늘 '지금 할 일' 정렬: 기본 · 최신순(레드마인 수정일) · 등록순(일감 번호) · 내 순서(끌어서). 즐겨찾기(★)한 것은 항상 맨 위 ---------- */
 const TSORT=[["default","기본","내 작업 먼저, 오래 둔 것부터"],["new","최신순","레드마인 수정일이 최근인 것부터"],["reg","등록순","먼저 등록된 것부터 (일감 번호 순)"],["manual","내 순서","끌어서 정한 순서"]];
 const tSort=()=>TSORT.some(x=>x[0]===ui.todaySort)?ui.todaySort:"default";
 function sortNow(list){
@@ -78,9 +78,9 @@ function sortNow(list){
   else if(m==="reg")l.sort((a,b)=>a.issue_id-b.issue_id);
   else if(m==="manual"){const pos=new Map((ui.todayOrder||[]).map((id,i)=>[id,i]));const k=n=>pos.has(n.issue_id)?pos.get(n.issue_id):1e9+n.issue_id;l.sort((a,b)=>k(a)-k(b))}   // 새로 들어온 일감은 맨 아래
   else l.sort((a,b)=>(tierOf(a)==="work"?0:1)-(tierOf(b)==="work"?0:1)||a.updated_on.localeCompare(b.updated_on));
-  return l.sort((a,b)=>(b.starred?1:0)-(a.starred?1:0));     // 고정은 항상 맨 위 (안정 정렬이라 위 순서는 유지)
+  return l.sort((a,b)=>(b.starred?1:0)-(a.starred?1:0));     // 즐겨찾기는 항상 맨 위 (안정 정렬이라 위 순서는 유지)
 }
-/* 구역마다 따로 고르는 정렬 (최근 바뀐 것 · 참고 · 지켜보는 중). 최신순(기본) / 등록순, 고정(★)은 각 구역 맨 위 */
+/* 구역마다 따로 고르는 정렬 (최근 바뀐 것 · 참고 · 지켜보는 중). 최신순(기본) / 등록순, 즐겨찾기(★)는 각 구역 맨 위 */
 const secSort=k=>((ui.secSort||{})[k]==="reg")?"reg":"new";
 function sortSec(k,list){
   const l=[...list];
@@ -88,7 +88,7 @@ function sortSec(k,list){
   return l.sort((a,b)=>(b.starred?1:0)-(a.starred?1:0));
 }
 const secSortBar=k=>`<div class="sortbar"><span class="meta">정렬</span><div class="seg" data-secs="${k}">${[["new","최신순","레드마인 수정일이 최근인 것부터"],["reg","등록순","먼저 등록된 것부터 (일감 번호 순)"]].map(([v,l,t])=>`<button type="button" data-sv="${v}" class="${secSort(k)===v?"on":""}" title="${t}">${l}</button>`).join("")}</div></div>`;
-function wireNowDrag(root,shownIds){   // 끌어서 놓으면 '내 순서'로 바뀌고 이 PC에 저장 (레드마인에는 쓰지 않는다). 고정/일반 경계는 넘지 못한다
+function wireNowDrag(root,shownIds){   // 끌어서 놓으면 '내 순서'로 바뀌고 이 PC에 저장 (레드마인에는 쓰지 않는다). 즐겨찾기/일반 경계는 넘지 못한다
   let dragId=null;const byId=id=>all.find(x=>x.issue_id===id);
   const clear=()=>root.querySelectorAll(".nrow").forEach(x=>x.classList.remove("dragging","dropa","dropb"));
   root.querySelectorAll('.nrow[draggable="true"]').forEach(r=>{
@@ -97,7 +97,7 @@ function wireNowDrag(root,shownIds){   // 끌어서 놓으면 '내 순서'로 �
     r.addEventListener("dragend",()=>{dragId=null;clear()});
     r.addEventListener("dragover",e=>{
       if(dragId==null||dragId===id)return;
-      if(!!byId(dragId).starred!==!!byId(id).starred)return;       // 고정과 일반은 섞이지 않는다
+      if(!!byId(dragId).starred!==!!byId(id).starred)return;       // 즐겨찾기와 일반은 섞이지 않는다
       e.preventDefault();e.dataTransfer.dropEffect="move";
       const rc=r.getBoundingClientRect(),after=e.clientY>rc.top+rc.height/2;
       root.querySelectorAll(".nrow").forEach(x=>x.classList.remove("dropa","dropb"));r.classList.add(after?"dropa":"dropb");
@@ -117,7 +117,7 @@ const firstSyncBox=()=>`<div class="empty2"><b>아직 가져온 일감이 없어
 function wireFirstSync(){const b=$("#firstSync");if(b)b.onclick=()=>{const [f,t]=presetDates("365d");doSync(f,t,false)}}
 
 /* ---------- 지켜보는 중 정리: 직접 숨기기 + N일 변화 없으면 자동으로 빼기 ----------
-   숨김은 '숨길 때의 수정일'을 같이 저장해서, 그 뒤 레드마인에서 일감이 바뀌면(수정일이 달라지면) 저절로 다시 보인다. ☆ 고정한 것은 자동 정리에서 제외. */
+   숨김은 '숨길 때의 수정일'을 같이 저장해서, 그 뒤 레드마인에서 일감이 바뀌면(수정일이 달라지면) 저절로 다시 보인다. ☆ 즐겨찾기한 것은 자동 정리에서 제외. */
 const watchHidden=()=>{try{return JSON.parse(S.watch_hidden||"{}")||{}}catch(e){return {}}};
 const watchAutoDays=()=>{const v=parseInt(S.watch_auto_days,10);return Number.isFinite(v)&&v>=0?v:14};      // 0 = 자동 정리 끔
 function watchState(n){
@@ -156,16 +156,17 @@ function markSeen(n){
   seenSave();
   document.querySelectorAll(`.nrow.unseen[data-id="${n.issue_id}"]`).forEach(r=>r.classList.remove("unseen"));     // 목록은 노트보다 먼저 그려지므로 그 줄만 바로 지운다
 }
-/* 오늘 화면의 구역은 모두 접고 펼 수 있고, 마지막 상태를 기억한다 (처음에는 지금 할 일 · 내 할 일만 펼침) */
-const TODAY_DEF={now:true,todo:true,recent:false,dev:false,watch:false,whid:false};
+/* 오늘 화면의 구역은 모두 접고 펼 수 있고, 마지막 상태를 기억한다 (처음에는 즐겨찾기 · 지금 할 일 · 내 할 일만 펼침) */
+const TODAY_DEF={star:true,now:true,todo:true,recent:false,dev:false,watch:false,whid:false};
 const secOpen=k=>{const o=ui.todayOpen||{};return k in o?!!o[k]:!!TODAY_DEF[k]};
 const secToggle=k=>{ui.todayOpen={...(ui.todayOpen||{}),[k]:!secOpen(k)};saveUI()};
 /* ---------- 오늘: 열면 바로 보이는 화면 (필터 없음) ---------- */
 function renderToday(){
   const d=new Date(),dt=`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`;
   if(!all.length){setList(`<div class="pane-title">오늘</div><div class="pane-sub">${dt}</div>${firstSyncBox()}`,"today-empty");wireFirstSync();return}
-  const now=sortNow(all.filter(isNow));     // 기본: 내 작업 먼저, 그 안에서는 오래 둔 것부터 (정렬은 위의 선택에 따름, 고정은 맨 위)
+  const now=sortNow(all.filter(isNow));     // 기본: 내 작업 먼저, 그 안에서는 오래 둔 것부터 (정렬은 위의 선택에 따름, 즐겨찾기는 맨 위)
   const ids=new Set(now.map(n=>n.issue_id));
+  const star=sortSec("star",all.filter(n=>n.starred));     // ★ 즐겨찾기: 상태 · 역할과 상관없이 모두 (다른 구역에도 그대로 나온다)
   const recent=sortSec("recent",all.filter(n=>isMy(n)&&!ids.has(n.issue_id)&&ageDays(n)<=3).sort(byUpdDesc).slice(0,6));     // 최근 3일 중 가장 최근 6건을 고른 뒤 정렬
   const dev=sortSec("dev",all.filter(n=>tierOf(n)==="dev"&&isActive(n)));
   const watchAll=all.filter(n=>tierOf(n)==="watch"&&isActive(n));
@@ -175,12 +176,13 @@ function renderToday(){
   /* 구역 하나 = 접는 머리줄(▸ 제목 · 개수 · 설명) + 본문 */
   const sec=(key,label,sub,count,inner,extra="")=>`<div class="lsec foldr" data-tfold="${key}" role="button" tabindex="0" aria-expanded="${secOpen(key)}">${chev(secOpen(key))}<b>${label}</b><span class="lcnt">${count}</span>${sub?`<small class="lsub">${sub}</small>`:""}<span class="sp"></span>${extra}</div>${secOpen(key)?`<div class="lbody">${inner}</div>`:""}`;
   const watchInner=()=>secSortBar("watch")+watch.map(n=>nrow(n,{hide:true})).join("")
-    +(wHid.length?`<div class="whid" data-whidtog>${secOpen("whid")?"▾":"▸"} 숨긴 ${wHid.length}개 ${secOpen("whid")?"접기":"보기"}</div>`+(secOpen("whid")?wHid.map(n=>nrow(n,{hide:watchState(n)==="manual"?"back":""})).join("")+`<div class="meta whint">직접 숨긴 것은 ↩ 로 되돌리고, ${watchAutoDays()}일 변화가 없어 자동으로 빠진 것은 ☆ 고정하면 다시 보여요. 새 활동이 생기면 저절로 다시 나타나요.</div>`:""):"");
+    +(wHid.length?`<div class="whid" data-whidtog>${secOpen("whid")?"▾":"▸"} 숨긴 ${wHid.length}개 ${secOpen("whid")?"접기":"보기"}</div>`+(secOpen("whid")?wHid.map(n=>nrow(n,{hide:watchState(n)==="manual"?"back":""})).join("")+`<div class="meta whint">직접 숨긴 것은 ↩ 로 되돌리고, ${watchAutoDays()}일 변화가 없어 자동으로 빠진 것은 ☆ 즐겨찾기하면 다시 보여요. 새 활동이 생기면 저절로 다시 나타나요.</div>`:""):"");
   if(cur==null&&now.length&&!todayFull())cur=now[0].issue_id;     // 손 대지 않아도 가장 먼저 할 일이 오른쪽에 열려 있다 (새 디자인의 넓은 목록에서는 열지 않는다)
-  const nowInner=(now.length?`<div class="sortbar"><span class="meta">정렬</span><div class="seg" id="tsort">${TSORT.map(([k,l,t])=>`<button type="button" data-ts="${k}" class="${tSort()===k?"on":""}" title="${esc(t)}">${l}</button>`).join("")}</div><span class="meta sorthint" title="☆ 로 고정하면 맨 위 · 줄을 끌어서 순서를 바꿀 수 있어요">ⓘ</span></div>`:"")
+  const nowInner=(now.length?`<div class="sortbar"><span class="meta">정렬</span><div class="seg" id="tsort">${TSORT.map(([k,l,t])=>`<button type="button" data-ts="${k}" class="${tSort()===k?"on":""}" title="${esc(t)}">${l}</button>`).join("")}</div><span class="meta sorthint" title="☆ 로 즐겨찾기하면 맨 위 · 줄을 끌어서 순서를 바꿀 수 있어요">ⓘ</span></div>`:"")
     +(now.length?now.map(n=>nrow(n,{drag:true})).join(""):`<div class="okbox">✓ 지금 할 일이 없어요</div>`);
   const todoInner=openT.slice(0,8).map(o=>`<div class="trow" data-tid="${o.t.id}"><input type="checkbox" title="완료"><span class="tx">${esc(o.t.text)}</span><a data-open="${o.n.issue_id}" title="${esc(o.n.subject)}">#${o.n.issue_id}</a></div>`).join("")+(openT.length>8?`<div class="meta" style="padding:2px 12px">…외 ${openT.length-8}건 (각 노트에서 볼 수 있어요)</div>`:"")||`<div class="meta" style="padding:4px 12px">남은 할 일이 없어요</div>`;
   setList(`<div class="pane-title">오늘</div><div class="pane-sub">${dt} · 지금 할 일 ${now.length}건</div>
+    ${star.length?sec("star","★ 즐겨찾기","상태와 상관없이 모두",star.length,secSortBar("star")+star.map(n=>nrow(n)).join("")):""}
     ${sec("now","지금 할 일","",now.length,nowInner)}
     ${(openT.length||arcN)?sec("todo","내 할 일","",openT.length,todoInner,arcN?`<a class="tarc" data-tarc title="완료해서 보관한 체크리스트 보기">보관함 ${arcN}</a>`:""):""}
     ${recent.length?sec("recent","최근 바뀐 것","3일 이내",recent.length,secSortBar("recent")+recent.map(n=>nrow(n)).join("")):""}

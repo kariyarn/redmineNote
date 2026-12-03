@@ -80,6 +80,16 @@
     cmAddFiles(curNote(),[new File(['only file'], 'file-only-'+ui.design+'.txt',{type:'text/plain'})]);
     check('file-only save works with an empty comment',await doWrite(curNote(),{}));await wait(100);
     check('file-only save refreshes the attachment list',[...document.querySelectorAll('#attwrap .an')].some(el=>el.textContent==='file-only-'+ui.design+'.txt'));
+    // 오늘 화면 ★ 즐겨찾기: '지금 할 일'에 안 들어가는 일감도 즐겨찾기하면 맨 위 구역에 모인다 (실제 저장 API 로 켜고 끈다)
+    await wait(300);await loadAll();     // 앞에서 올린 댓글 뒤에 다시 받는 목록이 끝난 뒤에 본다 (늦게 도착하면 all 이 바뀐다)
+    const starId=all.find(x=>!isNow(x)&&!x.starred).issue_id,openWas=ui.todayOpen,fullWas=ui.listFull;
+    await toggleStar(starId);ui.todayOpen={...(ui.todayOpen||{}),star:true};ui.listFull=true;setNav('today');await wait(50);     // 노트를 연 채면 목록이 아이콘 줄로 접히므로 펼친 목록에서 본다
+    const starSec=$('#list [data-tfold="star"]'),firstSec=$('#list [data-tfold]');
+    check('today shows starred section first',starSec&&firstSec===starSec&&!!starSec.nextElementSibling?.querySelector(`.nrow[data-id="${starId}"]`));
+    check('star buttons use one name',!document.querySelector('#list [data-star-id][title*="고정"]'));
+    await toggleStar(starId);await wait(50);
+    check('starred section hides when nothing is starred',all.some(x=>x.starred)||!$('#list [data-tfold="star"]'));
+    ui.todayOpen=openWas;ui.listFull=fullWas;renderList();
     check('no uncaught full-page script errors',window.__smokeErrors.length===0);
     result.textContent=JSON.stringify({ok:true,checks:checks.length});
   }catch(error){result.textContent=JSON.stringify({ok:false,checks:checks.length,error:String(error.stack||error),scriptErrors:window.__smokeErrors})}
