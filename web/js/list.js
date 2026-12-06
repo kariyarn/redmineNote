@@ -88,22 +88,23 @@ function sortSec(k,list){
   return l.sort((a,b)=>(b.starred?1:0)-(a.starred?1:0));
 }
 const secSortBar=k=>`<div class="sortbar"><span class="meta">정렬</span><div class="seg" data-secs="${k}">${[["new","최신순","레드마인 수정일이 최근인 것부터"],["reg","등록순","먼저 등록된 것부터 (일감 번호 순)"]].map(([v,l,t])=>`<button type="button" data-sv="${v}" class="${secSort(k)===v?"on":""}" title="${t}">${l}</button>`).join("")}</div></div>`;
-function wireNowDrag(root,shownIds){   // 끌어서 놓으면 '내 순서'로 바뀌고 이 PC에 저장 (레드마인에는 쓰지 않는다). 즐겨찾기/일반 경계는 넘지 못한다
+let nowShownIds=[];     // 지금 할 일에 보이는 순서 (좁은 목록도 같은 순서로 끌어서 바꾼다)
+function wireNowDrag(root,shownIds,sel=".nrow"){   // 끌어서 놓으면 '내 순서'로 바뀌고 이 PC에 저장 (레드마인에는 쓰지 않는다). 즐겨찾기/일반 경계는 넘지 못한다
   let dragId=null;const byId=id=>all.find(x=>x.issue_id===id);
-  const clear=()=>root.querySelectorAll(".nrow").forEach(x=>x.classList.remove("dragging","dropa","dropb"));
-  root.querySelectorAll('.nrow[draggable="true"]').forEach(r=>{
+  const clear=()=>root.querySelectorAll(sel).forEach(x=>x.classList.remove("dragging","dropa","dropb"));
+  root.querySelectorAll(sel+'[draggable="true"]').forEach(r=>{
     const id=+r.dataset.id;
-    r.addEventListener("dragstart",e=>{dragId=id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(id))}catch(_){}r.classList.add("dragging")});
+    r.addEventListener("dragstart",e=>{dragId=id;const t=$("#lsTip");if(t)t.style.display="none";e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(id))}catch(_){}r.classList.add("dragging")});
     r.addEventListener("dragend",()=>{dragId=null;clear()});
     r.addEventListener("dragover",e=>{
-      if(dragId==null||dragId===id)return;
+      if(dragId==null||dragId===id||r.getAttribute("draggable")!=="true")return;
       if(!!byId(dragId).starred!==!!byId(id).starred)return;       // 즐겨찾기와 일반은 섞이지 않는다
       e.preventDefault();e.dataTransfer.dropEffect="move";
       const rc=r.getBoundingClientRect(),after=e.clientY>rc.top+rc.height/2;
-      root.querySelectorAll(".nrow").forEach(x=>x.classList.remove("dropa","dropb"));r.classList.add(after?"dropa":"dropb");
+      root.querySelectorAll(sel).forEach(x=>x.classList.remove("dropa","dropb"));r.classList.add(after?"dropa":"dropb");
     });
     r.addEventListener("drop",e=>{
-      if(dragId==null||dragId===id)return;
+      if(dragId==null||dragId===id||!!byId(dragId).starred!==!!byId(id).starred)return;
       e.preventDefault();
       const rc=r.getBoundingClientRect(),after=e.clientY>rc.top+rc.height/2,mv=dragId;dragId=null;clear();
       const order=shownIds.filter(x=>x!==mv),at=order.indexOf(id)+(after?1:0);order.splice(at,0,mv);
@@ -189,7 +190,7 @@ function renderToday(){
     ${dev.length?sec("dev","참고 · 내가 개발 담당","",dev.length,secSortBar("dev")+dev.map(n=>nrow(n)).join("")):""}
     ${(watch.length||wHid.length)?sec("watch","지켜보는 중","",watch.length,watchInner()):""}`,"today");
   wireRows($("#list"));
-  wireNowDrag($("#list"),now.map(n=>n.issue_id));  document.querySelectorAll("#list [data-secs] [data-sv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.closest("[data-secs]").dataset.secs;ui.secSort=Object.assign({},ui.secSort||{},{[k]:b.dataset.sv});saveUI();renderList()});
+  nowShownIds=now.map(n=>n.issue_id);wireNowDrag($("#list"),nowShownIds);  document.querySelectorAll("#list [data-secs] [data-sv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.closest("[data-secs]").dataset.secs;ui.secSort=Object.assign({},ui.secSort||{},{[k]:b.dataset.sv});saveUI();renderList()});
   document.querySelectorAll("#list #tsort [data-ts]").forEach(b=>b.onclick=()=>{ui.todaySort=b.dataset.ts;saveUI();renderList()});
   document.querySelectorAll("#list [data-tarc]").forEach(a=>a.onclick=e=>{e.stopPropagation();openTodoArchive()});
   document.querySelectorAll("#list [data-whidtog]").forEach(f=>f.onclick=()=>{secToggle("whid");renderList()});
@@ -289,7 +290,8 @@ function renderSideList(){
 /* ---------- 좁은 목록 (2.27 아이콘 줄 → 2.44 제목 목록): 노트를 연 동안 오늘 · 이력 목록을 좁게 접는다 ----------
    업무 위키의 열 목록처럼 한 줄에 제목, 아래 작은 줄에 구분 · #번호 · 상태. 펼친 목록의 구역(즐겨찾기 · 지금 할 일 · 내 할 일 …)을 그대로 따른다.
    ↑ ↓ (Home · End)로 줄을 옮기고 Enter 로 연다. 마우스를 올리면 전체 제목. » 로 넓은 목록, « 로 다시 접는다 (기억함) */
-const lstripW=()=>innerWidth<1100?172:innerWidth<1366?204:236;     // 창이 좁으면 노트 폭을 먼저 지킨다
+const LSTRIP_MIN=160,lstripMax=()=>Math.max(LSTRIP_MIN,Math.min(420,Math.round(innerWidth*.34)));
+const lstripW=()=>ui.sw?Math.max(LSTRIP_MIN,Math.min(lstripMax(),ui.sw)):innerWidth<1100?172:innerWidth<1366?204:236;     // 경계를 끌어 정한 폭(ui.sw)이 먼저, 없으면 창이 좁을수록 노트 폭을 먼저 지킨다
 const listStripAble=()=>view==="note"&&cur!=null&&!!curNote()&&(nav==="today"||nav==="history")&&!todayFull()&&!rmOn&&!searching();
 const listStrip=()=>listStripAble()&&!ui.listFull;
 function setListFull(full){ui.listFull=full;saveUI();applyUI();renderList();if(view==="graph")renderGraph()}
@@ -300,14 +302,14 @@ function renderStrip(){
     if(el.classList.contains("lsec")||el.classList.contains("mon")){grp((el.querySelector("b")||el.firstChild||{}).textContent||"");return}
     if(!g)grp("");
     if(el.classList.contains("trow")){const a=el.querySelector("[data-open]");if(a)g.items.push({todo:true,tid:+el.dataset.tid,id:+a.dataset.open,text:el.querySelector(".tx")?.textContent||""});return}
-    const id=+el.dataset.id;if(!groups.some(x=>x.items.some(o=>!o.todo&&o.id===id)))g.items.push({id});
+    const id=+el.dataset.id;if(!groups.some(x=>x.items.some(o=>!o.todo&&o.id===id)))g.items.push({id,drag:el.getAttribute("draggable")==="true"});
   });
   if(cur!=null&&!groups.some(x=>x.items.some(o=>!o.todo&&o.id===cur)))groups.unshift({l:"지금 보는 노트",items:[{id:cur}]});     // 목록(펼친 구역)에 없는 노트를 열었어도 보이게
   const row=o=>{
     const n=all.find(x=>x.issue_id===o.id);if(!n)return "";
     const c=catOf(n),s=stOf(n),sel=!o.todo&&n.issue_id===cur;
     if(o.todo)return `<div class="ls-row ls-todo" data-id="${n.issue_id}" data-tip="${esc(o.text)}" role="option" tabindex="-1" aria-selected="false"><span class="ls-t"><span class="ls-ck" aria-hidden="true"></span>${esc(o.text)}</span><span class="ls-m">#${n.issue_id} ${esc(n.subject)}</span></div>`;
-    return `<div class="ls-row s-${s}${sel?" sel":""}${isUnseen(n)?" unseen":""}" data-id="${n.issue_id}" role="option" tabindex="${sel?0:-1}" aria-selected="${sel}"><span class="ls-t">${n.starred?'<span class="ls-star" title="즐겨찾기">★</span>':""}${esc(n.subject)}</span><span class="ls-m"><span class="c ${c==="기타"?"etc":c}">${c}</span><span class="no">#${n.issue_id}</span><span class="st">${s}</span>${isUnseen(n)?'<span class="dot" title="안 본 변경"></span>':""}</span></div>`};
+    return `<div class="ls-row s-${s}${sel?" sel":""}${isUnseen(n)?" unseen":""}" data-id="${n.issue_id}" role="option" tabindex="${sel?0:-1}" aria-selected="${sel}"${o.drag?' draggable="true"':""}><span class="ls-t">${n.starred?'<span class="ls-star" title="즐겨찾기">★</span>':""}${esc(n.subject)}</span><span class="ls-m"><span class="c ${c==="기타"?"etc":c}">${c}</span><span class="no">#${n.issue_id}</span><span class="st">${s}</span>${isUnseen(n)?'<span class="dot" title="안 본 변경"></span>':""}</span></div>`};
   const body=groups.filter(x=>x.items.length).map(x=>`${x.l?`<div class="ls-lab"><span>${esc(x.l)}</span><span class="ls-cnt">${x.items.length}</span></div>`:""}${x.items.map(row).join("")}`).join("");
   L.innerHTML=`<div class="lstrip"><div class="ls-head"><b>${nav==="today"?"오늘":"이력"}</b><button type="button" class="ls-btn" id="lsFull" title="목록 넓게 펼치기" aria-label="목록 넓게 펼치기">»</button></div>
     <div class="ls-body" role="listbox" aria-label="업무 목록">${body||'<div class="ls-empty">목록이 없어요</div>'}</div></div>`;
@@ -326,10 +328,11 @@ function renderStrip(){
       const to={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:rows.length-1,PageDown:i+8,PageUp:i-8}[e.key];
       if(to!=null){e.preventDefault();move(el,to)}
     };
-    el.onmouseenter=el.onfocus=()=>{tip.innerHTML=el.dataset.tip?`${esc(el.dataset.tip)}<small>#${id} ${esc(n.subject)}</small>`:`${esc(n.subject)}<small>#${id} · ${stOf(n)}</small>`;tip.style.display="block";const r=el.getBoundingClientRect();
+    el.onmouseenter=el.onfocus=()=>{tip.innerHTML=el.dataset.tip?`${esc(el.dataset.tip)}<small>#${id} ${esc(n.subject)}</small>`:`${esc(n.subject)}<small>#${id} · ${stOf(n)}${el.draggable?" · 끌어서 순서 바꾸기":""}</small>`;tip.style.display="block";const r=el.getBoundingClientRect();
       tip.style.left=(r.right+10)+"px";tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,r.top+r.height/2-tip.offsetHeight/2))+"px"};
     el.onmouseleave=el.onblur=()=>{tip.style.display="none"};
   });
+  wireNowDrag(L,nowShownIds,".ls-row");     // 지금 할 일은 좁은 목록에서도 잡고 위아래로 끌어 순서를 바꾼다
   const s=L.querySelector(".ls-row.sel");if(s)s.scrollIntoView({block:"nearest"});
 }
 function renderList(){

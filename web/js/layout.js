@@ -23,14 +23,14 @@ function applyUI(){
   const hideL=max||ui.hl||nav==="mine"||nav==="code"||nav==="memo"||nav==="deploy"||nav==="trouble"||nav==="wiki"||nav==="queries"||nav==="commands"||vault;      // 내 기록·보관함은 가운데 화면만 넓게 쓴다
   const col=!max&&!isNarrow()&&!ui.hr&&nav!=="memo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault;      // 넓은 창: 사전을 오른쪽 칸으로. 좁은 창: 칸을 만들지 않고 필요할 때만 겹쳐서 연다
   const strip=!hideL&&listStrip();     // 노트를 연 동안 목록은 좁은 목록으로 (노트 폭을 지킨다)
-  $("#main").style.gridTemplateColumns=`${hideL?0:strip?lstripW():ui.lw}px ${hideL||strip?0:6}px minmax(0,1fr) ${col?6:0}px ${col?ui.rw:0}px`;
-  $("#listpane").style.display=hideL?"none":"";$("#s1").style.display=hideL||strip?"none":"";
+  $("#main").style.gridTemplateColumns=`${hideL?0:strip?lstripW():ui.lw}px ${hideL?0:6}px minmax(0,1fr) ${col?6:0}px ${col?ui.rw:0}px`;
+  $("#listpane").style.display=hideL?"none":"";$("#s1").style.display=hideL?"none":"";$("#s1").title=strip?"끌어서 좁은 목록 폭 조절 · 두 번 누르면 기본 폭":"";     // 좁은 목록도 경계를 끌어 폭을 바꾼다 (예전엔 손잡이만 보이고 반응이 없었다)
   $("#listpane").classList.toggle("strip",strip);
   $("#dict").style.display=!max&&dictVisible()&&nav!=="memo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault?"":"none";$("#s2").style.display=col?"":"none";
   $("#dict").classList.toggle("ov",isNarrow()&&dictOv);
   const wide=todayFull();   // 새 디자인의 오늘: 목록만 넓게 (노트 · 사전 칸은 일감을 고르면 보인다)
   $("#listpane").classList.toggle("v2wide",wide);
-  $("#center").style.display=$("#s1").style.display=wide?"none":"";
+  $("#center").style.display=wide?"none":"";if(wide)$("#s1").style.display="none";     // 위에서 정한 경계 표시를 덮어쓰지 않는다 (예전엔 목록을 숨긴 화면 · 좁은 목록에서도 손잡이가 보였다)
   if(wide){$("#main").style.gridTemplateColumns="minmax(0,1fr) 0 0 0 0";$("#dict").style.display=$("#s2").style.display="none"}
   if($("#cmfab"))placeCm();     // 사전 칸을 접고 펴거나 칸 너비를 바꾸면 💬 단추도 가운데 칸 오른쪽을 따라간다
   nsCenter();                   // 칸 폭이 바뀌면 노트를 다시 창 가운데로
@@ -41,7 +41,8 @@ function dragSplit(id,fn){   // 2.29.1: 포인터를 손잡이에 붙잡아(setP
     el.onpointermove=ev=>{fn(ev.clientX);applyUI()};
     el.onpointerup=el.onpointercancel=()=>{el.onpointermove=el.onpointerup=el.onpointercancel=null;el.classList.remove("drag");document.body.style.userSelect="";saveUI();if(view==="graph")renderGraph()}};
 }
-dragSplit("#s1",x=>ui.lw=Math.max(260,Math.min(640,x-(ui.navCollapsed?NAV_COLLAPSED_W:NAVW))));
+dragSplit("#s1",x=>{const w=x-(ui.navCollapsed?NAV_COLLAPSED_W:NAVW);if(listStrip())ui.sw=Math.max(LSTRIP_MIN,Math.min(lstripMax(),w));else ui.lw=Math.max(260,Math.min(640,w))});
+$("#s1").ondblclick=()=>{if(!listStrip()||!ui.sw)return;delete ui.sw;saveUI();applyUI()};     // 좁은 목록 폭을 기본(창 너비에 맞춤)으로
 dragSplit("#s2",x=>ui.rw=Math.max(220,Math.min(600,innerWidth-x)));
 
 /* ---------- 렌더 ---------- */
