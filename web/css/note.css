@@ -377,6 +377,8 @@ mark.ann.m{border-bottom:2px dotted var(--accent);border-radius:0}
 .ls-m .c.BC{color:color-mix(in srgb,var(--c-bc) 62%,var(--text))}.ls-m .c.DR{color:color-mix(in srgb,var(--c-dr) 62%,var(--text))}.ls-m .c.etc{font-weight:700}
 .ls-m .st{color:color-mix(in srgb,var(--st,var(--sub)) 82%,var(--text));font-weight:600}
 .ls-row.s-진행{--st:var(--accent)}.ls-row.s-대기{--st:var(--warn)}.ls-row.s-완료{--st:var(--sub)}.ls-row.s-중단{--st:var(--dev)}
+.ls-row[draggable=true]{cursor:grab}.ls-row[draggable=true]:active{cursor:grabbing}
+.ls-row.dragging{opacity:.4}.ls-row.dropb{box-shadow:0 -2px 0 0 var(--accent)}.ls-row.dropa{box-shadow:0 2px 0 0 var(--accent)}
 .ls-row.sel .ls-m,.ls-row.sel .ls-m .c,.ls-row.sel .ls-m .st{color:inherit}
 .ls-m .dot{width:7px;height:7px;border-radius:50%;background:#ef4444;flex:none}
 .ls-row.ls-todo .ls-t{display:flex;align-items:center;gap:6px}

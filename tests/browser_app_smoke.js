@@ -96,6 +96,7 @@
     check('collapsed list shows task titles',listStrip()&&rows.length>0&&rows.every(r=>r.querySelector('.ls-t')?.textContent.trim()));
     check('collapsed list marks the open note',!!document.querySelector(`#list .ls-row.sel[data-id="${openId}"]`));
     const r0=rows[0];r0.focus();r0.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+    check('collapsed list can be resized and reordered',getComputedStyle($('#s1')).display!=='none'&&!!document.querySelector('#list .ls-row[draggable="true"]'));
     check('collapsed list moves focus with arrow keys',rows.length<2||document.activeElement!==r0&&document.activeElement?.classList.contains('ls-row'));
     todayWide=wideWas;ui.listFull=fullWas;renderList();
     check('no uncaught full-page script errors',window.__smokeErrors.length===0);
