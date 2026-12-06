@@ -22,8 +22,8 @@ function applyUI(){
   $("#nav").style.display=max||(typeof wkFullOn==="function"&&wkFullOn())?"none":"";$("#nav").classList.toggle("nav-collapsed",!!ui.navCollapsed);$("#center").classList.toggle("nmax",max);     // 업무 위키 전체 화면도 왼쪽 메뉴를 숨긴다
   const hideL=max||ui.hl||nav==="mine"||nav==="code"||nav==="memo"||nav==="deploy"||nav==="trouble"||nav==="wiki"||nav==="queries"||nav==="commands"||vault;      // 내 기록·보관함은 가운데 화면만 넓게 쓴다
   const col=!max&&!isNarrow()&&!ui.hr&&nav!=="memo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault;      // 넓은 창: 사전을 오른쪽 칸으로. 좁은 창: 칸을 만들지 않고 필요할 때만 겹쳐서 연다
-  const strip=!hideL&&listStrip();     // 노트를 연 동안 목록은 아이콘 줄로 (노트 폭을 지킨다)
-  $("#main").style.gridTemplateColumns=`${hideL?0:strip?LSTRIP_W:ui.lw}px ${hideL||strip?0:6}px minmax(0,1fr) ${col?6:0}px ${col?ui.rw:0}px`;
+  const strip=!hideL&&listStrip();     // 노트를 연 동안 목록은 좁은 목록으로 (노트 폭을 지킨다)
+  $("#main").style.gridTemplateColumns=`${hideL?0:strip?lstripW():ui.lw}px ${hideL||strip?0:6}px minmax(0,1fr) ${col?6:0}px ${col?ui.rw:0}px`;
   $("#listpane").style.display=hideL?"none":"";$("#s1").style.display=hideL||strip?"none":"";
   $("#listpane").classList.toggle("strip",strip);
   $("#dict").style.display=!max&&dictVisible()&&nav!=="memo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault?"":"none";$("#s2").style.display=col?"":"none";
@@ -103,6 +103,15 @@ function renderNav(){
   document.querySelectorAll("#nav [data-dpal]").forEach(i=>i.onclick=e=>{e.stopPropagation();openDeploy(todayStr())});
   const d=document.querySelector("#nav [data-act=dict]");
   if(d)d.onclick=toggleDict;
+  if(ui.calOpen===undefined&&typeof sbcDraw==="function")sbcDraw();     // 메뉴 길이가 바뀌면 달력을 펼 자리가 있는지 다시 본다
+  navFade();
+}
+/* 메뉴가 길어 스크롤될 때: 위 · 아래에 더 있다는 그림자 (2.44) */
+function navFade(){
+  const ni=$("#navitems");if(!ni)return;
+  ni.classList.toggle("more-down",ni.scrollTop+ni.clientHeight<ni.scrollHeight-2);
+  ni.classList.toggle("more-up",ni.scrollTop>2);
+  if(!ni.__fade){ni.__fade=1;ni.addEventListener("scroll",navFade,{passive:true});addEventListener("resize",navFade)}
 }
 const renderTabs=()=>renderNav();     // (설정 창 등 예전 호출 호환)
 /* ---------- 오래 대기 / 즐겨찾기 ---------- */
@@ -139,3 +148,4 @@ const scopeChecks=()=>`<span class="scpx" title="이력 · 용어 사전 · 그�
 document.addEventListener("change",e=>{const k=e.target&&e.target.dataset&&e.target.dataset.scp;if(!k)return;ui[k]=e.target.checked;saveUI();hist.more=60;renderAll()});
 const myOnly=l=>l.filter(isMy);
 const scoped=l=>l.filter(inScope);
+window.addEventListener("resize",()=>{clearTimeout(window.__lsRz);window.__lsRz=setTimeout(()=>{if(typeof listStrip==="function"&&listStrip())applyUI()},150)});     // 좁은 목록 폭은 창 크기를 따른다

@@ -90,6 +90,14 @@
     await toggleStar(starId);await wait(50);
     check('starred section hides when nothing is starred',all.some(x=>x.starred)||!$('#list [data-tfold="star"]'));
     ui.todayOpen=openWas;ui.listFull=fullWas;renderList();
+    // 접은 목록(좁은 목록): 노트를 연 채 접어도 업무 제목이 보이고 키보드로 위아래 이동
+    const wideWas=todayWide;ui.listFull=false;setNav('today');todayWide=false;renderAll();await wait(50);     // v2 오늘 넓게 보기(목록 숨김)는 끄고 본다
+    const openId=curNote()?.issue_id,rows=[...document.querySelectorAll('#list .lstrip .ls-row[data-id]')];
+    check('collapsed list shows task titles',listStrip()&&rows.length>0&&rows.every(r=>r.querySelector('.ls-t')?.textContent.trim()));
+    check('collapsed list marks the open note',!!document.querySelector(`#list .ls-row.sel[data-id="${openId}"]`));
+    const r0=rows[0];r0.focus();r0.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+    check('collapsed list moves focus with arrow keys',rows.length<2||document.activeElement!==r0&&document.activeElement?.classList.contains('ls-row'));
+    todayWide=wideWas;ui.listFull=fullWas;renderList();
     check('no uncaught full-page script errors',window.__smokeErrors.length===0);
     result.textContent=JSON.stringify({ok:true,checks:checks.length});
   }catch(error){result.textContent=JSON.stringify({ok:false,checks:checks.length,error:String(error.stack||error),scriptErrors:window.__smokeErrors})}

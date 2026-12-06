@@ -10,7 +10,7 @@ body{display:block;overflow:hidden;height:100vh}
 .nv-brand b{white-space:nowrap}
 .nv-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--text);font-size:1rem;text-align:left;margin:1px 0}
 .nv-item:hover{background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);border-color:transparent}
-.nv-item.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nv-item.on{background:var(--accent-soft);color:color-mix(in srgb,var(--accent) 72%,var(--text));font-weight:600}
 .nv-item .ic{width:19px;height:19px;flex:none;opacity:.9}
 .nv-item .cnt{margin-left:auto;font-size:.8rem;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:0 8px}
 .nv-sec{display:flex;align-items:center;justify-content:space-between;margin:16px 10px 4px;font-size:.74rem;font-weight:600;color:var(--sub);letter-spacing:.04em;cursor:pointer;user-select:none}
@@ -56,7 +56,10 @@ body{display:block;overflow:hidden;height:100vh}
 .nv-sync summary{cursor:pointer;padding:2px 0}
 .nv-sync select{width:100%;margin-top:4px}
 .nv-sync .dates input{width:100%;margin-top:4px}
-#navitems{flex:0 1 auto;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}   /* 메뉴가 길면 메뉴만 스크롤하고, 가져오기 · 달력 · 설정은 아래에 남는다 */
+#navitems{flex:0 1 auto;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}
+#navitems.more-down{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+#navitems.more-up{-webkit-mask-image:linear-gradient(transparent,#000 22px);mask-image:linear-gradient(transparent,#000 22px)}
+#navitems.more-up.more-down{-webkit-mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 28px),transparent)}   /* 메뉴가 길면 메뉴만 스크롤하고, 가져오기 · 달력 · 설정은 아래에 남는다 */
 .nv-syncrow{display:flex;gap:4px;align-items:stretch}
 .nv-syncrow .primary{flex:1}
 .nv-syncrow .icon{flex:none;font-size:.9rem;background:none;border:0;color:var(--sub);border-radius:8px;padding:0 6px;margin:0}

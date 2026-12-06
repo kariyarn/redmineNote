@@ -12,8 +12,12 @@ html[data-design=v2] button{background:none;border:1px solid transparent;color:c
 html[data-design=v2] button:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
 html[data-design=v2] button.primary{background:var(--accent);color:var(--accent-ink);font-weight:600}
 html[data-design=v2] button.primary:hover{background:var(--accent);filter:brightness(1.07)}
+html[data-design=v2] #modal button.danger{color:color-mix(in srgb,#e03131 82%,var(--text))}
+html[data-design=v2] button:disabled,html[data-design=v2] button.primary:disabled{opacity:.42;cursor:default;filter:none}
+html[data-design=v2] #modal .srow .sc>button:not(.primary):not(.mini),html[data-design=v2] #modal .srow .sc>.row>button:not(.primary):not(.mini){border-color:var(--line);background:var(--surface)}     /* 설정의 동작 단추가 글자처럼 보이지 않게 (2.44) */
 html[data-design=v2] .mini{font-weight:500;color:var(--sub)}
 html[data-design=v2] .mini:hover{color:var(--text)}
+html[data-design=v2] .cat.BC.mini,html[data-design=v2] .cat.DR.mini{color:#fff;font-weight:800}     /* 색 배지 위 글자는 늘 흰색 (2.44) */
 html[data-design=v2] .seg{background:color-mix(in srgb,var(--text) 7%,transparent)}
 html[data-design=v2] .seg button.on{background:var(--surface);color:var(--text)}
 
