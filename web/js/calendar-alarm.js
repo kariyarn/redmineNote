@@ -1,5 +1,7 @@
 /* ===================== 2.9.0 : 사이드바 달력 · 메모 알림 ===================== */
-const sbcOpen=()=>sbc.tmp||(ui.calOpen===undefined?innerHeight>=900:!!ui.calOpen);     // 화면이 낮으면 처음엔 접어 둔다
+/* 직접 접고 펴지 않았으면: 메뉴 항목이 모두 보일 만큼 화면이 높을 때만 펴 둔다 (달력 때문에 메뉴 아래쪽이 가려지지 않게, 2.44) */
+const sbcRoom=()=>{const ni=document.getElementById("navitems");return innerHeight-(ni?ni.scrollHeight:0)>=560};
+const sbcOpen=()=>sbc.tmp||(ui.calOpen===undefined?innerHeight>=900&&sbcRoom():!!ui.calOpen);
 async function sbcLoad(){
   const n=new Date();if(!sbc.y){sbc.y=n.getFullYear();sbc.m=n.getMonth()}
   try{sbc.items=await api(`/api/sticky/calendar?month=${sbc.y}-${z(sbc.m+1)}`)}catch(e){sbc.items=[]}

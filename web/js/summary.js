@@ -126,7 +126,7 @@ function renderSummary(){
   const arr=[...bk.entries()],mx=Math.max(1,...arr.map(a=>a[1])),W=600,H=110,bw=W/Math.max(arr.length,1);
   const lab=(i,a)=>`<text x="${i*bw+(a==="end"?bw:a==="middle"?bw/2:0)}" y="${H+16}" font-size="11" text-anchor="${a}" fill="var(--sub)">${arr[i][0]}</text>`;
   const svg=arr.length?`<svg viewBox="0 0 ${W} ${H+22}" width="100%" role="img" aria-label="${mode==="day"?"일자별":mode==="week"?"주별":"월별"} 건수">`
-    +arr.map(([k,v],i)=>{const h=v/mx*H;return `<rect x="${(i*bw+bw*.12).toFixed(1)}" y="${(H-h).toFixed(1)}" width="${(bw*.76).toFixed(1)}" height="${Math.max(h,v?2:0).toFixed(1)}" rx="2" fill="var(--accent)"><title>${k} · ${v}건</title></rect>`}).join("")
+    +arr.map(([k,v],i)=>{const h=v/mx*H;const bwd=Math.min(bw*.76,44);return `<rect x="${(i*bw+(bw-bwd)/2).toFixed(1)}" y="${(H-h).toFixed(1)}" width="${bwd.toFixed(1)}" height="${Math.max(h,v?2:0).toFixed(1)}" rx="2" fill="var(--accent)"><title>${k} · ${v}건</title></rect>`}).join("")
     +lab(0,"start")+(arr.length>2?lab(Math.floor(arr.length/2),"middle"):"")+(arr.length>1?lab(arr.length-1,"end"):"")+`</svg>`:`<span class="meta">이 기간에 수정된 일감이 없습니다.</span>`;
 
   const tt=terms.map(x=>({x,c:base.filter(n=>has(n,x)).length})).filter(o=>o.c).sort((a,b)=>b.c-a.c).slice(0,8);

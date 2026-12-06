@@ -351,23 +351,38 @@ mark.ann.m{border-bottom:2px dotted var(--accent);border-radius:0}
 .ns-pg:hover .pga,.ns-pg .pga:focus{opacity:1}
 .ns-pg .t{font-size:.9rem;line-height:1.45;margin-top:1px;overflow-wrap:anywhere}
 .ns-pg .t.pv{padding:0;background:none;border:0}
-/* ===== 2.27 : 목록 아이콘 줄 (노트를 연 동안 오늘 · 이력 목록을 접는다) ===== */
+/* ===== 2.27 → 2.44 : 좁은 목록 (노트를 연 동안 오늘 · 이력 목록을 접는다. 업무 위키 열 목록과 같은 모양) ===== */
 #listpane.strip #listhead{display:none}
-#listpane.strip{padding:0}
-.lstrip{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0 20px}
-.ls-btn{flex:none;width:44px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--sub);cursor:pointer;font-size:.95rem}
+#listpane.strip{padding:0;border-right:1px solid var(--line)}
+#listpane.strip #list{padding:0 6px 24px}
+.lstrip{display:flex;flex-direction:column;min-height:100%}
+.ls-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;padding:12px 4px 8px 8px;background:var(--bg)}
+.ls-head b{flex:1;font-size:.95rem}
+.ls-btn{flex:none;width:30px;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--sub);cursor:pointer;font-size:.95rem;line-height:1}
 .ls-btn:hover{color:var(--text);border-color:var(--accent)}
-.ls-sep{flex:none;width:44px;height:1px;background:var(--line);margin:2px 0}
-.ls-lab{flex:none;max-width:72px;text-align:center;font-size:.62rem;line-height:1.25;color:var(--sub);font-weight:700}
-.ls-ic{flex:none;position:relative;width:62px;border-radius:10px;display:flex;flex-direction:column;align-items:stretch;cursor:pointer;background:none;border:1px solid var(--line);color:var(--text);overflow:hidden;text-align:center}
-.ls-ic .c{font-size:.8rem;font-weight:800;padding:5px 0 1px;letter-spacing:.02em}
-.ls-ic .c.BC{color:#d6336c}.ls-ic .c.DR{color:#0ca678}.ls-ic .c.etc{color:var(--sub);font-weight:700;font-size:.72rem}
-.ls-ic .no{font-size:.66rem;color:var(--sub);padding:0 0 5px;font-variant-numeric:tabular-nums}
-.ls-ic .st{font-size:.62rem;font-weight:700;padding:2px 0;border-top:1px solid var(--line);color:var(--st,var(--sub));background:color-mix(in srgb,var(--st,var(--sub)) 12%,transparent)}
-.ls-ic.s-진행{--st:#3b82f6}.ls-ic.s-대기{--st:#d97706}.ls-ic.s-완료{--st:#9ca3af}.ls-ic.s-중단{--st:#a855f7}
-.ls-ic:hover,.ls-ic:focus-visible{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));outline:0}
-.ls-ic.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-.ls-ic .dot{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#ef4444}
+.ls-body{display:flex;flex-direction:column;gap:1px}
+.ls-lab{display:flex;align-items:center;gap:6px;padding:12px 8px 4px;font-size:.76rem;font-weight:700;color:var(--sub);letter-spacing:.02em}
+.ls-lab:first-child{padding-top:2px}
+.ls-cnt{font-weight:600;font-variant-numeric:tabular-nums;opacity:.8}
+.ls-row{position:relative;display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:7px;cursor:pointer;color:var(--text);min-width:0}
+.ls-row:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.ls-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ls-row.sel{background:var(--accent);color:var(--accent-ink,#fff)}
+.ls-t{font-size:.88rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-row.unseen:not(.sel) .ls-t{font-weight:700}
+.ls-star{color:#e0a400;margin-right:4px;font-size:.8em}
+.ls-row.sel .ls-star{color:inherit}
+.ls-m{display:flex;align-items:center;gap:6px;font-size:.74rem;color:var(--sub);min-width:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.ls-m .c{font-weight:800;font-size:.7rem;letter-spacing:.03em}
+.ls-m .c.BC{color:color-mix(in srgb,var(--c-bc) 62%,var(--text))}.ls-m .c.DR{color:color-mix(in srgb,var(--c-dr) 62%,var(--text))}.ls-m .c.etc{font-weight:700}
+.ls-m .st{color:color-mix(in srgb,var(--st,var(--sub)) 82%,var(--text));font-weight:600}
+.ls-row.s-진행{--st:var(--accent)}.ls-row.s-대기{--st:var(--warn)}.ls-row.s-완료{--st:var(--sub)}.ls-row.s-중단{--st:var(--dev)}
+.ls-row.sel .ls-m,.ls-row.sel .ls-m .c,.ls-row.sel .ls-m .st{color:inherit}
+.ls-m .dot{width:7px;height:7px;border-radius:50%;background:#ef4444;flex:none}
+.ls-row.ls-todo .ls-t{display:flex;align-items:center;gap:6px}
+.ls-ck{flex:none;width:11px;height:11px;border:1.5px solid var(--sub);border-radius:3px}
+.ls-row.ls-todo .ls-m{overflow:hidden;text-overflow:ellipsis;display:block}
+.ls-empty{padding:16px 8px;color:var(--sub);font-size:.85rem}
 .ls-tip{position:fixed;z-index:60;display:none;max-width:min(420px,60vw);background:var(--text);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:.85rem;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none}
 .ls-tip small{opacity:.7;margin-left:6px;white-space:nowrap}
 .lexp{display:flex;justify-content:flex-end;margin:0 0 6px}

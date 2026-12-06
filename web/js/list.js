@@ -286,44 +286,58 @@ function renderSideList(){
     [nav,rangeText("graph"),rangeText("summary"),graphMode,gHub,sel.join(),$("#q").value,scopeW(),scopeR()].join("|"));
   wireRows($("#list"));wireScope();listMarkSel();
 }
-/* ---------- 목록 아이콘 줄 (2.27): 노트를 연 동안 오늘 · 이력 목록을 작업 표시줄처럼 아이콘으로 접는다 ----------
-   아이콘 = 구분(BC · DR) + #번호, 맨 아래 칸에 상태. 마우스를 올리면 제목, 누르면 그 노트로. » 로 펼치면 기존 목록, « 로 다시 접는다 (기억함) */
-const LSTRIP_W=84;
+/* ---------- 좁은 목록 (2.27 아이콘 줄 → 2.44 제목 목록): 노트를 연 동안 오늘 · 이력 목록을 좁게 접는다 ----------
+   업무 위키의 열 목록처럼 한 줄에 제목, 아래 작은 줄에 구분 · #번호 · 상태. 펼친 목록의 구역(즐겨찾기 · 지금 할 일 · 내 할 일 …)을 그대로 따른다.
+   ↑ ↓ (Home · End)로 줄을 옮기고 Enter 로 연다. 마우스를 올리면 전체 제목. » 로 넓은 목록, « 로 다시 접는다 (기억함) */
+const lstripW=()=>innerWidth<1100?172:innerWidth<1366?204:236;     // 창이 좁으면 노트 폭을 먼저 지킨다
 const listStripAble=()=>view==="note"&&cur!=null&&!!curNote()&&(nav==="today"||nav==="history")&&!todayFull()&&!rmOn&&!searching();
 const listStrip=()=>listStripAble()&&!ui.listFull;
 function setListFull(full){ui.listFull=full;saveUI();applyUI();renderList();if(view==="graph")renderGraph()}
 function renderStrip(){
   const L=$("#list"),groups=[];let g=null;
-  L.querySelectorAll(".lsec,.mon,.nrow[data-id]").forEach(el=>{
-    if(!el.classList.contains("nrow")){g={l:(el.querySelector("b")||el.firstChild||{}).textContent||"",ids:[]};groups.push(g);return}
-    if(!g){g={l:"",ids:[]};groups.push(g)}
-    const id=+el.dataset.id;if(!groups.some(x=>x.ids.includes(id)))g.ids.push(id);
+  const grp=l=>{g={l,items:[]};groups.push(g);return g};
+  L.querySelectorAll(".lsec,.mon,.nrow[data-id],.trow").forEach(el=>{
+    if(el.classList.contains("lsec")||el.classList.contains("mon")){grp((el.querySelector("b")||el.firstChild||{}).textContent||"");return}
+    if(!g)grp("");
+    if(el.classList.contains("trow")){const a=el.querySelector("[data-open]");if(a)g.items.push({todo:true,tid:+el.dataset.tid,id:+a.dataset.open,text:el.querySelector(".tx")?.textContent||""});return}
+    const id=+el.dataset.id;if(!groups.some(x=>x.items.some(o=>!o.todo&&o.id===id)))g.items.push({id});
   });
-  if(cur!=null&&!groups.some(x=>x.ids.includes(cur)))groups.unshift({l:"지금 보는 노트",ids:[cur]});     // 목록(펼친 구역)에 없는 노트를 열었어도 아이콘 줄에서 보이게
-  const ic=n=>{const c=catOf(n),s=stOf(n);
-    return `<div class="ls-ic s-${s}${n.issue_id===cur?" sel":""}" data-id="${n.issue_id}" role="button" tabindex="0" aria-label="#${n.issue_id} ${esc(n.subject)}"><span class="c ${c==="기타"?"etc":c}">${c}</span><span class="no">#${n.issue_id}</span><span class="st">${s}</span>${isUnseen(n)?'<span class="dot" title="안 본 변경"></span>':""}</div>`};
-  const body=groups.filter(x=>x.ids.length).map(x=>`${x.l?`<div class="ls-lab">${esc(x.l)}</div>`:""}${x.ids.map(id=>all.find(n=>n.issue_id===id)).filter(Boolean).map(ic).join("")}`).join('<div class="ls-sep"></div>');
-  L.innerHTML=`<div class="lstrip"><button type="button" class="ls-btn" id="lsFull" title="목록 펼치기">»</button>${body||'<div class="ls-lab">목록 없음</div>'}</div>`;
+  if(cur!=null&&!groups.some(x=>x.items.some(o=>!o.todo&&o.id===cur)))groups.unshift({l:"지금 보는 노트",items:[{id:cur}]});     // 목록(펼친 구역)에 없는 노트를 열었어도 보이게
+  const row=o=>{
+    const n=all.find(x=>x.issue_id===o.id);if(!n)return "";
+    const c=catOf(n),s=stOf(n),sel=!o.todo&&n.issue_id===cur;
+    if(o.todo)return `<div class="ls-row ls-todo" data-id="${n.issue_id}" data-tip="${esc(o.text)}" role="option" tabindex="-1" aria-selected="false"><span class="ls-t"><span class="ls-ck" aria-hidden="true"></span>${esc(o.text)}</span><span class="ls-m">#${n.issue_id} ${esc(n.subject)}</span></div>`;
+    return `<div class="ls-row s-${s}${sel?" sel":""}${isUnseen(n)?" unseen":""}" data-id="${n.issue_id}" role="option" tabindex="${sel?0:-1}" aria-selected="${sel}"><span class="ls-t">${n.starred?'<span class="ls-star" title="즐겨찾기">★</span>':""}${esc(n.subject)}</span><span class="ls-m"><span class="c ${c==="기타"?"etc":c}">${c}</span><span class="no">#${n.issue_id}</span><span class="st">${s}</span>${isUnseen(n)?'<span class="dot" title="안 본 변경"></span>':""}</span></div>`};
+  const body=groups.filter(x=>x.items.length).map(x=>`${x.l?`<div class="ls-lab"><span>${esc(x.l)}</span><span class="ls-cnt">${x.items.length}</span></div>`:""}${x.items.map(row).join("")}`).join("");
+  L.innerHTML=`<div class="lstrip"><div class="ls-head"><b>${nav==="today"?"오늘":"이력"}</b><button type="button" class="ls-btn" id="lsFull" title="목록 넓게 펼치기" aria-label="목록 넓게 펼치기">»</button></div>
+    <div class="ls-body" role="listbox" aria-label="업무 목록">${body||'<div class="ls-empty">목록이 없어요</div>'}</div></div>`;
   $("#lsFull").onclick=()=>setListFull(true);
   let tip=$("#lsTip");if(!tip){tip=document.createElement("div");tip.id="lsTip";tip.className="ls-tip";document.body.appendChild(tip)}
-  L.querySelectorAll(".ls-ic").forEach(el=>{
+  const rows=[...L.querySelectorAll(".ls-row")];
+  if(rows.length&&!rows.some(r=>r.tabIndex===0))rows[0].tabIndex=0;
+  const move=(r,to)=>{const t=rows[Math.max(0,Math.min(rows.length-1,to))];if(!t||t===r)return;r.tabIndex=-1;t.tabIndex=0;t.focus();t.scrollIntoView({block:"nearest"})};
+  rows.forEach((el,i)=>{
     const id=+el.dataset.id,n=all.find(x=>x.issue_id===id);
     el.onclick=e=>openNote(id,tabOpt(e));
     el.onmousedown=e=>{if(e.button===1)e.preventDefault()};
     el.onauxclick=e=>{if(e.button===1){e.preventDefault();openNote(id,{bg:true})}};
-    el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openNote(id)}};
-    el.onmouseenter=el.onfocus=()=>{tip.innerHTML=`${esc(n.subject)}<small>#${id} · ${stOf(n)}</small>`;tip.style.display="block";const r=el.getBoundingClientRect();
+    el.onkeydown=e=>{
+      if(e.key==="Enter"||e.key===" "){e.preventDefault();openNote(id);return}
+      const to={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:rows.length-1,PageDown:i+8,PageUp:i-8}[e.key];
+      if(to!=null){e.preventDefault();move(el,to)}
+    };
+    el.onmouseenter=el.onfocus=()=>{tip.innerHTML=el.dataset.tip?`${esc(el.dataset.tip)}<small>#${id} ${esc(n.subject)}</small>`:`${esc(n.subject)}<small>#${id} · ${stOf(n)}</small>`;tip.style.display="block";const r=el.getBoundingClientRect();
       tip.style.left=(r.right+10)+"px";tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,r.top+r.height/2-tip.offsetHeight/2))+"px"};
     el.onmouseleave=el.onblur=()=>{tip.style.display="none"};
   });
-  const s=L.querySelector(".ls-ic.sel");if(s)s.scrollIntoView({block:"nearest"});
+  const s=L.querySelector(".ls-row.sel");if(s)s.scrollIntoView({block:"nearest"});
 }
 function renderList(){
   const t=$("#lsTip");if(t)t.style.display="none";
   renderListInner();
   if(listStrip())renderStrip();
   else if(listStripAble()&&$("#list")){     // 펼친 목록 위에: 다시 아이콘으로 접기
-    $("#list").insertAdjacentHTML("afterbegin",`<div class="lexp"><button type="button" class="mini" id="lsStrip" title="노트를 보는 동안 목록을 아이콘 줄로 접어요">« 아이콘으로 접기</button></div>`);
+    $("#list").insertAdjacentHTML("afterbegin",`<div class="lexp"><button type="button" class="mini" id="lsStrip" title="노트를 보는 동안 목록을 좁은 목록으로 접어요 (제목은 그대로 보여요)">« 좁게 접기</button></div>`);
     $("#lsStrip").onclick=()=>setListFull(false);
   }
 }

@@ -140,8 +140,10 @@
 .stk-imx0{font-size:.8rem;color:rgba(40,30,10,.6);background:rgba(0,0,0,.06);border:1px dashed rgba(0,0,0,.2);border-radius:6px;padding:10px;text-align:center}
 .pc-imgs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.pc-imgs img{max-height:90px;max-width:100%;border-radius:4px}
 /* ===== 2.28 : 사진 붙인 포스트잇에 스크롤 막대가 보이지 않게 (스크롤은 그대로) · 메모가 있는 날은 한 줄로 (넘치면 옆으로 넘기고, 지난 날짜는 달력에서) ===== */
-.stk-imgs,.stk .stk-t.rte,.stk-v{scrollbar-width:none}
-.stk-imgs::-webkit-scrollbar,.stk .stk-t.rte::-webkit-scrollbar,.stk-v::-webkit-scrollbar{display:none}
+.stk-imgs,.stk .stk-t.rte{scrollbar-width:none}
+.stk-v{scrollbar-width:thin}
+.stk-imgs::-webkit-scrollbar,.stk .stk-t.rte::-webkit-scrollbar{display:none}
+.stk-v::-webkit-scrollbar{width:6px}.stk-v::-webkit-scrollbar-thumb{background:rgba(0,0,0,.22);border:0}
 /* 2.42: 편집 중에도 줄 처음의 [ ] · [x] · - 를 체크박스 · 불릿으로 (저장은 글자 그대로) */
 .stk-t .tb .mk{display:inline-block;width:1.45em;user-select:none;-webkit-user-select:none;vertical-align:baseline}
 .stk-t .tb .mk-bl::before{content:"•";font-weight:700;padding-left:.25em}

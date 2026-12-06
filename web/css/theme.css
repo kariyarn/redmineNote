@@ -3,10 +3,10 @@
   /* 라이트: 흰색이 아니라 살짝 가라앉은 회청색 바탕 (눈이 편하게) */
   --bg:#eceff3;--surface:#f8f9fb;--surface2:#e6e9ef;--line:rgba(30,40,60,.13);--text:#232832;--sub:#596273;
   --accent:#2f6fd6;--accent-ink:#fff;--accent-soft:rgba(47,111,214,.13);
-  --ok:#2b7a4b;--warn:#a5640f;--dev:#7a4fb0;--ext:#7d8696;--codebg:#e8ebf1;
+  --ok:#2b7a4b;--warn:#a5640f;--dev:#7a4fb0;--ext:#6b7483;--codebg:#e8ebf1;
   --shadow:0 1px 2px rgba(30,40,60,.06),0 6px 18px rgba(30,40,60,.07);--radius:14px;
   /* 구분(BC / DR / 기타) 색 */
-  --c-bc:#d6409f;--c-dr:#0b8f9c;--c-etc:#7b8794;
+  --c-bc:#b8338a;--c-dr:#087480;--c-etc:#7b8794;
   /* 글꼴 (설정 창에서 바꿉니다) */
   --font:"Segoe UI Variable Text","Segoe UI",-apple-system,"SF Pro Text","Apple SD Gothic Neo",Pretendard,"Malgun Gothic",system-ui,sans-serif;
   --mono:Consolas,"D2Coding",monospace;--lh:1.55;
