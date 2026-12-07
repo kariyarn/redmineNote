@@ -315,22 +315,28 @@ function setListFull(full){ui.listFull=full;saveUI();applyUI();renderList();if(v
 function renderStrip(){
   const L=$("#list"),groups=[];let g=null;
   const grp=l=>{g={l,items:[]};groups.push(g);return g};
-  L.querySelectorAll(".lsec,.mon,.nrow[data-id],.trow").forEach(el=>{
+  L.querySelectorAll(".lsec,.mon,.nrow[data-id],.trow,.whid[data-thtog]").forEach(el=>{
     if(el.classList.contains("lsec")||el.classList.contains("mon")){grp((el.querySelector("b")||el.firstChild||{}).textContent||"");return}
     if(!g)grp("");
+    if(el.dataset.thtog){g.items.push({tog:el.dataset.thtog,text:el.textContent.trim()});return}     // 오늘에서 뺀 n개 보기 · 접기 (펼친 목록과 같이)
     if(el.classList.contains("trow")){const a=el.querySelector("[data-open]");if(a)g.items.push({todo:true,tid:+el.dataset.tid,id:+a.dataset.open,text:el.querySelector(".tx")?.textContent||""});return}
-    const id=+el.dataset.id;if(!groups.some(x=>x.items.some(o=>!o.todo&&o.id===id)))g.items.push({id,drag:el.getAttribute("draggable")==="true"});
+    const id=+el.dataset.id,th=el.querySelector(`[data-thide="${id}"]`);
+    if(!groups.some(x=>x.items.some(o=>!o.todo&&o.id===id)))g.items.push({id,drag:el.getAttribute("draggable")==="true",thide:th?(th.dataset.back?"back":true):false});
   });
   if(cur!=null&&!groups.some(x=>x.items.some(o=>!o.todo&&o.id===cur)))groups.unshift({l:"지금 보는 노트",items:[{id:cur}]});     // 목록(펼친 구역)에 없는 노트를 열었어도 보이게
   const row=o=>{
+    if(o.tog)return `<div class="ls-hid" data-thtog="${o.tog}" role="button" tabindex="-1">${esc(o.text)}</div>`;
     const n=all.find(x=>x.issue_id===o.id);if(!n)return "";
     const c=catOf(n),s=stOf(n),sel=!o.todo&&n.issue_id===cur;
     if(o.todo)return `<div class="ls-row ls-todo" data-id="${n.issue_id}" data-tip="${esc(o.text)}" role="option" tabindex="-1" aria-selected="false"><span class="ls-t"><span class="ls-ck" aria-hidden="true"></span>${esc(o.text)}</span><span class="ls-m">#${n.issue_id} ${esc(n.subject)}</span></div>`;
-    return `<div class="ls-row s-${s}${sel?" sel":""}${isUnseen(n)?" unseen":""}" data-id="${n.issue_id}" role="option" tabindex="${sel?0:-1}" aria-selected="${sel}"${o.drag?' draggable="true"':""}><span class="ls-t">${n.starred?'<span class="ls-star" title="즐겨찾기">★</span>':""}${esc(n.subject)}</span><span class="ls-m"><span class="c ${c==="기타"?"etc":c}">${c}</span><span class="no">#${n.issue_id}</span><span class="st">${s}</span>${isUnseen(n)?'<span class="dot" title="안 본 변경"></span>':""}</span></div>`};
-  const body=groups.filter(x=>x.items.length).map(x=>`${x.l?`<div class="ls-lab"><span>${esc(x.l)}</span><span class="ls-cnt">${x.items.length}</span></div>`:""}${x.items.map(row).join("")}`).join("");
+    const x=o.thide?`<button type="button" class="ls-x" data-thide="${n.issue_id}" data-back="${o.thide==="back"?1:""}" tabindex="-1" title="${o.thide==="back"?"오늘 화면에 되돌리기":"오늘 화면에서 빼기 (Delete) · 노트는 그대로, 레드마인에서 바뀌면 다시 보여요"}" aria-label="${o.thide==="back"?"오늘 화면에 되돌리기":"오늘 화면에서 빼기"}">${o.thide==="back"?"↩":"✕"}</button>`:"";
+    return `<div class="ls-row s-${s}${sel?" sel":""}${isUnseen(n)?" unseen":""}${o.thide==="back"?" ls-back":""}" data-id="${n.issue_id}" role="option" tabindex="${sel?0:-1}" aria-selected="${sel}"${o.drag?' draggable="true"':""}><span class="ls-t">${n.starred?'<span class="ls-star" title="즐겨찾기">★</span>':""}${esc(n.subject)}</span><span class="ls-m"><span class="c ${c==="기타"?"etc":c}">${c}</span><span class="no">#${n.issue_id}</span><span class="st">${s}</span>${isUnseen(n)?'<span class="dot" title="안 본 변경"></span>':""}</span>${x}</div>`};
+  const body=groups.filter(x=>x.items.length).map(x=>`${x.l?`<div class="ls-lab"><span>${esc(x.l)}</span><span class="ls-cnt">${x.items.filter(o=>!o.tog&&o.thide!=="back").length}</span></div>`:""}${x.items.map(row).join("")}`).join("");
   L.innerHTML=`<div class="lstrip"><div class="ls-head"><b>${nav==="today"?"오늘":"이력"}</b><button type="button" class="ls-btn" id="lsFull" title="목록 넓게 펼치기" aria-label="목록 넓게 펼치기">»</button></div>
     <div class="ls-body" role="listbox" aria-label="업무 목록">${body||'<div class="ls-empty">목록이 없어요</div>'}</div></div>`;
   $("#lsFull").onclick=()=>setListFull(true);
+  L.querySelectorAll(".ls-x").forEach(b=>{b.onmousedown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();todayHide(+b.dataset.thide,!!b.dataset.back)}});
+  L.querySelectorAll(".ls-hid").forEach(h=>h.onclick=()=>{secToggle("th_"+h.dataset.thtog);renderList()});
   let tip=$("#lsTip");if(!tip){tip=document.createElement("div");tip.id="lsTip";tip.className="ls-tip";document.body.appendChild(tip)}
   const rows=[...L.querySelectorAll(".ls-row")];
   if(rows.length&&!rows.some(r=>r.tabIndex===0))rows[0].tabIndex=0;
@@ -342,6 +348,7 @@ function renderStrip(){
     el.onauxclick=e=>{if(e.button===1){e.preventDefault();openNote(id,{bg:true})}};
     el.onkeydown=e=>{
       if(e.key==="Enter"||e.key===" "){e.preventDefault();openNote(id);return}
+      if(e.key==="Delete"){const b=el.querySelector(".ls-x");if(b){e.preventDefault();todayHide(id,!!b.dataset.back)}return}     // Delete = 오늘에서 빼기 (뺀 줄이면 되돌리기)
       const to={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:rows.length-1,PageDown:i+8,PageUp:i-8}[e.key];
       if(to!=null){e.preventDefault();move(el,to)}
     };

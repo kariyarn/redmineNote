@@ -443,3 +443,11 @@ mark.ann.m{border-bottom:2px dotted var(--accent);border-radius:0}
 .cmp.cmdrop{outline:2px dashed var(--accent);outline-offset:3px;border-radius:12px}
 .cmp.cmdrop::after{content:"여기에 놓으면 첨부파일로 올려요";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);font-weight:700;border-radius:12px;pointer-events:none;z-index:3}
 
+/* 좁은 목록에서도 오늘 화면에서 빼기 (2.45.1): 줄에 마우스를 올리면 오른쪽 위에 ✕ · 뺀 줄은 흐리게 ↩ */
+.ls-x{position:absolute;right:4px;top:4px;border:0;border-radius:6px;background:var(--surface);color:var(--sub);font-size:.72rem;line-height:1;padding:3px 5px;cursor:pointer;opacity:0;box-shadow:0 0 0 1px var(--line)}
+.ls-row:hover .ls-x,.ls-row:focus-within .ls-x,.ls-row:focus .ls-x,.ls-row.ls-back .ls-x{opacity:1}
+.ls-x:hover{color:var(--text);box-shadow:0 0 0 1px var(--accent)}
+.ls-row.sel .ls-x{background:var(--surface);color:var(--sub)}
+.ls-row.ls-back:not(.sel){opacity:.6}
+.ls-hid{padding:4px 8px;font-size:.76rem;color:var(--sub);cursor:pointer;user-select:none}.ls-hid:hover{color:var(--text)}
+.ls-row:has(.ls-x):hover .ls-t,.ls-row.ls-back .ls-t{padding-right:22px}

@@ -17,6 +17,8 @@ const CTX_ITEMS=[      // [키, 이름, 묶음, 보일 때(c), 할 일(c), 메�
   ["noteTab","새 탭에서 열기","note",c=>!!c.note,c=>openNote(c.note,{bg:true})],
   ["noteCopy","#번호 제목 복사","note",c=>!!c.note,c=>{const n=all.find(x=>x.issue_id===c.note);copyText(n?`#${n.issue_id} ${n.subject}`:`#${c.note}`,"복사했어요")}],
   ["noteRm","레드마인에서 열기 ↗","note",c=>!!c.note&&!!cfg.url,c=>openExternal(`${cfg.url}/issues/${c.note}`)],
+  ["noteStar","즐겨찾기 추가 · 해제","note",c=>!!c.note,c=>toggleStar(c.note).then(()=>toast(all.find(x=>x.issue_id===c.note)?.starred?`#${c.note} 즐겨찾기했어요 ★`:`#${c.note} 즐겨찾기를 풀었어요`,2000)).catch(e=>toast("저장하지 못했어요: "+e.message,4000)),
+    c=>all.find(x=>x.issue_id===c.note)?.starred?"즐겨찾기 해제 ☆":"즐겨찾기 추가 ★"],
   ["noteDr","DR 모아보기 추가 · 빼기","note",c=>{const n=c.note&&all.find(x=>x.issue_id===c.note);return !!n&&drManualMode()&&catOf(n)==="DR"&&notDeploy(n)},
     c=>{drManualToggle(c.note);if(view==="summary")renderCenter();renderList()},
     c=>drManualHas(c.note)?"DR 모아보기에서 빼기":"DR 모아보기에 추가"],
@@ -35,7 +37,7 @@ const CTX_ITEMS=[      // [키, 이름, 묶음, 보일 때(c), 할 일(c), 메�
 ];
 const CTX_GROUPS={edit:"글 칸",sel:"고른 글",note:"일감",link:"링크 · 파일",img:"사진",app:"앱"};
 /* 메뉴 키: 메뉴가 떠 있을 때 글자 하나로 바로 고른다 (Slack 처럼, 오른쪽에 보인다). 한 메뉴 안에서 겹치지 않는다 */
-const CTX_ACCEL={undo:"Z",cut:"X",copy:"C",paste:"V",selectAll:"A",find:"F",noteTab:"T",noteCopy:"N",noteRm:"B",noteDr:"D",noteHide:"H",
+const CTX_ACCEL={undo:"Z",cut:"X",copy:"C",paste:"V",selectAll:"A",find:"F",noteTab:"T",noteCopy:"N",noteRm:"B",noteStar:"G",noteDr:"D",noteHide:"H",
   linkOpen:"O",linkCopy:"L",fileSave:"S",imgSave:"I",imgCopy:"M",downloads:"J",reload:"R"};
 /* 기본 단축키: 원래부터 있는 키(브라우저 편집 키 · 앱 단축키). 메뉴와 설정 표에 보여 주고, 지정한 단축키가 없으면 이것이 그 항목의 단축키 */
 const CTX_DEFKEY={undo:"Ctrl+Z",cut:"Ctrl+X",copy:"Ctrl+C",paste:"Ctrl+V",selectAll:"Ctrl+A",downloads:"Ctrl+J",reload:"F5"};
