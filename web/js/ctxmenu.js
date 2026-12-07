@@ -4,7 +4,8 @@
    Shift+우클릭은 언제나 브라우저 기본 메뉴. 다른 화면이 자기 메뉴를 띄운 곳(탭 등)은 건드리지 않는다. */
 const ctxEditable=t=>{const e=t.closest&&t.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=color]),textarea,[contenteditable=""],[contenteditable=true]');return e&&!e.disabled&&!e.readOnly?e:null};
 const ctxSel=()=>{const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&typeof a.selectionStart==="number")return a.value.slice(a.selectionStart,a.selectionEnd);return String(getSelection()||"")};
-const CTX_ITEMS=[      // [키, 이름, 묶음, 보일 때(c), 할 일(c)]
+const ctxHideBtn=c=>(c.row&&c.row.querySelector(`[data-thide="${c.note}"]`))||document.querySelector(`#list [data-thide="${c.note}"]`);
+const CTX_ITEMS=[      // [키, 이름, 묶음, 보일 때(c), 할 일(c), 메뉴에 보일 이름(c) — 없으면 이름]
   ["undo","실행 취소","edit",c=>!!c.edit,()=>document.execCommand("undo")],
   ["cut","잘라내기","edit",c=>c.edit&&c.sel,()=>document.execCommand("cut")],
   ["copy","복사","edit",c=>!!c.sel,c=>{if(!document.execCommand("copy"))copyText(c.sel,"복사했어요")}],
@@ -12,10 +13,16 @@ const CTX_ITEMS=[      // [키, 이름, 묶음, 보일 때(c), 할 일(c)]
     try{const t=await navigator.clipboard.readText();c.edit.focus();if(!document.execCommand("insertText",false,t))throw 0}
     catch(e){c.edit.focus();toast("이 PC의 보안 설정 때문에 메뉴로 붙여넣지 못했어요 — Ctrl+V 로 붙여넣어 주세요",4000)}}],
   ["selectAll","모두 선택","edit",c=>!!c.edit,c=>{c.edit.focus();if(c.edit.select)c.edit.select();else document.execCommand("selectAll")}],
-  ["find","노트에서 찾기","sel",c=>c.sel&&!c.edit&&c.sel.trim().length<=60,c=>{const q=$("#q");if(!q)return;q.value=c.sel.trim();q.dispatchEvent(new Event("input",{bubbles:true}));q.focus()}],
+  ["find","통합 검색에서 찾기","sel",c=>c.sel&&!c.edit&&c.sel.trim().length<=60,c=>gsOpen(c.sel.trim())],
   ["noteTab","새 탭에서 열기","note",c=>!!c.note,c=>openNote(c.note,{bg:true})],
   ["noteCopy","#번호 제목 복사","note",c=>!!c.note,c=>{const n=all.find(x=>x.issue_id===c.note);copyText(n?`#${n.issue_id} ${n.subject}`:`#${c.note}`,"복사했어요")}],
   ["noteRm","레드마인에서 열기 ↗","note",c=>!!c.note&&!!cfg.url,c=>openExternal(`${cfg.url}/issues/${c.note}`)],
+  ["noteDr","DR 모아보기 추가 · 빼기","note",c=>{const n=c.note&&all.find(x=>x.issue_id===c.note);return !!n&&drManualMode()&&catOf(n)==="DR"&&notDeploy(n)},
+    c=>{drManualToggle(c.note);if(view==="summary")renderCenter();renderList()},
+    c=>drManualHas(c.note)?"DR 모아보기에서 빼기":"DR 모아보기에 추가"],
+  ["noteHide","오늘 화면에서 빼기 · 되돌리기","note",c=>!!c.note&&nav==="today"&&!!ctxHideBtn(c),      // 오늘 목록에 ✕ 빼기 / ↩ 되돌리기 단추가 있는 줄만
+    c=>todayHide(c.note,!!ctxHideBtn(c).dataset.back),
+    c=>ctxHideBtn(c)?.dataset.back?"오늘 화면에 되돌리기":"오늘 화면에서 빼기"],
   ["linkOpen","기본 브라우저로 열기 ↗","link",c=>c.link&&/^https?:/.test(c.link)&&!c.linkLocal,c=>openExternal(c.link)],
   ["linkCopy","링크 주소 복사","link",c=>!!c.link&&!c.linkLocal,c=>copyText(c.link,"링크 주소를 복사했어요")],
   ["fileSave","파일 저장","link",c=>!!c.dl,c=>dlSave(c.dl.href,c.dl.getAttribute("download")||"")],
@@ -28,7 +35,7 @@ const CTX_ITEMS=[      // [키, 이름, 묶음, 보일 때(c), 할 일(c)]
 ];
 const CTX_GROUPS={edit:"글 칸",sel:"고른 글",note:"일감",link:"링크 · 파일",img:"사진",app:"앱"};
 /* 메뉴 키: 메뉴가 떠 있을 때 글자 하나로 바로 고른다 (Slack 처럼, 오른쪽에 보인다). 한 메뉴 안에서 겹치지 않는다 */
-const CTX_ACCEL={undo:"Z",cut:"X",copy:"C",paste:"V",selectAll:"A",find:"F",noteTab:"T",noteCopy:"N",noteRm:"B",
+const CTX_ACCEL={undo:"Z",cut:"X",copy:"C",paste:"V",selectAll:"A",find:"F",noteTab:"T",noteCopy:"N",noteRm:"B",noteDr:"D",noteHide:"H",
   linkOpen:"O",linkCopy:"L",fileSave:"S",imgSave:"I",imgCopy:"M",downloads:"J",reload:"R"};
 /* 기본 단축키: 원래부터 있는 키(브라우저 편집 키 · 앱 단축키). 메뉴와 설정 표에 보여 주고, 지정한 단축키가 없으면 이것이 그 항목의 단축키 */
 const CTX_DEFKEY={undo:"Ctrl+Z",cut:"Ctrl+X",copy:"Ctrl+C",paste:"Ctrl+V",selectAll:"Ctrl+A",downloads:"Ctrl+J",reload:"F5"};
@@ -49,7 +56,7 @@ const APP_KEYS=Object.assign({
   "Alt+Left":"뒤로","Alt+Right":"앞으로","Ctrl+Enter":"올리기 · 저장","Ctrl+0":"화면 배율 100%","Ctrl+=":"화면 확대","Ctrl+-":"화면 축소",
   "Ctrl+Z":"되돌리기(글 쓸 때)","Ctrl+Y":"다시 하기(글 쓸 때)","Ctrl+Shift+Z":"다시 하기(글 쓸 때)","Ctrl+X":"잘라내기(글 쓸 때)","Ctrl+C":"복사(글 쓸 때)",
   "Ctrl+V":"붙여넣기(글 쓸 때)","Ctrl+A":"모두 선택(글 쓸 때)","Ctrl+B":"굵게(편집기)","Ctrl+I":"기울임(편집기)","Ctrl+U":"밑줄(편집기)",
-  "F5":"새로 고침","Ctrl+R":"새로 고침","Ctrl+Shift+H":"위키 형광펜","Ctrl+Shift+.":"위키 글자 크게","Ctrl+Shift+,":"위키 글자 작게",
+  "F5":"새로 고침","Ctrl+R":"새로 고침","Ctrl+Shift+H":"위키 형광펜","Ctrl+Shift+F":"통합 검색","Ctrl+Shift+.":"위키 글자 크게","Ctrl+Shift+,":"위키 글자 작게",
   "F12":"개발자 도구(막아 둠)","Ctrl+Shift+I":"개발자 도구(막아 둠)","Ctrl+Shift+J":"개발자 도구(막아 둠)","Ctrl+Shift+C":"개발자 도구(막아 둠)"},
   Object.fromEntries([1,2,3,4,5,6,7,8,9].map(n=>[`Ctrl+${n}`,"탭 이동"])),Object.fromEntries([1,2,3,4,5,6,7,8].map(n=>[`Alt+${n}`,"노트 안 이동"])));
 /* 윈도우 · 입력기 · 브라우저가 먼저 가져가서 앱에 오지 않거나, 앱이 막아도 원래 동작이 같이 일어나는 키 (주의 문구) */
@@ -83,7 +90,7 @@ function ctxContext(t){      // 그 자리(우클릭한 곳 · 단축키는 마�
   let link="",local=false;if(a){try{const u=new URL(a.href,location.href);link=u.href;local=u.origin===location.origin}catch(_){}}
   const c={t,edit:ctxEditable(t),sel:ctxSel(),link,linkLocal:local,dl:a&&isDlLink(a)?a:null,
     img:img&&img.complete&&img.naturalWidth?img:null,imgName:img?(img.getAttribute("alt")||decodeURIComponent((img.src.split("name=")[1]||"").split("&")[0])||"image.png"):"",
-    note:row?+(row.dataset.id||row.dataset.open)||0:0};
+    note:row?+(row.dataset.id||row.dataset.open)||0:0,row:row&&row.closest("#list")?row:null};
   if(c.note&&!all.some(x=>x.issue_id===c.note))c.note=0;
   return c;
 }
@@ -111,7 +118,7 @@ addEventListener("keydown",e=>{
 function ctxShow(x,y,items,c){
   document.querySelectorAll(".popmenu").forEach(m=>m.remove());
   const m=document.createElement("div");m.className="popmenu ctxmenu";m.setAttribute("role","menu");
-  let g="";m.innerHTML=items.map(([k,l,grp],i)=>{const sep=g&&g!==grp?'<div class="ctxsep"></div>':"";g=grp;
+  let g="";m.innerHTML=items.map(([k,l0,grp,,,lf],i)=>{const l=lf?lf(c):l0;const sep=g&&g!==grp?'<div class="ctxsep"></div>':"";g=grp;
     const hk=ctxKeyShown(k);return `${sep}<button type="button" role="menuitem" data-ci="${i}" title="${esc(l)}${hk?` · 단축키 ${hk}`:""} · 메뉴 키 ${esc(CTX_ACCEL[k]||"")}"><span class="cl">${esc(l)}</span>${hk?`<span class="chk2">${esc(hk)}</span>`:""}<kbd class="ck">${esc(CTX_ACCEL[k]||"")}</kbd></button>`}).join("");
   document.body.appendChild(m);
   m.style.left=Math.max(6,Math.min(innerWidth-m.offsetWidth-6,x))+"px";m.style.top=Math.max(6,Math.min(innerHeight-m.offsetHeight-6,y))+"px";

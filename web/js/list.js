@@ -46,7 +46,7 @@ function nrow(n,o={}){
   const tag=tier==="assigned"?`<span class="tg">내 앞으로</span>`:tier==="watch"?`<span class="tg ghost">관람</span>`:tier==="added"?`<span class="tg ghost">추가됨</span>`:tier==="ref"?`<span class="tg ghost">참조</span>`:"";
   return `<div class="nrow s-${s} ${n.issue_id===cur?"sel":""}${isUnseen(n)?" unseen":""}${drAdded?" drmanual":""}" data-id="${n.issue_id}" role="button" tabindex="0"${o.drag?' draggable="true" title="끌어서 순서를 바꿀 수 있어요"':""}>
     <div class="rb"><div class="rt">${title(n.subject)}</div>
-    <div class="rm"><span>#${n.issue_id}</span>${c!=="기타"?`<span class="cat ${c} mini" title="${esc(n.project)}">${c}</span>`:""}${tag}${todoBadge(n)}<span class="ract">${o.hide?`<button type="button" class="rhide" data-whide="${n.issue_id}" title="${o.hide==="back"?"지켜보는 중 목록에 다시 넣어요":"지켜보는 중 목록에서 숨겨요 (새 활동이 생기면 다시 보여요)"}">${o.hide==="back"?"↩ 되돌리기":"✕ 숨기기"}</button>`:""}${canAddDr?`<button type="button" class="rcp dradd" data-dradd="${n.issue_id}" title="${drAdded?"DR 모아보기에서 빼기":"DR 모아보기에 추가"}" aria-label="${drAdded?"DR 모아보기에서 빼기":"DR 모아보기에 추가"}">${drAdded?"−":"＋"}</button>`:""}<button type="button" class="rcp" data-cpno="${n.issue_id}" title="‘#${n.issue_id}’ 복사" aria-label="번호 복사">${CP_NO}</button><button type="button" class="rcp" data-cpt="${n.issue_id}" title="제목 복사" aria-label="제목 복사">${CP_T}</button><button type="button" class="rstar ${n.starred?"on":""}" data-star-id="${n.issue_id}" title="${n.starred?"즐겨찾기 해제":"즐겨찾기: 오늘 화면 ★ 즐겨찾기에 모이고, 목록에서도 맨 위에 둬요"}" aria-label="${n.starred?"즐겨찾기 해제":"즐겨찾기"}">${n.starred?"★":"☆"}</button></span></div></div></div>`;
+    <div class="rm"><span>#${n.issue_id}</span>${c!=="기타"?`<span class="cat ${c} mini" title="${esc(n.project)}">${c}</span>`:""}${tag}${todoBadge(n)}<span class="ract">${o.thide?`<button type="button" class="rhide" data-thide="${n.issue_id}" data-back="${o.thide==="back"?1:""}" title="${o.thide==="back"?"오늘 화면에 다시 넣어요":"오늘 화면에서 빼요 · 노트는 그대로이고, 레드마인에서 새 활동이 생기면 다시 보여요"}">${o.thide==="back"?"↩ 되돌리기":"✕ 빼기"}</button>`:""}${o.hide?`<button type="button" class="rhide" data-whide="${n.issue_id}" title="${o.hide==="back"?"지켜보는 중 목록에 다시 넣어요":"지켜보는 중 목록에서 숨겨요 (새 활동이 생기면 다시 보여요)"}">${o.hide==="back"?"↩ 되돌리기":"✕ 숨기기"}</button>`:""}${canAddDr?`<button type="button" class="rcp dradd" data-dradd="${n.issue_id}" title="${drAdded?"DR 모아보기에서 빼기":"DR 모아보기에 추가"}" aria-label="${drAdded?"DR 모아보기에서 빼기":"DR 모아보기에 추가"}">${drAdded?"−":"＋"}</button>`:""}<button type="button" class="rcp" data-cpno="${n.issue_id}" title="‘#${n.issue_id}’ 복사" aria-label="번호 복사">${CP_NO}</button><button type="button" class="rcp" data-cpt="${n.issue_id}" title="제목 복사" aria-label="제목 복사">${CP_T}</button><button type="button" class="rstar ${n.starred?"on":""}" data-star-id="${n.issue_id}" title="${n.starred?"즐겨찾기 해제":"즐겨찾기: 오늘 화면 ★ 즐겨찾기에 모이고, 목록에서도 맨 위에 둬요"}" aria-label="${n.starred?"즐겨찾기 해제":"즐겨찾기"}">${n.starred?"★":"☆"}</button></span></div></div></div>`;
 }
 function wireRows(root){
   root.querySelectorAll(".nrow").forEach(r=>{
@@ -136,6 +136,19 @@ async function watchHide(id,undo){
   renderList();
   if(!undo)toastUndo(`#${id} 을(를) 지켜보는 중에서 숨겼어요`,()=>watchHide(id,true),5000);
 }
+/* ---------- 오늘 화면에서 빼기 (2.45): 지금 할 일 · 최근 바뀐 것 · 내가 개발 담당 줄의 ✕ (우클릭 메뉴 · 단축키로도) ----------
+   지켜보는 중 숨기기와 같은 방식: 뺄 때의 수정일을 저장(today_hidden)해 두고, 레드마인에서 일감이 바뀌면 저절로 다시 보인다. 노트는 지우지 않는다. */
+const todayHidden=()=>{try{return JSON.parse(S.today_hidden||"{}")||{}}catch(e){return {}}};
+const todayHid=n=>{const h=todayHidden()[n.issue_id];return !!h&&h===n.updated_on};
+async function todayHide(id,undo){
+  const n=all.find(x=>x.issue_id===id);if(!n)return;
+  const map=todayHidden();
+  if(undo)delete map[id];else map[id]=n.updated_on;
+  const ids=new Set(all.map(x=>x.issue_id));Object.keys(map).forEach(k=>{const x=all.find(y=>y.issue_id===+k);if(!ids.has(+k)||(x&&x.updated_on!==map[k]))delete map[k]});     // 지워졌거나 이미 다시 보이는 것은 정리
+  try{await saveS("today_hidden",JSON.stringify(map))}catch(e){toast("저장하지 못했어요: "+e.message,4000);return}
+  renderList();renderNav();
+  if(!undo)toastUndo(`#${id} 을(를) 오늘 화면에서 뺐어요`,()=>todayHide(id,true),5000);
+}
 /* ---------- 안 본 일감 강조: 새로 왔거나 레드마인에서 바뀌었는데 아직 열어 보지 않은 일감은 줄 배경을 칠한다 ----------
    일감별로 '마지막으로 열어 본 수정일'을 저장(rm_seen)하고, 지금 수정일과 다르면 안 본 것. 처음 켤 때는 그때까지의 일감을 모두 본 것으로 친다(_base).
    노트를 열면(열어 둔 채 새로 읽거나 레드마인에 올려도) 본 것으로 바뀐다. */
@@ -165,11 +178,14 @@ const secToggle=k=>{ui.todayOpen={...(ui.todayOpen||{}),[k]:!secOpen(k)};saveUI(
 function renderToday(){
   const d=new Date(),dt=`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`;
   if(!all.length){setList(`<div class="pane-title">오늘</div><div class="pane-sub">${dt}</div>${firstSyncBox()}`,"today-empty");wireFirstSync();return}
-  const now=sortNow(all.filter(isNow));     // 기본: 내 작업 먼저, 그 안에서는 오래 둔 것부터 (정렬은 위의 선택에 따름, 즐겨찾기는 맨 위)
-  const ids=new Set(now.map(n=>n.issue_id));
+  const nowAll=all.filter(isNow),now=sortNow(nowAll.filter(n=>!todayHid(n))),nowHid=nowAll.filter(todayHid).sort(byUpdDesc);     // 기본: 내 작업 먼저, 그 안에서는 오래 둔 것부터 (정렬은 위의 선택에 따름, 즐겨찾기는 맨 위)
+  const ids=new Set(nowAll.map(n=>n.issue_id));     // 뺀 것도 '지금 할 일' 몫이라 최근 바뀐 것으로 옮겨 가지 않는다
   const star=sortSec("star",all.filter(n=>n.starred));     // ★ 즐겨찾기: 상태 · 역할과 상관없이 모두 (다른 구역에도 그대로 나온다)
-  const recent=sortSec("recent",all.filter(n=>isMy(n)&&!ids.has(n.issue_id)&&ageDays(n)<=3).sort(byUpdDesc).slice(0,6));     // 최근 3일 중 가장 최근 6건을 고른 뒤 정렬
-  const dev=sortSec("dev",all.filter(n=>tierOf(n)==="dev"&&isActive(n)));
+  const recentAll=all.filter(n=>isMy(n)&&!ids.has(n.issue_id)&&ageDays(n)<=3).sort(byUpdDesc);
+  const recent=sortSec("recent",recentAll.filter(n=>!todayHid(n)).slice(0,6)),recentHid=recentAll.filter(todayHid);     // 최근 3일 중 가장 최근 6건을 고른 뒤 정렬
+  const devAll=all.filter(n=>tierOf(n)==="dev"&&isActive(n));
+  const dev=sortSec("dev",devAll.filter(n=>!todayHid(n))),devHid=devAll.filter(todayHid).sort(byUpdDesc);
+  const hidBox=(k,l)=>l.length?`<div class="whid" data-thtog="${k}">${secOpen("th_"+k)?"▾":"▸"} 뺀 ${l.length}개 ${secOpen("th_"+k)?"접기":"보기"}</div>`+(secOpen("th_"+k)?l.map(n=>nrow(n,{thide:"back"})).join("")+`<div class="meta whint">↩ 로 되돌려요. 레드마인에서 새 활동이 생기면 저절로 다시 보여요.</div>`:""):"";
   const watchAll=all.filter(n=>tierOf(n)==="watch"&&isActive(n));
   const watch=sortSec("watch",watchAll.filter(n=>watchState(n)==="show")),wHid=watchAll.filter(n=>watchState(n)!=="show").sort(byUpdDesc);
   const arcN=todos.filter(t=>t.archived_at).length;
@@ -180,19 +196,21 @@ function renderToday(){
     +(wHid.length?`<div class="whid" data-whidtog>${secOpen("whid")?"▾":"▸"} 숨긴 ${wHid.length}개 ${secOpen("whid")?"접기":"보기"}</div>`+(secOpen("whid")?wHid.map(n=>nrow(n,{hide:watchState(n)==="manual"?"back":""})).join("")+`<div class="meta whint">직접 숨긴 것은 ↩ 로 되돌리고, ${watchAutoDays()}일 변화가 없어 자동으로 빠진 것은 ☆ 즐겨찾기하면 다시 보여요. 새 활동이 생기면 저절로 다시 나타나요.</div>`:""):"");
   if(cur==null&&now.length&&!todayFull())cur=now[0].issue_id;     // 손 대지 않아도 가장 먼저 할 일이 오른쪽에 열려 있다 (새 디자인의 넓은 목록에서는 열지 않는다)
   const nowInner=(now.length?`<div class="sortbar"><span class="meta">정렬</span><div class="seg" id="tsort">${TSORT.map(([k,l,t])=>`<button type="button" data-ts="${k}" class="${tSort()===k?"on":""}" title="${esc(t)}">${l}</button>`).join("")}</div><span class="meta sorthint" title="☆ 로 즐겨찾기하면 맨 위 · 줄을 끌어서 순서를 바꿀 수 있어요">ⓘ</span></div>`:"")
-    +(now.length?now.map(n=>nrow(n,{drag:true})).join(""):`<div class="okbox">✓ 지금 할 일이 없어요</div>`);
+    +(now.length?now.map(n=>nrow(n,{drag:true,thide:true})).join(""):`<div class="okbox">✓ 지금 할 일이 없어요</div>`)+hidBox("now",nowHid);
   const todoInner=openT.slice(0,8).map(o=>`<div class="trow" data-tid="${o.t.id}"><input type="checkbox" title="완료"><span class="tx">${esc(o.t.text)}</span><a data-open="${o.n.issue_id}" title="${esc(o.n.subject)}">#${o.n.issue_id}</a></div>`).join("")+(openT.length>8?`<div class="meta" style="padding:2px 12px">…외 ${openT.length-8}건 (각 노트에서 볼 수 있어요)</div>`:"")||`<div class="meta" style="padding:4px 12px">남은 할 일이 없어요</div>`;
   setList(`<div class="pane-title">오늘</div><div class="pane-sub">${dt} · 지금 할 일 ${now.length}건</div>
     ${star.length?sec("star","★ 즐겨찾기","상태와 상관없이 모두",star.length,secSortBar("star")+star.map(n=>nrow(n)).join("")):""}
     ${sec("now","지금 할 일","",now.length,nowInner)}
     ${(openT.length||arcN)?sec("todo","내 할 일","",openT.length,todoInner,arcN?`<a class="tarc" data-tarc title="완료해서 보관한 체크리스트 보기">보관함 ${arcN}</a>`:""):""}
-    ${recent.length?sec("recent","최근 바뀐 것","3일 이내",recent.length,secSortBar("recent")+recent.map(n=>nrow(n)).join("")):""}
-    ${dev.length?sec("dev","참고 · 내가 개발 담당","",dev.length,secSortBar("dev")+dev.map(n=>nrow(n)).join("")):""}
+    ${(recent.length||recentHid.length)?sec("recent","최근 바뀐 것","3일 이내",recent.length,secSortBar("recent")+recent.map(n=>nrow(n,{thide:true})).join("")+hidBox("recent",recentHid)):""}
+    ${(dev.length||devHid.length)?sec("dev","참고 · 내가 개발 담당","",dev.length,secSortBar("dev")+dev.map(n=>nrow(n,{thide:true})).join("")+hidBox("dev",devHid)):""}
     ${(watch.length||wHid.length)?sec("watch","지켜보는 중","",watch.length,watchInner()):""}`,"today");
   wireRows($("#list"));
   nowShownIds=now.map(n=>n.issue_id);wireNowDrag($("#list"),nowShownIds);  document.querySelectorAll("#list [data-secs] [data-sv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.closest("[data-secs]").dataset.secs;ui.secSort=Object.assign({},ui.secSort||{},{[k]:b.dataset.sv});saveUI();renderList()});
   document.querySelectorAll("#list #tsort [data-ts]").forEach(b=>b.onclick=()=>{ui.todaySort=b.dataset.ts;saveUI();renderList()});
   document.querySelectorAll("#list [data-tarc]").forEach(a=>a.onclick=e=>{e.stopPropagation();openTodoArchive()});
+  document.querySelectorAll("#list [data-thtog]").forEach(f=>f.onclick=()=>{secToggle("th_"+f.dataset.thtog);renderList()});
+  document.querySelectorAll("#list [data-thide]").forEach(b=>b.onclick=e=>{e.stopPropagation();todayHide(+b.dataset.thide,!!b.dataset.back)});
   document.querySelectorAll("#list [data-whidtog]").forEach(f=>f.onclick=()=>{secToggle("whid");renderList()});
   document.querySelectorAll("#list [data-whide]").forEach(b=>b.onclick=e=>{e.stopPropagation();watchHide(+b.dataset.whide,b.dataset.whide&&b.textContent.includes("되돌리기"))});
   document.querySelectorAll("#list [data-tfold]").forEach(f=>{const go=()=>{secToggle(f.dataset.tfold);renderList()};f.onclick=go;f.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
@@ -229,13 +247,14 @@ function renderHistory(){
   }
   const rest=list.length-shown,fa=histActive();
   const sub=q?`‘${esc($("#q").value.trim())}’ 검색 결과 ${list.length}건 · 모든 조건과 상관없이 전체에서 찾았어요`:`내 일 ${list.length}건${fa?` · 필터 ${fa}개 적용 중`:""}`;
-  const empty=!list.length?(!all.length?firstSyncBox():`<div class="empty2"><b>${q?"검색 결과가 없어요":"조건에 맞는 이력이 없어요"}</b>${q?"다른 단어로 찾아보거나, ‘본문·댓글까지 검색’을 켜 보세요.":(fa||sel.length?"필터나 주제를 풀어 보세요.":"레드마인에서 가져오면 여기에 쌓여요.")}${!q&&(fa||sel.length)?`<div class="row"><button id="hreset2">필터 초기화</button></div>`:""}</div>`):"";
+  const empty=!list.length?(!all.length?firstSyncBox():`<div class="empty2"><b>${q?"검색 결과가 없어요":"조건에 맞는 이력이 없어요"}</b>${q?"다른 단어로 찾아보거나, ‘본문·댓글까지 검색’을 켜 보세요.":(fa||sel.length?"필터나 주제를 풀어 보세요.":"레드마인에서 가져오면 여기에 쌓여요.")}${!q&&(fa||sel.length)?`<div class="row"><button id="hreset2">필터 초기화</button></div>`:""}${q?`<div class="row"><button type="button" id="hgs" title="내 노트에 없는 일감 · 위키 · 보관함 · 트러블슈팅까지 (Ctrl+Shift+F)">통합 검색에서 찾기 (레드마인 전체 포함)</button></div>`:""}</div>`):"";
   const copyRow="";
   setList(`<div class="pane-title">이력</div><div class="pane-sub">${sub}</div>${copyRow}${html}${rest>0?`<div class="row" style="justify-content:center;margin:14px 0"><button id="hmore">더 보기 (${rest}건 남음)</button></div>`:""}${empty}`,
     ["hist",q,sel.join(),selMode,hist.cat,hist.per,hist.flag,scopeW(),scopeR()].join("|"));
   wireRows($("#list"));wireFirstSync();
   if($("#hmore"))$("#hmore").onclick=()=>{hist.more+=60;renderList()};
   if($("#hreset2"))$("#hreset2").onclick=resetHist;
+  if($("#hgs"))$("#hgs").onclick=()=>gsOpen($("#q").value.trim());
 }
 function resetHist(){Object.assign(hist,{cat:"전체",per:"all",flag:"",more:60,pop:false});sel=[];renderAll()}
 function topicChips(base){
@@ -250,8 +269,6 @@ function renderHead(){
   $("#listhead").style.display=show?"":"none";
   $("#qclr").hidden=!$("#q").value;
   $("#q").placeholder=rmOn&&(nav==="today"||nav==="history")?"레드마인 전체 검색 (제목 · 번호)":ui.qscope==="all"?"검색 (제목 + 내용)":"검색 (제목 · 번호)";
-  $("#qscope").style.display=(nav==="today"||nav==="history")?"":"none";
-  document.querySelectorAll("#qscope [data-qs]").forEach(b=>b.classList.toggle("on",(b.dataset.qs==="rm")===rmOn));
   const rmm=rmOn&&(nav==="today"||nav==="history");$("#listhead").classList.toggle("rmmode",rmm);
   if(rmm){rmFilters();return}   // 레드마인 전체 검색 중에는 내 노트용 필터 대신 검색용 필터(프로젝트·기간·완료 빼기)를 검색창 위에 보여 준다
   const q=$("#q").value.trim().toLowerCase();      // (주의: 변수 이름을 안 만들면 화면의 #q 요소가 대신 잡혀서 항상 '참'이 된다)
