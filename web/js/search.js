@@ -110,7 +110,7 @@ async function renderRmSearch(){
   const row=i=>{const have=mineIds.has(i.id);const op=rmS.peek[i.id]&&rmS.peek[i.id].open;
     return `<div class="rmrow ${op?"open":""}"><div class="rt" data-rmpeek="${i.id}" title="누르면 내용을 펼쳐서 읽어요 (노트에는 추가되지 않아요)"><span class="cv">▸</span>${title(i.subject)}</div><div class="rm"><span>#${i.id}</span><span>${esc(i.project)}</span><span>${esc(i.status)}</span>${i.assigned?`<span>담당 ${esc(i.assigned)}</span>`:""}<span>${esc(lDay(i.updated_on))}</span></div>
       <div class="ract">${have?`<button type="button" data-rmopen="${i.id}">열기</button><span class="meta">이미 내 노트에 있어요</span>`:`<button type="button" class="primary" data-rmadd="${i.id}">＋ 노트에 추가</button>`}<a href="#" data-rmweb="${i.id}">레드마인에서 ↗</a></div>${peekHtml(i.id)}</div>`};
-  const head=`<div class="pane-title">레드마인 전체 검색</div><div class="pane-sub">${q?`‘${esc(q)}’ · ${rmS.loading?`찾는 중… <button type="button" class="rmstop" id="rmStop" title="기다리지 않고 검색을 그만둬요">■ 중단</button>`:rmS.stopped?`중단했어요${rmS.items.length?` · 받아 둔 ${rmS.items.length}건만 표시`:""} <button type="button" class="rmstop" id="rmRetry">다시 검색</button>`:`${cnt}${rmS.byNumber?" (번호로 조회)":" (제목에 포함)"}${rmS.dirty?` <span class="rmdirty">· 조건이 바뀌었어요. 위의 <b>검색</b>을 누르세요</span>`:""}`}`:"제목이나 번호(#93792)를 입력하세요"}</div>${tagbar}`;
+  const head=`<div class="pane-title rmhead">레드마인 전체 검색<button type="button" class="mini" id="rmExit" title="닫고 내 노트 목록으로 (검색창에서 Esc 두 번)">✕ 닫기</button></div><div class="pane-sub">${q?`‘${esc(q)}’ · ${rmS.loading?`찾는 중… <button type="button" class="rmstop" id="rmStop" title="기다리지 않고 검색을 그만둬요">■ 중단</button>`:rmS.stopped?`중단했어요${rmS.items.length?` · 받아 둔 ${rmS.items.length}건만 표시`:""} <button type="button" class="rmstop" id="rmRetry">다시 검색</button>`:`${cnt}${rmS.byNumber?" (번호로 조회)":" (제목에 포함)"}${rmS.dirty?` <span class="rmdirty">· 조건이 바뀌었어요. 위의 <b>검색</b>을 누르세요</span>`:""}`}`:"제목이나 번호(#93792)를 입력하세요"}</div>${tagbar}`;
   const body=rmS.err?`<div class="empty2"><b>검색하지 못했어요</b>${esc(rmS.err)}</div>`
     :q&&!rmS.loading&&!rmS.items.length?`<div class="empty2"><b>제목에 ‘${esc(q)}’ 가 들어간 일감이 없어요</b>본문·댓글에만 있는 말은 아래 웹 검색으로 찾아 보세요.</div>`
     :(shown.length?shown.map(row).join(""):`<div class="empty2"><b>선택한 팀 태그에 맞는 결과가 없어요</b>태그를 해제하거나, 더 보기로 더 받아 보세요.</div>`)+(rmS.items.length<rmS.total?`<div class="row" style="justify-content:center;margin:12px 0"><button type="button" id="rmMore">더 보기 (${rmS.total-rmS.items.length}건 남음)</button></div>`:"");
@@ -118,6 +118,7 @@ async function renderRmSearch(){
   setList(head+body+foot,["rm",q,rmS.project,rmS.open,rmDays()].join("|"));
   const L=$("#list");
   if($("#rmStop"))$("#rmStop").onclick=rmStop;
+  $("#rmExit").onclick=rmExit;
   L.querySelectorAll("[data-rmtag]").forEach(b=>b.onclick=()=>{const t=b.dataset.rmtag;if(rmS.tags.has(t))rmS.tags.delete(t);else rmS.tags.add(t);renderRmSearch()});
   if($("#rmTagClr"))$("#rmTagClr").onclick=()=>{rmS.tags.clear();renderRmSearch()};
   if($("#rmRetry"))$("#rmRetry").onclick=()=>rmRun(false);
@@ -138,5 +139,5 @@ async function renderRmSearch(){
     catch(e){toast("추가하지 못했어요: "+e.message,6000)}
   });
 }
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#qscope [data-qs]");if(!b)return;
-  rmOn=b.dataset.qs==="rm";if(rmOn&&nav!=="today"&&nav!=="history")nav="history",view="note";renderAll();if($("#q").value.trim()&&rmOn)rmRun(false)});
+/* 레드마인 전체 검색 목록 닫기 → 내 노트 목록으로 (2.45 부터 이 화면은 통합 검색의 '목록에서 크게 보기'로 연다) */
+function rmExit(){rmStop();rmOn=false;$("#q").value="";$("#lhx").innerHTML="";rmFilSig="";renderAll()}

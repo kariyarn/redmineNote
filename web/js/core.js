@@ -255,7 +255,7 @@ $("#q").oninput=()=>{
 };
 $("#qclr").onclick=()=>{$("#q").value="";renderAll();$("#q").focus()};
 $("#q").onkeydown=e=>{   // 엔터: 맨 위 결과를 열고 검색창을 비운다 (한글 입력 확정용 엔터는 무시)
-  if(e.key==="Escape"){if($("#q").value){$("#q").value="";renderAll()}return}
+  if(e.key==="Escape"){if($("#q").value){$("#q").value="";if(rmOn)rmRun(false);else renderAll()}else if(rmOn)rmExit();return}     // 레드마인 전체 검색: 비운 뒤 한 번 더 Esc = 닫기
   if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;
   e.preventDefault();
   if(rmOn){rmRun(false);return}                      // 레드마인 전체 검색에서는 엔터 = 바로 검색

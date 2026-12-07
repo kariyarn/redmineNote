@@ -19,7 +19,7 @@ APP_DIR = Path(getattr(sys, "_MEIPASS", None) or ROOT_DIR)  # web/ · icon.ico �
 WEB_DIR = APP_DIR / "web"   # 화면(HTML · CSS · JS)
 EXE_DIR = Path(sys.executable).parent if FROZEN else ROOT_DIR  # 예전 방식(프로그램 폴더)의 데이터 위치
 DEFAULT_URL = ""  # 레드마인 주소는 첫 실행 설정 화면에서 입력
-APP_VERSION = "2.44.0"  # 기능을 고칠 때 올린다. DB 에 기록되어 업데이트 직전 백업 · 낮은 버전 경고에 쓴다.
+APP_VERSION = "2.45.0"  # 기능을 고칠 때 올린다. DB 에 기록되어 업데이트 직전 백업 · 낮은 버전 경고에 쓴다.
 UPGRADE_BACKUP_KEEP = 5
 ALIVE_SEC = int(os.environ.get("REDMINE_NOTES_ALIVE_SEC") or 90)  # 화면 신호가 이 안에 있었으면 "창이 열려 있다"고 본다
 IDLE_QUIT_SEC = int(os.environ.get("REDMINE_NOTES_IDLE_SEC") or 600)  # 화면 신호가 이만큼 끊기면 스스로 종료 (0 = 끄지 않음)
@@ -44,7 +44,7 @@ SETTING_KEYS = {
     "update_auto", "update_skip",                                     # 앱 업데이트: 자동 확인(기본 켬) · '이 버전 건너뛰기'
     "auto_sync_min", "auto_sync_days", "auto_sync_notify",           # 자동 가져오기: 간격(분, 0 = 끔) · 기간(최근 N일, 최대 7) · 새 일감 알림
     "graph_limit", "graph_terms", "graph_term_link", "graph_color",  # 그래프
-    "stale_days", "stale_progress", "watch_hidden", "watch_auto_days", "holiday_extra",                                  # 오래 대기 경고 기준
+    "stale_days", "stale_progress", "watch_hidden", "today_hidden", "watch_auto_days", "holiday_extra",                                  # 오래 대기 경고 기준
     "st_dev", "st_confirm", "st_done",                               # 상태 버튼이 보내는 레드마인 상태 번호 (개발중 / 최종확인요청 / 완료)
     "write_ack_first", "write_ack_status", "patchnote_seen",                           # 쓰기 안내 창을 '다시 보지 않기' 했는지
     "ui_prefs2",                                                     # 화면 설정(테마·정렬·패널 너비 등): 어느 창으로 열어도 같게

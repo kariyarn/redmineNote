@@ -90,9 +90,9 @@ main>#listpane{overflow:hidden}
 #list{flex:1;min-height:0;overflow:auto;overflow-anchor:none;padding:0 8px 28px}
 .search{position:relative}
 .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--sub);pointer-events:none}
-.search input{width:100%;border:0;background:color-mix(in srgb,var(--text) 7%,transparent);border-radius:10px;padding:8px 30px 8px 33px}
+.search input{width:100%;border:0;background:color-mix(in srgb,var(--text) 7%,transparent);border-radius:10px;padding:8px 82px 8px 33px}
 .search input:focus{background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
-.qclr{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--sub);padding:2px 7px;border-radius:50%}
+.qclr{position:absolute;right:52px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--sub);padding:2px 7px;border-radius:50%}
 .qclr:hover{color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
 .qs{display:inline-flex;align-items:center;gap:6px;margin:8px 4px 0;color:var(--sub);font-size:.84rem}
 .pane-title{font-size:1.75rem;font-weight:700;letter-spacing:-.025em;padding:10px 12px 0;line-height:1.2}

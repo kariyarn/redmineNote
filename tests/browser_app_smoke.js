@@ -99,6 +99,25 @@
     check('collapsed list can be resized and reordered',getComputedStyle($('#s1')).display!=='none'&&!!document.querySelector('#list .ls-row[draggable="true"]'));
     check('collapsed list moves focus with arrow keys',rows.length<2||document.activeElement!==r0&&document.activeElement?.classList.contains('ls-row'));
     todayWide=wideWas;ui.listFull=fullWas;renderList();
+    // 통합 검색 (Ctrl+Shift+F): 팝업이 열리고 내 노트 · 레드마인 줄이 보이며, Esc 로 닫힌다. 목록 위 내 노트/레드마인 스위치는 없어졌다
+    if($('#wdlg.show'))$('#wyes')?.click();await wait(30);     // 처음 켤 때 뜨는 패치 노트 창은 닫고 본다
+    check('scope switch is gone',!$('#qscope'));
+    dispatchEvent(new KeyboardEvent('keydown',{key:'F',code:'KeyF',ctrlKey:true,shiftKey:true,bubbles:true}));await wait(30);
+    check('integrated search opens with Ctrl+Shift+F',gs.open&&document.activeElement?.id==='gsQ');
+    $('#gsQ').value='93599';$('#gsQ').dispatchEvent(new Event('input'));await wait(30);
+    check('integrated search lists my note and a Redmine row',gs.list.some(x=>x.k==='note'&&x.id===93599)&&gs.list.some(x=>x.k==='rmgo'||x.k==='rm')&&!!$('#gs .gs-prev .gs-pt'));
+    $('#gsQ').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    check('integrated search closes with Esc',!gs.open);
+    // 오늘 화면에서 빼기: ✕ 로 빼면 '뺀 n개'로 옮겨 가고, 되돌리면 다시 보인다 (설정 저장 API 사용)
+    ui.listFull=true;setNav('today');todayWide=true;renderAll();await wait(30);     // 접은 목록이 아닌 펼친 목록에서 본다
+    const hideId=+($('#list [data-thide][data-back=""]')?.dataset.thide||0);
+    if(hideId){
+      await todayHide(hideId);await wait(30);
+      check('remove from today moves the row to the hidden list',todayHid(all.find(x=>x.issue_id===hideId))&&!!$('#list [data-thtog]'));
+      await todayHide(hideId,true);await wait(30);
+      check('restore puts the row back on today',!todayHid(all.find(x=>x.issue_id===hideId))&&!!$(`#list [data-thide="${hideId}"][data-back=""]`));
+    }
+    todayWide=wideWas;ui.listFull=fullWas;renderAll();
     check('no uncaught full-page script errors',window.__smokeErrors.length===0);
     result.textContent=JSON.stringify({ok:true,checks:checks.length});
   }catch(error){result.textContent=JSON.stringify({ok:false,checks:checks.length,error:String(error.stack||error),scriptErrors:window.__smokeErrors})}
