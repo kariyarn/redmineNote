@@ -97,6 +97,7 @@
     check('collapsed list marks the open note',!!document.querySelector(`#list .ls-row.sel[data-id="${openId}"]`));
     const r0=rows[0];r0.focus();r0.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
     check('collapsed list can be resized and reordered',getComputedStyle($('#s1')).display!=='none'&&!!document.querySelector('#list .ls-row[draggable="true"]'));
+    check('collapsed list rows can be removed from today',!all.some(x=>isNow(x)&&!todayHid(x))||!!document.querySelector('#list .ls-row .ls-x[data-thide]'));
     check('collapsed list moves focus with arrow keys',rows.length<2||document.activeElement!==r0&&document.activeElement?.classList.contains('ls-row'));
     todayWide=wideWas;ui.listFull=fullWas;renderList();
     // 통합 검색 (Ctrl+Shift+F): 팝업이 열리고 내 노트 · 레드마인 줄이 보이며, Esc 로 닫힌다. 목록 위 내 노트/레드마인 스위치는 없어졌다
