@@ -77,7 +77,6 @@ main>*{min-height:0;overflow:auto}
 .chip.on{background:var(--accent);color:var(--accent-ink)}
 .modeseg{margin-right:14px;align-self:center}
 .modeseg button{font-weight:700;padding:4px 16px}
-#qscope{padding:5px 6px;max-width:7.2rem}
 /* 왼쪽 사이드바 맨 위 범위 박스 (스크롤해도 항상 보인다) */
 .scopebox{position:sticky;top:-16px;z-index:4;margin:-16px -14px 12px -18px;padding:12px 14px 10px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
 .sb-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}

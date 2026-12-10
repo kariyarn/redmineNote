@@ -70,7 +70,7 @@ const toTop=()=>{const c=$("#center"),l=$("#list");if(c)c.scrollTop=0;if(l)l.scr
 const NAV_OPT=[["history","이력"],["mine","내 기록"],["memo","메모"],["deploy","배포요청"],["trouble","트러블슈팅"],["wiki","업무 위키"],["dict","주제 사전"],["summary","요약"],["graph","그래프"],["code","코드 이력"],["vaultCode","보관함 · 코드"],["vaultQuery","보관함 · 쿼리"],["vaultCommands","보관함 · 명령어"]];
 const navShown=id=>id==="today"||id===nav||!(ui.navHide||[]).includes(id);
 function renderNav(){
-  const nowN=all.filter(isNow).length;
+  const nowN=all.filter(n=>isNow(n)&&!todayHid(n)).length;     // 오늘 화면에서 뺀 것은 세지 않는다
   const mk=(id,label,cnt,ex)=>!navShown(id)?"":`<button class="nv-item ${nav===id?"on":""}" data-nav="${id}" title="${label}" aria-label="${label}">${NAVICON[id]}<span>${label}</span>${ex||""}${cnt?`<span class="cnt">${cnt}</span>`:""}</button>`;
   const dpIc=dpIcon(false);
   const vaultNav=()=>{const x=mk("vaultCode","코드")+mk("vaultQuery","쿼리")+mk("vaultCommands","명령어");return x?`<div class="nv-vault-hd">보관함</div>${x}`:""};
