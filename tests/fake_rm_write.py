@@ -56,6 +56,7 @@ def mkdeploy(i, date, note, mine=True):
 
 DB[300] = mkdeploy(300, TODAY, "<p>- 요청 사유: #93599 시험 일감 수정<br />- 반영대상: B/O</p>")
 DB[301] = mkdeploy(301, YEST, "<p>- 요청 사유: #200 시험 일감</p>")
+DB[300]["updated_on"] = TODAY + "T05:00:00Z"; DB[301]["updated_on"] = YEST + "T05:00:00Z"   # 최근 30일(updated_on) 조회가 날짜와 함께 따라가도록
 DB[304] = mkdeploy(304, "2001-01-02", "<p>- 요청 사유: 내가 담당자인 배포요청</p>"); DB[304]["assigned_to"] = {"id": 7, "name": "나"}   # 일반 가져오기로 들어오는 배포요청
 DB[305] = mk(305); DB[305]["subject"] = "[운영서버 배포요청 / 2001-01-03] 다른 프로젝트"   # 제목만 같고 배포요청 프로젝트가 아님
 DB[302] = mk(302); DB[302]["subject"] = "[기획전] 시험 제목 검색"; DB[302]["project"] = {"id": 19, "name": "[DR] Daily Request"}
