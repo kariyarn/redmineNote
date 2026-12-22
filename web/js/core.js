@@ -6,12 +6,12 @@ const CATS=["전체","BC","DR","기타"];
 const catOf=n=>{const m=(n.project||"").match(/^\s*\[(BC|DR)\]/i);return m?m[1].toUpperCase():"기타"};
 const catPill=(n,lg)=>{const c=catOf(n);return `<span class="cat ${c}${lg?" lg":""}" title="${esc(n.project)}">${c}</span>`};
 const THEMES=[   // 설정 → 화면 테마. c = [바탕, 카드, 포인트], k = 밝기
-  {id:"light",name:"라이트",k:"밝음",c:["#eceff3","#f8f9fb","#2f6fd6"]},
+  {id:"light",name:"라이트",k:"밝음",c:["#f4f4f2","#ffffff","#2468ab"]},
   {id:"kotori",name:"코토리 베이지",k:"밝음 · 따뜻함",c:["#e9e1d4","#f6f1e7","#4a6b86"]},
   {id:"emerald",name:"에메랄드",k:"밝음 · 초록",c:["#e3eee8","#f3f9f6","#0b8a68"]},
   {id:"lavender",name:"라벤더",k:"밝음 · 보라",c:["#ebe7f5","#f8f6fc","#6a4cd0"]},
   {id:"hcl",name:"고대비",k:"밝음 · 또렷함",c:["#f4f4f4","#ffffff","#0030c0"]},
-  {id:"dark",name:"다크",k:"어두움",c:["#262a31","#30353d","#6ea8fe"]},
+  {id:"dark",name:"다크",k:"어두움",c:["#1f1f1f","#272727","#7fb0ea"]},
   {id:"nord",name:"노르드",k:"어두움 · 청회색",c:["#2e3440","#3b4252","#88c0d0"]},
   {id:"mocha",name:"모카",k:"어두움 · 갈색",c:["#2a221d","#342b25","#e0a96d"]},
   {id:"cyberpunk",name:"사이버펑크",k:"어두움 · 보라+핑크",c:["#221a3a","#2c2250","#ff4fae"]},
@@ -220,11 +220,20 @@ $("#syncFold").onclick=()=>{ui.syncFold=!ui.syncFold;saveUI();applyTheme()};
 $("#syncRange").onchange=()=>{
   const c=$("#syncRange").value==="custom";$("#syncDates").style.display=c?"":"none";
   if(c&&!$("#from").value){const [f,t]=presetDates("30d");$("#from").value=f;$("#to").value=t}
+  syncTip();
 };
+$("#from").addEventListener("change",syncTip);$("#to").addEventListener("change",syncTip);
+function syncTip(){   // 가져오기 단추 설명: 접은 메뉴에서는 마지막 결과 · 기간이 안 보이므로 여기에 함께 적는다
+  let i=null;try{i=JSON.parse(S.last_sync||"null")}catch(e){}
+  const k=$("#syncRange"),range=k.value==="custom"?syncDates().filter(Boolean).join(" ~ ")||"직접 지정":k.selectedOptions[0].textContent;
+  $("#sync").title=`레드마인에서 새로 생기거나 바뀐 내 일감을 가져옵니다\n기간: ${range}\n${i?`마지막: ${i.at.slice(5)} · ${i.found}건${i.failed?` · 확인 필요 ${i.failed}건 (메뉴를 펼치면 이유를 볼 수 있어요)`:""}`:"아직 가져온 적이 없어요"}`;
+}
 function renderLastSync(){
   let i=null;try{i=JSON.parse(S.last_sync||"null")}catch(e){}
   const el=$("#lastsync");
   el.classList.toggle("warn",!!(i&&i.failed));     // 가져오기 영역을 접어 둬도 '확인 필요'가 있으면 보인다
+  $("#navsync").classList.toggle("bad",!!(i&&i.failed));     // 메뉴를 접었을 때 가져오기 아이콘의 빨간 점
+  syncTip();
   if(!i){el.textContent="아직 가져온 적이 없어요";return}
   const ast=autoSync.st&&autoSync.st.enabled?autoSync.st:null;      // 자동 가져오기가 켜져 있으면 간격 (마우스를 올리면 기간 · 시간대 · 다음 예정 시각)
   el.innerHTML=`${esc(i.at.slice(5))} 가져옴 · ${i.found}건${i.added?` · 신규&nbsp;${i.added}`:""}${i.failed?` · <a href="#" id="syncbad" class="bad">확인 필요 ${i.failed}</a>`:""}${i.skipped?` · <a href="#" id="syncskip">건너뜀 ${i.skipped}</a>`:""}${ast?` · <span title="${esc(autoSyncTip(ast))}">자동 ${ast.minutes}분</span>`:""}`;

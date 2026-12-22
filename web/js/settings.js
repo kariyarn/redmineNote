@@ -146,7 +146,7 @@ async function renderSettings(){
   q("#nlReset").onclick=()=>{delete ui.nl;ui.ns={};nlEdit=null;saveUI();if(view==="note")renderCenter();toast("노트 배치를 기본으로 되돌렸어요",2400)};
   const setDrMode=v=>{ui.drMode=v;saveUI();renderSettings();if(view==="summary")renderCenter()};
   q("#drAutoMode").onclick=()=>setDrMode("auto");q("#drManualMode").onclick=()=>setDrMode("manual");
-  const setDs=v=>{ui.design=v;saveUI();applyTheme();if(v!=="v2")eiRestore();renderAll();renderSettings()};
+  const setDs=v=>{ui.design=v;saveUI();applyTheme();renderAll();renderSettings()};
   q("#dsOld").onclick=()=>setDs("classic");q("#dsV2").onclick=()=>setDs("v2");
   const setNd=v=>{ui.navDense=v;saveUI();applyTheme();renderSettings()};
   q("#ndNorm").onclick=()=>setNd(false);q("#ndDense").onclick=()=>setNd(true);

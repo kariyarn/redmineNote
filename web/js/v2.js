@@ -1,13 +1,25 @@
-/* ---------- 새 디자인(v2) 전용: 버튼 · 제목의 이모지를 선 아이콘으로 ----------
-   기존 디자인은 건드리지 않는다. 새 디자인일 때만, 화면에 그려진 '틀'(버튼 · 제목 · 칩) 속 이모지를
-   같은 모양의 선 아이콘으로 바꿔 끼운다. 사용자가 쓴 글(편집기 · 코드 · 메모 본문 · 원문)은 그대로 둔다.
-   기존 디자인으로 돌아가면 원래 이모지로 되돌린다(eiRestore). */
+/* ---------- 버튼 · 제목의 이모지를 선 아이콘으로 (2.46 부터 두 디자인 모두) ----------
+   화면에 그려진 '틀'(버튼 · 제목 · 칩) 속 이모지를 같은 뜻의 선 아이콘으로 바꿔 끼운다.
+   사용자가 쓴 글(편집기 · 코드 · 메모 본문 · 원문)은 그대로 둔다. */
 const EI_PATH={
   "📌":'<path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/>',
   "📚":'<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7"/>',
   "🔔":'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   "🔕":'<path d="M6 8a6 6 0 0 1 9.5-4.9M18 8c0 7 3 9 3 9H7"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M3 3l18 18"/>',
-  "🚀":'<path d="M5 19l4-1 9-9a2.5 2.5 0 0 0-3.5-3.5l-9 9z"/><path d="M13 7l4 4"/>',
+  "🚀":'<path d="M12 15l-3-3a15 15 0 0 1 9-8.5 2 2 0 0 1 1.5 1.5A15 15 0 0 1 12 15z"/><path d="M9 12H5l2-4h4M12 15v4l4-2v-4"/>',
+  "🧩":'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M14 4v16M14 11h6"/>',
+  "⚙️":'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  "✍️":'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 20h7"/>',
+  "🔎":'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/>',
+  "🔒":'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  "🗑":'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  "🧭":'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  "🔄":'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  "🔤":'<path d="M4 18l5-12 5 12M6 14h6M17 18v-7M20 11h-6"/>',
+  "💾":'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+  "📖":'<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>',
+  "🖼":'<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 18l5-5 3 3 2-2 5 5"/>',
+  "🖍":'<path d="M9 15l-3 5h6l1-2M9 15l8-11 4 3-8 11z"/>',
   "☑":'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
   "📋":'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   "✨":'<path d="M12 3l1.8 4.7L18 9.5l-4.2 1.8L12 16l-1.8-4.7L6 9.5l4.2-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
@@ -29,10 +41,9 @@ EI_PATH["🛠️"]=EI_PATH["🛠"];EI_PATH["🗂️"]=EI_PATH["🗂"];EI_PATH["�
 const EI_RE=new RegExp("("+Object.keys(EI_PATH).sort((a,b)=>b.length-a.length).join("|")+")️?","gu");
 const EI_SVG=e=>`<svg class="ei" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EI_PATH[e]}</svg>`;
 /* 바꿔도 되는 곳(틀) / 절대 바꾸면 안 되는 곳(사용자 글) */
-const EI_OK="button,h1,h2,h3,h4,summary,label,.nvb,.chip,.tg,.badge,.ji,.cfh,.memo-h,.popmenu,.toast,#toast,.seg,.stale,.alarm-badge,.dpic";
+const EI_OK="button,h1,h2,h3,h4,summary,label,.nvb,.chip,.tg,.badge,.ji,.cfh,.memo-h,.popmenu,.toast,#toast,.seg,.stale,.alarm-badge,.dpic,.cfhd,.kpi,.nl-ic,.empty,.hint,.gs-row,.todobadge";
 const EI_NO=".dpdot,[contenteditable],textarea,input,select,pre,code,.rte,.cm-body,.memo-t,.memo-b,.jbody,.ndesc,.orig,.pgtext,.trb,.qcode";
 function eiSwap(root){
-  if(!V2())return;
   const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{acceptNode:t=>{
     if(!EI_RE.test(t.data)){EI_RE.lastIndex=0;return NodeFilter.FILTER_REJECT}EI_RE.lastIndex=0;
     const p=t.parentElement;if(!p||p.closest(".ei-w")||p.closest(EI_NO)||!p.closest(EI_OK))return NodeFilter.FILTER_REJECT;
@@ -48,7 +59,6 @@ function eiSwap(root){
     t.replaceWith(frag);
   });
 }
-function eiRestore(){document.querySelectorAll(".ei-w").forEach(sp=>sp.replaceWith(document.createTextNode(sp.dataset.e||"")))}
 let eiQ=false;
-new MutationObserver(()=>{if(!V2()||eiQ)return;eiQ=true;setTimeout(()=>{eiQ=false;eiSwap()},0)})
+new MutationObserver(()=>{if(eiQ)return;eiQ=true;setTimeout(()=>{eiQ=false;eiSwap()},0)})
   .observe(document.body,{childList:true,subtree:true});     // 화면은 innerHTML 로 다시 그리므로 childList 만 보면 된다 (글자 입력마다 돌지 않게)

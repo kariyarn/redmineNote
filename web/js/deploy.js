@@ -20,8 +20,8 @@ function dpIcon(sm){
   if(!dpAl.id||dpMode()==="off")return "";
   const c=sm?" sm":"",id=dpAl.id;
   if(dpAl.state==="landed")return `<span class="dpdot landed${c}" data-dpal title="오늘 요청은 모두 배포됐어요 — 로켓이 착륙했어요 (#${id}) · 누르면 열어요">${DP_LAND_SVG}</span>`;
-  if(dpAl.state==="idle")return `<span class="dpdot idle${c}" data-dpal title="오늘 배포요청 일감이 있어요 (#${id}) · 아직 올라온 요청은 없어요 · 누르면 열어요">🚀</span>`;
-  return `<span class="dpdot${c}" data-dpal title="${dpAl.pending?`오늘 배포 요청이 ${dpAl.pending}건 대기 중이에요`:"오늘 배포요청이 있어요"} (#${id}) · 누르면 열어요">🚀</span>`;
+  if(dpAl.state==="idle")return `<span class="dpdot idle${c}" data-dpal title="오늘 배포요청 일감이 있어요 (#${id}) · 아직 올라온 요청은 없어요 · 누르면 열어요">${NAVICON.deploy}</span>`;
+  return `<span class="dpdot${c}" data-dpal title="${dpAl.pending?`오늘 배포 요청이 ${dpAl.pending}건 대기 중이에요`:"오늘 배포요청이 있어요"} (#${id}) · 누르면 열어요">${NAVICON.deploy}</span>`;
 }
 const dpMode=()=>["off","on","auto"].includes(ui.depAlert)?ui.depAlert:"auto";
 async function checkDeployAlert(force){

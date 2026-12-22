@@ -21,7 +21,7 @@
 .qvpop-code{height:auto;max-height:min(52vh,460px);margin-top:6px}
 .qvv-wrap{display:grid;grid-template-columns:minmax(150px,200px) 1fr;gap:10px}
 .qvv-list{display:flex;flex-direction:column;gap:5px;max-height:min(56vh,520px);overflow:auto}
-.qvv{padding:6px 9px;border:1px solid var(--line);border-radius:9px;cursor:pointer;display:flex;flex-direction:column;font-size:.86rem}
+.qvv{padding:6px 9px;border:1px solid var(--line);border-radius:6px;cursor:pointer;display:flex;flex-direction:column;font-size:.86rem}
 .qvv:hover{border-color:var(--accent)}.qvv.on{border-color:var(--accent);background:var(--accent-soft)}
 .qv-phs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .tp.ph{font-family:var(--mono);font-size:.8rem}.tp.ph.on{border-color:var(--accent)}

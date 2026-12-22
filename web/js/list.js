@@ -87,7 +87,13 @@ function sortSec(k,list){
   if(secSort(k)==="reg")l.sort((a,b)=>a.issue_id-b.issue_id);else l.sort(byUpdDesc);
   return l.sort((a,b)=>(b.starred?1:0)-(a.starred?1:0));
 }
-const secSortBar=k=>`<div class="sortbar"><span class="meta">정렬</span><div class="seg" data-secs="${k}">${[["new","최신순","레드마인 수정일이 최근인 것부터"],["reg","등록순","먼저 등록된 것부터 (일감 번호 순)"]].map(([v,l,t])=>`<button type="button" data-sv="${v}" class="${secSort(k)===v?"on":""}" title="${t}">${l}</button>`).join("")}</div></div>`;
+const SECSORT=[["new","최신순"],["reg","등록순"]];
+const sortBtn=(k,l,tip)=>`<button type="button" class="sortbtn" data-sort="${k}" title="정렬 바꾸기${tip||""}" aria-haspopup="menu">${l} ▾</button>`;     // 구역 머리줄 오른쪽 (펼쳤을 때만)
+const secSortBtn=k=>secOpen(k)?sortBtn(k,SECSORT.find(x=>x[0]===secSort(k))[1]):"";
+function sortMenu(b){
+  const k=b.dataset.sort,isNowSec=k==="now",now=isNowSec?tSort():secSort(k);
+  popMenu(b,(isNowSec?TSORT:SECSORT).map(([v,l,t])=>[`${v===now?"✓ ":"    "}${l}${t?` — ${t}`:""}`,()=>{if(isNowSec)ui.todaySort=v;else ui.secSort={...(ui.secSort||{}),[k]:v};saveUI();renderList()}]));
+}
 let nowShownIds=[];     // 지금 할 일에 보이는 순서 (좁은 목록도 같은 순서로 끌어서 바꾼다)
 function wireNowDrag(root,shownIds,sel=".nrow"){   // 끌어서 놓으면 '내 순서'로 바뀌고 이 PC에 저장 (레드마인에는 쓰지 않는다). 즐겨찾기/일반 경계는 넘지 못한다
   let dragId=null;const byId=id=>all.find(x=>x.issue_id===id);
@@ -192,22 +198,21 @@ function renderToday(){
   const openT=todos.filter(t=>!t.done&&!t.archived_at).map(t=>({t,n:all.find(x=>x.issue_id===t.issue_id)})).filter(o=>o.n);
   /* 구역 하나 = 접는 머리줄(▸ 제목 · 개수 · 설명) + 본문 */
   const sec=(key,label,sub,count,inner,extra="")=>`<div class="lsec foldr" data-tfold="${key}" role="button" tabindex="0" aria-expanded="${secOpen(key)}">${chev(secOpen(key))}<b>${label}</b><span class="lcnt">${count}</span>${sub?`<small class="lsub">${sub}</small>`:""}<span class="sp"></span>${extra}</div>${secOpen(key)?`<div class="lbody">${inner}</div>`:""}`;
-  const watchInner=()=>secSortBar("watch")+watch.map(n=>nrow(n,{hide:true})).join("")
+  const watchInner=()=>watch.map(n=>nrow(n,{hide:true})).join("")
     +(wHid.length?`<div class="whid" data-whidtog>${secOpen("whid")?"▾":"▸"} 숨긴 ${wHid.length}개 ${secOpen("whid")?"접기":"보기"}</div>`+(secOpen("whid")?wHid.map(n=>nrow(n,{hide:watchState(n)==="manual"?"back":""})).join("")+`<div class="meta whint">직접 숨긴 것은 ↩ 로 되돌리고, ${watchAutoDays()}일 변화가 없어 자동으로 빠진 것은 ☆ 즐겨찾기하면 다시 보여요. 새 활동이 생기면 저절로 다시 나타나요.</div>`:""):"");
   if(cur==null&&now.length&&!todayFull())cur=now[0].issue_id;     // 손 대지 않아도 가장 먼저 할 일이 오른쪽에 열려 있다 (새 디자인의 넓은 목록에서는 열지 않는다)
-  const nowInner=(now.length?`<div class="sortbar"><span class="meta">정렬</span><div class="seg" id="tsort">${TSORT.map(([k,l,t])=>`<button type="button" data-ts="${k}" class="${tSort()===k?"on":""}" title="${esc(t)}">${l}</button>`).join("")}</div><span class="meta sorthint" title="☆ 로 즐겨찾기하면 맨 위 · 줄을 끌어서 순서를 바꿀 수 있어요">ⓘ</span></div>`:"")
-    +(now.length?now.map(n=>nrow(n,{drag:true,thide:true})).join(""):`<div class="okbox">✓ 지금 할 일이 없어요</div>`)+hidBox("now",nowHid);
+  const nowInner=(now.length?now.map(n=>nrow(n,{drag:true,thide:true})).join(""):`<div class="okbox">지금 할 일이 없어요</div>`)+hidBox("now",nowHid);
   const todoInner=openT.slice(0,8).map(o=>`<div class="trow" data-tid="${o.t.id}"><input type="checkbox" title="완료"><span class="tx">${esc(o.t.text)}</span><a data-open="${o.n.issue_id}" title="${esc(o.n.subject)}">#${o.n.issue_id}</a></div>`).join("")+(openT.length>8?`<div class="meta" style="padding:2px 12px">…외 ${openT.length-8}건 (각 노트에서 볼 수 있어요)</div>`:"")||`<div class="meta" style="padding:4px 12px">남은 할 일이 없어요</div>`;
   setList(`<div class="pane-title">오늘</div><div class="pane-sub">${dt} · 지금 할 일 ${now.length}건</div>
-    ${star.length?sec("star","★ 즐겨찾기","상태와 상관없이 모두",star.length,secSortBar("star")+star.map(n=>nrow(n)).join("")):""}
-    ${sec("now","지금 할 일","",now.length,nowInner)}
+    ${star.length?sec("star","즐겨찾기","",star.length,star.map(n=>nrow(n)).join(""),secSortBtn("star")):""}
+    ${sec("now","지금 할 일","",now.length,nowInner,now.length&&secOpen("now")?sortBtn("now",TSORT.find(x=>x[0]===tSort())[1]," · 줄을 끌어서 순서를 바꿀 수도 있어요"):"")}
     ${(openT.length||arcN)?sec("todo","내 할 일","",openT.length,todoInner,arcN?`<a class="tarc" data-tarc title="완료해서 보관한 체크리스트 보기">보관함 ${arcN}</a>`:""):""}
-    ${(recent.length||recentHid.length)?sec("recent","최근 바뀐 것","3일 이내",recent.length,secSortBar("recent")+recent.map(n=>nrow(n,{thide:true})).join("")+hidBox("recent",recentHid)):""}
-    ${(dev.length||devHid.length)?sec("dev","참고 · 내가 개발 담당","",dev.length,secSortBar("dev")+dev.map(n=>nrow(n,{thide:true})).join("")+hidBox("dev",devHid)):""}
-    ${(watch.length||wHid.length)?sec("watch","지켜보는 중","",watch.length,watchInner()):""}`,"today");
+    ${(recent.length||recentHid.length)?sec("recent","최근 바뀐 것","3일 이내",recent.length,recent.map(n=>nrow(n,{thide:true})).join("")+hidBox("recent",recentHid),secSortBtn("recent")):""}
+    ${(dev.length||devHid.length)?sec("dev","참고 · 내가 개발 담당","",dev.length,dev.map(n=>nrow(n,{thide:true})).join("")+hidBox("dev",devHid),secSortBtn("dev")):""}
+    ${(watch.length||wHid.length)?sec("watch","지켜보는 중","",watch.length,watchInner(),secSortBtn("watch")):""}`,"today");
   wireRows($("#list"));
-  nowShownIds=now.map(n=>n.issue_id);wireNowDrag($("#list"),nowShownIds);  document.querySelectorAll("#list [data-secs] [data-sv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.closest("[data-secs]").dataset.secs;ui.secSort=Object.assign({},ui.secSort||{},{[k]:b.dataset.sv});saveUI();renderList()});
-  document.querySelectorAll("#list #tsort [data-ts]").forEach(b=>b.onclick=()=>{ui.todaySort=b.dataset.ts;saveUI();renderList()});
+  nowShownIds=now.map(n=>n.issue_id);wireNowDrag($("#list"),nowShownIds);
+  document.querySelectorAll("#list [data-sort]").forEach(b=>{b.onclick=e=>{e.stopPropagation();sortMenu(b)};b.onkeydown=e=>e.stopPropagation()});     // 머리줄(접기)의 클릭 · Enter 로 넘어가지 않게
   document.querySelectorAll("#list [data-tarc]").forEach(a=>a.onclick=e=>{e.stopPropagation();openTodoArchive()});
   document.querySelectorAll("#list [data-thtog]").forEach(f=>f.onclick=()=>{secToggle("th_"+f.dataset.thtog);renderList()});
   document.querySelectorAll("#list [data-thide]").forEach(b=>b.onclick=e=>{e.stopPropagation();todayHide(+b.dataset.thide,!!b.dataset.back)});

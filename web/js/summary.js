@@ -146,12 +146,12 @@ function renderSummary(){
   $("#center").innerHTML=`<div class="mine-h">
       <span class="meta"><b>${q?"전체 기간":rangeText("summary")}</b> 에 수정된 내 일감${q?` · 검색 '${esc(q)}'`:""}</span><span class="sp"></span><button id="sumcopy">요약 복사 (마크다운)</button></div>
     <div class="kpis">
-      <div class="kpi ${sumKp==="all"?"on":""}" data-kp="all" role="button" tabindex="0" title="눌러서 목록 보기" style="--c:var(--text)"><b>${total}</b><span>전체 일감</span></div>
-      <div class="kpi ${sumKp==="active"?"on":""}" data-kp="active" role="button" tabindex="0" title="지금 담당자가 나이고 대기·진행인 일감 — 기간과 상관없이 (오늘 화면의 '지금 할 일'과 같은 기준)" style="--c:var(--accent)"><b>${all.filter(isNow).length}</b><span>현안 · 기간 무관</span></div>
-      ${["대기","진행","완료","중단"].map(s=>`<div class="kpi ${sumKp===s?"on":""}" data-kp="${s}" role="button" tabindex="0" title="눌러서 목록 보기" style="--c:${sCol[s]}"><b>${cnt[s]}</b><span>${s}</span></div>`).join("")}
-      <div class="kpi" style="--c:var(--dev)" title="기록 모드인 문서 중 내가 기록을 쓴 비율"><b>${recDocs.length?rate+"%":"—"}</b><span>기록 작성률 (${withRec.length}/${recDocs.length})</span></div>
-      <div class="kpi ${sumKp==="need"?"on":""}" data-kp="need" role="button" tabindex="0" title="기록 모드인데 아직 내용이 없는 문서 (기간 무관) — 눌러서 목록 보기" style="--c:#d92d20"><b>${needAll.length}</b><span>✎ 기록 필요</span></div>
-      <div class="kpi ${sumKp==="tr"?"on":""}" data-kp="tr" role="button" tabindex="0" title="이 기간에 수정한 트러블슈팅 — 눌러서 목록 보기" style="--c:var(--ext)"><b>${trIn.length}</b><span>🛠 트러블슈팅</span></div>
+      <div class="kpi ${sumKp==="all"?"on":""}" data-kp="all" role="button" tabindex="0" title="눌러서 목록 보기"><b>${total}</b><span>전체 일감</span></div>
+      <div class="kpi ${sumKp==="active"?"on":""}" data-kp="active" role="button" tabindex="0" title="지금 담당자가 나이고 대기·진행인 일감 — 기간과 상관없이 (오늘 화면의 '지금 할 일'과 같은 기준)"><b>${all.filter(isNow).length}</b><span>현안</span></div>
+      ${["대기","진행","완료","중단"].map(s=>`<div class="kpi ${sumKp===s?"on":""}" data-kp="${s}" role="button" tabindex="0" title="눌러서 목록 보기"><b>${cnt[s]}</b><span>${s}</span></div>`).join("")}
+      <div class="kpi" title="기록 모드인 문서 중 내가 기록을 쓴 비율"><b>${recDocs.length?rate+"%":"—"}</b><span>기록률 ${withRec.length}/${recDocs.length}</span></div>
+      <div class="kpi ${sumKp==="need"?"on":""} ${needAll.length?"alert":""}" data-kp="need" role="button" tabindex="0" title="기록 모드인데 아직 내용이 없는 문서 (기간 무관) — 눌러서 목록 보기"><b>${needAll.length}</b><span>기록 필요</span></div>
+      <div class="kpi ${sumKp==="tr"?"on":""}" data-kp="tr" role="button" tabindex="0" title="이 기간에 수정한 트러블슈팅 — 눌러서 목록 보기"><b>${trIn.length}</b><span>트러블슈팅</span></div>
     </div>
     ${kpHtml}${trHtml}
     ${drCard()}

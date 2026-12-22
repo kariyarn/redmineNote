@@ -1,20 +1,24 @@
 /* ===== 2.3.3 : 노트 문서 스타일 (설정에서 기존 카드 스타일로 되돌릴 수 있음) ===== */
 #center[data-ns=doc]{--np:clamp(18px,4.2vw,46px)}
 #center[data-ns=doc][data-vw=note]>*{max-width:860px}
-#center[data-ns=doc] .notebox{padding:0 var(--np) 28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 14px rgba(0,0,0,.07)}
-#center[data-ns=doc] .notebox #jumpbar{margin:0 calc(-1*var(--np)) 22px;padding:12px var(--np);border-radius:11px 11px 0 0}
+#center[data-ns=doc] .notebox{padding:0 var(--np) 28px;background:none;border:0;border-radius:0}
+/* 노트 앱의 페이지처럼: 바탕에 바로 쓰고, 원문만 옅은 바탕으로 구분한다 */
+#center[data-ns=doc] .notebox .j.orig{border:0;background:var(--surface2);border-radius:4px}
+#center[data-ns=doc] .notebox .rte{background:var(--surface)}
+html:not([data-design=v2]) #center[data-ns=doc] .savebar{background:var(--bg)}
+#center[data-ns=doc] .notebox #jumpbar{margin:0 calc(-1*var(--np)) 22px;padding:12px var(--np);border-radius:8px 8px 0 0}
 #center[data-ns=doc] .notebox>.card,#center[data-ns=doc] .notebox #attwrap>.card{background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;margin:0}
 #center[data-ns=doc] .notebox>.card.ehead{padding-bottom:18px}
-#center[data-ns=doc] .ehead h2{font-size:1.75rem;letter-spacing:-.02em}
-/* 파트 사이: 굵은 구분선 + 큰 제목 */
-#center[data-ns=doc] .notebox>.card:not(.ehead),#center[data-ns=doc] .notebox #attwrap>.card,#center[data-ns=doc] .notebox>details{border-top:2px solid color-mix(in srgb,var(--text) 22%,transparent);margin-top:30px;padding-top:20px}
-#center[data-ns=doc] .notebox .fhd>span:first-child,#center[data-ns=doc] .notebox .cfhd>span:nth-child(2),#center[data-ns=doc] .notebox #sec-orig>summary{font-size:1.32rem;font-weight:800;letter-spacing:-.01em}
+#center[data-ns=doc] .ehead h2{font-size:1.45rem;letter-spacing:-.015em}
+/* 파트 사이: 얇은 구분선 + 제목 */
+#center[data-ns=doc] .notebox>.card:not(.ehead),#center[data-ns=doc] .notebox #attwrap>.card,#center[data-ns=doc] .notebox>details{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+#center[data-ns=doc] .notebox .fhd>span:first-child,#center[data-ns=doc] .notebox .cfhd>span:nth-child(2),#center[data-ns=doc] .notebox #sec-orig>summary{font-size:1.08rem;font-weight:700}
 #center[data-ns=doc] .notebox>.cfold.collapsed{padding-bottom:0}
 #center[data-ns=doc] .notebox #sec-orig>summary{cursor:pointer}
 /* DR 필터 */
 .drfil{display:flex;flex-direction:column;gap:7px;margin:4px 0 10px}
 .drfr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.dchip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 11px;font-size:.84rem}
+.dchip{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:2px 11px;font-size:.84rem}
 .dchip small{margin-left:4px;color:var(--sub);font-weight:700}
 .dchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.dchip.on small{color:inherit}
 

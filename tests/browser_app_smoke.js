@@ -14,6 +14,8 @@
     ui.navCollapsed=false;applyUI();renderNav();
     const navToggle=$('#navToggle');navToggle.click();
     check('left navigation collapses to icon rail',ui.navCollapsed&&Math.abs($('#nav').getBoundingClientRect().width-56)<1&&navToggle.getAttribute('aria-label')==='왼쪽 메뉴 펼치기');
+    {const s=$('#sync'),r=s.getBoundingClientRect(),n=$('#nav').getBoundingClientRect();
+    check('sync button stays visible inside the collapsed rail',r.width>0&&r.height>0&&r.left>=n.left&&r.right<=n.right&&r.bottom<=innerHeight&&s.innerText.includes('가져오기')&&s.scrollWidth<=s.clientWidth&&s.title.includes('기간:'))}
     navToggle.click();
     check('left navigation expands on second toggle',!ui.navCollapsed&&Math.abs($('#nav').getBoundingClientRect().width-216)<1&&navToggle.getAttribute('aria-label')==='왼쪽 메뉴 접기');
     ui.navCollapsed=navCollapsedWas;ui.navMore=navMoreWas;saveUI();applyUI();renderNav();

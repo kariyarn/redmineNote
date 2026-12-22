@@ -34,7 +34,7 @@ i[class^="tk-"]{font-style:normal}i.tk-cm{font-style:italic}
 .cf-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:900px){.cf-cols{grid-template-columns:1fr}}
 .cf-col{min-width:0}
-.cf-pre,.cf-edit{height:min(56vh,520px);margin:4px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--codebg);box-sizing:border-box}
+.cf-pre,.cf-edit{height:min(56vh,520px);margin:4px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--codebg);box-sizing:border-box}
 .cf-pre{padding:8px 12px;overflow:auto;font:.86rem/1.5 var(--mono);white-space:pre}
 .cf-edit{position:relative;overflow:hidden}
 .cf-hl,.cf-edit textarea{position:absolute;inset:0;margin:0;padding:8px 12px;font:.86rem/1.5 var(--mono);white-space:pre;border:0;box-sizing:border-box;tab-size:4}

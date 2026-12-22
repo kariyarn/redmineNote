@@ -66,7 +66,7 @@ function nbCard(n){
   const has=k=>!!(n[{ac:"action",cc:"code_change",rs:"reason"}[k]]||"").trim(),any=["ac","cc","rs"].some(has),sel=ntabOf(n);
   const key=foldKey(n,"notes"),open=foldOpen.has(key)?foldOpen.get(key):nlOpen("notes",any);
   const PH={ac:"어떻게 처리했는지 적으세요",cc:"코드를 붙여넣거나 &#96;&#96;&#96; 를 입력하고 Enter 를 누르세요",rs:"왜 이렇게 고쳤는지 적으세요"};
-  return `<div class="card cfold ${open?"":"collapsed"}" id="sec-notes" data-cf="notes"><div class="cfhd" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 접기/펼치기"><span class="chev">▸</span><span>정리 기록</span> <small>일이 끝난 뒤 정리 · 날짜별 메모는 위의 진행 기록</small><span class="cfsum"></span><span class="sp"></span><button type="button" class="mini" data-addcode="@tab" title="지금 보는 칸에 코드 상자를 추가합니다">＋ 코드 상자</button></div>
+  return `<div class="card cfold ${open?"":"collapsed"}" id="sec-notes" data-cf="notes"><div class="cfhd" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 접기/펼치기"><span class="chev">${CHEV_SVG}</span><span>정리 기록</span> <small>일이 끝난 뒤 정리 · 날짜별 메모는 위의 진행 기록</small><span class="cfsum"></span><span class="sp"></span><button type="button" class="mini" data-addcode="@tab" title="지금 보는 칸에 코드 상자를 추가합니다">＋ 코드 상자</button></div>
     <div class="cfbody"><div class="ntabs"><div class="seg">${NT.map(([k,l])=>`<button type="button" data-ntab="${k}" class="${k===sel?"on":""}">${l}<i class="ntd" ${has(k)?"":"hidden"}>●</i></button>`).join("")}</div></div>
       <div class="ntpane" data-npane="ac" ${sel==="ac"?"":"hidden"}><div class="rte" id="ac" data-ph="${PH.ac}"></div></div>
       <div class="ntpane" data-npane="cc" ${sel==="cc"?"":"hidden"}><div class="rte code" id="cc" data-ph="${PH.cc}"></div>
@@ -141,7 +141,7 @@ document.addEventListener("keydown",e=>{
 /* 접고 펼 수 있는 카드 (댓글 이력 · 연결된 일감). 기본은 접힘. .fold 와는 별개 (거기는 편집기 전용) */
 const cf=(n,id,label,small,sum,extra,body,defOpen=false)=>{
   const key=foldKey(n,id),open=foldOpen.has(key)?foldOpen.get(key):defOpen;
-  return `<div class="card cfold ${open?"":"collapsed"}" id="sec-${id}" data-cf="${id}"><div class="cfhd" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 접기/펼치기"><span class="chev">▸</span><span>${label}</span> ${small}<span class="cfsum">${sum}</span><span class="sp"></span>${extra}</div><div class="cfbody">${body}</div></div>`;
+  return `<div class="card cfold ${open?"":"collapsed"}" id="sec-${id}" data-cf="${id}"><div class="cfhd" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 접기/펼치기"><span class="chev">${CHEV_SVG}</span><span>${label}</span> ${small}<span class="cfsum">${sum}</span><span class="sp"></span>${extra}</div><div class="cfbody">${body}</div></div>`;
 };
 function setCf(n,card,open){card.classList.toggle("collapsed",!open);if(open&&card.id==="sec-notes"){const k=ntabOf(n);if($("#"+k))applyFmt($("#"+k))}if(open&&card.id==="sec-cm"&&card.closest("#noteside"))nsScrollLatestCommentLater();card.querySelector(".cfhd").setAttribute("aria-expanded",open);foldOpen.set(foldKey(n,card.dataset.cf),open)}
 function wireCf(n){

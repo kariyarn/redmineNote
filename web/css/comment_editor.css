@@ -17,7 +17,7 @@
 .cevisual a{color:var(--accent);text-decoration:underline}.cetools[hidden],.cevisual[hidden],.cesource[hidden]{display:none!important}
 .celegacy[hidden]{display:none!important}.celegacy{border:0;min-height:140px}.celegacy .tb{min-height:1.6em}
 .ceimages[hidden]{display:none!important}.ceimages{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.45);font-size:.9rem;white-space:normal}
-.ceimagepanel{box-sizing:border-box;width:min(760px,100%);max-height:90vh;overflow:auto;border:1px solid var(--line);padding:14px;background:var(--surface);color:var(--text);border-radius:12px;box-shadow:var(--shadow)}
+.ceimagepanel{box-sizing:border-box;width:min(760px,100%);max-height:90vh;overflow:auto;border:1px solid var(--line);padding:14px;background:var(--surface);color:var(--text);border-radius:8px;box-shadow:var(--shadow)}
 .cetools .ceicon,.cebar .ceicon{justify-content:center;min-width:32px;padding:5px;color:var(--text);font-family:var(--font)}
 .cetools .ceicon.is-active,.cetools .ceicon[aria-pressed=true],.cebar .ceicon[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .cetools svg{pointer-events:none}.cevisual pre{white-space:pre-wrap}.cevisual{white-space:normal}
