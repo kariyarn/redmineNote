@@ -113,12 +113,17 @@ function jumpTo(n,k){
   el.scrollIntoView({behavior:"smooth",block:"start"});
   setTimeout(spy,400);setTimeout(spy,1600);
 }
+/* 노트 폭이 좁아 이동 바가 한 줄에 안 들어가면 아이콘을 빼고 간격을 줄인다 (맨 끝 '최대화'가 잘리지 않게) */
+function jumpFit(){const b=$("#jumpbar");if(!b)return;b.classList.remove("tight");if(b.scrollWidth>b.clientWidth+1)b.classList.add("tight")}
+const jumpRO=window.ResizeObserver?new ResizeObserver(jumpFit):null;
 function wireJump(n){
+  jumpFit();if(jumpRO&&$("#jumpbar")){jumpRO.disconnect();jumpRO.observe($("#jumpbar"))}
   document.querySelectorAll("#jumpbar [data-jump]").forEach(b=>b.onclick=()=>jumpTo(n,b.dataset.jump));
   $("#jmax").onclick=toggleNoteMax;$("#jlay").onclick=nlStart;
   if($("#jback"))$("#jback").onclick=closePeek;
 }
-const fabShown=()=>!nlEdit&&!cmSide()&&!(composerVisible()&&!cmOpen);   // 💬 단추: 배치 편집 중 · 댓글이 옆 칸에 있을 때 · 아래 댓글 쓰기 칸이 보일 때는 숨긴다
+const scrolledDown=()=>{const c=$("#center");return c.scrollTop>Math.min(400,Math.max(0,(c.scrollHeight-c.clientHeight)/2))};     // 맨 위에서는 이동 바에 댓글이 있으니 내렸을 때만 (쓰던 글이 있으면 늘)
+const fabShown=()=>!nlEdit&&!cmSide()&&(cmOpen||!composerVisible()&&(scrolledDown()||!!draftOf(cur).trim()));   // 💬 단추: 배치 편집 중 · 댓글이 옆 칸에 있을 때 · 아래 댓글 쓰기 칸이 보일 때는 숨긴다
 function composerVisible(){
   const w=$("#sec-write"),c=$("#center");if(!w||view!=="note")return false;
   const r=w.getBoundingClientRect(),cr=c.getBoundingClientRect();return r.top<cr.bottom-70&&r.bottom>cr.top;

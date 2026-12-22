@@ -30,7 +30,7 @@ html[data-theme="nord"]{color-scheme:dark;
 html[data-theme="mocha"]{color-scheme:dark;
   --bg:#2a221d;--surface:#342b25;--surface2:#3e342d;--line:rgba(255,235,210,.12);--text:#f0e6da;--sub:#b3a395;
   --accent:#e0a96d;--accent-ink:#2a1c10;--accent-soft:rgba(224,169,109,.18);--ok:#9bcb84;--warn:#ecbb55;--dev:#cfa3e0;--ext:#8f8074;--codebg:#2f2722;
-  --shadow:0 1px 2px rgba(0,0,0,.25)}
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.22)}
 /* 사이버펑크: 짙은 보라 바탕 + 핫핑크 포인트 + 시안·라임 보조색 */
 html[data-theme="cyberpunk"]{color-scheme:dark;
   --bg:#221a3a;--surface:#2c2250;--surface2:#362a60;--line:#4b3b80;--text:#f1eaff;--sub:#b9aae3;
@@ -66,7 +66,7 @@ html[data-theme="hcl"] :focus-visible{outline:3px solid var(--accent);outline-of
 *{box-sizing:border-box}
 /* 글자 크기는 rem 기준: html 글자 크기만 바꾸면 화면 전체 글자가 같이 커지고 작아진다 */
 html{color-scheme:light dark;font-size:14px}
-body{margin:0;background:var(--bg);color:var(--text);font:1rem/var(--lh) var(--font);height:100vh;display:flex;flex-direction:column;transition:background .25s,color .25s}
+body{margin:0;background:var(--bg);color:var(--text);font:var(--fs4)/var(--lh) var(--font);height:100vh;display:flex;flex-direction:column;transition:background .25s,color .25s}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px;border:2px solid transparent;background-clip:content-box}
 ::-webkit-scrollbar-thumb:hover{background:var(--ext);background-clip:content-box;border:2px solid transparent}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -84,4 +84,5 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 input[type=range]{padding:0;border:0;box-shadow:none;accent-color:var(--accent)}
 input[type=checkbox]{accent-color:var(--accent)}
 a{color:var(--accent)}
-
+/* 글자 크기는 7단계만 쓴다 (2.47): 작은 표시 · 보조 · 목록 · 본문 · 소제목 · 제목 · 큰 숫자. 새 화면도 이 값에서 고른다 */
+:root{--fs1:.74rem;--fs2:.8rem;--fs3:.88rem;--fs4:1rem;--fs5:1.15rem;--fs6:1.45rem;--fs7:1.8rem}

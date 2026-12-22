@@ -125,7 +125,7 @@ function renderCodeDetail(){
         <div class="row" style="margin-top:6px"><button class="primary" id="cdSave">저장</button><button id="cdCancel">취소</button>${dnow?`<button id="cdDel" title="설명을 지웁니다">설명 삭제</button>`:""}<span class="meta">Ctrl+Enter 로 저장</span></div></div>`
     :dnow?`<div class="cdesc"><div class="cdtxt">${esc(dnow)}</div><div class="row" style="margin-top:6px"><button id="cdEdit">설명 수정</button></div></div>`
     :`<div class="cdesc"><button id="cdEdit">+ 설명 추가</button> <span class="meta">이 이름이 무엇인지 한두 줄로 적어 두면 목록·검색에서도 보입니다</span></div>`;
-  el.innerHTML=`<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-family:var(--mono);font-size:1.1rem">${esc(e.t)}</b><span class="tag">${e.type}</span>
+  el.innerHTML=`<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-family:var(--mono);font-size:var(--fs5)">${esc(e.t)}</b><span class="tag">${e.type}</span>
       <span class="meta">일감 ${ns.length}건 · ${first} ~ ${last} · 내 기록이 있는 일감 ${e.mine}건</span><span class="sp"></span>
       <button id="cord">${codeAsc?"오래된 순":"최신 순"} ⇅</button><button id="ccopy">이름 복사</button><button id="csearch" title="노트 목록에서 이 이름으로 검색합니다">목록에서 검색</button></div>
       <div class="chips" style="margin-top:8px"><span class="meta">내 관계</span>${REL_ORDER.filter(k=>e.rel[k]).map(k=>relPill(k,` ${e.rel[k]}건`)).join("")}${e.myLast?`<span class="meta">· 내가 마지막으로 쓴 날 ${e.myLast}</span>`:`<span class="meta">· 내가 직접 쓴 적은 없어요</span>`}</div>

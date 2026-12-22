@@ -193,7 +193,7 @@ const rangeText=v=>{if(ranges[v].k==="all")return"전체 기간";const [f,t]=ran
 const V2SUM=[["week","이번 주"],["lastweek","지난주"],["month","이번 달"],["lastmonth","지난달"],["custom","직접"]];   // 새 디자인의 요약 기간: 자주 쓰는 것만
 function rangeCtl(v,idp){
   const r=ranges[v],[f,t]=rangeOf(v);
-  if(V2()&&v==="summary")return `<div class="seg" id="${idp}S">${V2SUM.map(([k,l])=>`<button type="button" data-rk="${k}" class="${k===r.k?"on":""}">${l}</button>`).join("")}</div>`
+  if(V2()&&v==="summary")return `<div class="seg sumseg" id="${idp}S">${V2SUM.map(([k,l])=>`<button type="button" data-rk="${k}" class="${k===r.k?"on":""}">${l}</button>`).join("")}</div>`
     +(r.k==="custom"?`<input type="date" id="${idp}F" value="${r.from}"><span class="meta">~</span><input type="date" id="${idp}T" value="${r.to}">`:`<span class="meta">${f} ~ ${t}</span>`);
   return `<select id="${idp}K" title="기간 (수정일 기준)">${PRESETS.map(([k,l])=>`<option value="${k}" ${k===r.k?"selected":""}>${l}</option>`).join("")}</select>`
     +(r.k==="custom"?`<input type="date" id="${idp}F" value="${r.from}"><span class="meta">~</span><input type="date" id="${idp}T" value="${r.to}">`:(r.k!=="all"?`<span class="meta">${f} ~ ${t}</span>`:""));

@@ -62,13 +62,14 @@ async function renderQueries(){
   if(qvSel&&!queries.some(q=>q.id===qvSel))qvSel=null;
   const kind=qvKind(),kindLabel=kind==="query"?"쿼리":"코드";
   $("#center").innerHTML=`<div class="tr-wrap"><div class="tr-side">
-      <div class="nv-vault-title">보관함 · ${kindLabel}</div>
+      ${vaultTabs(nav==="vaultQuery"?nav:"vaultCode")}
       <button type="button" class="primary" id="qvNew">＋ 새 ${kindLabel}</button>
       <input id="qvQ" placeholder="제목 · 용도 · 코드 · 위치 · 태그 검색" value="${esc(qvQ)}" autocomplete="off">
       <div class="seg qv-langs" id="qvLangs"></div><div class="chips" id="qvTags"></div>
       <div class="row qv-tools"><button type="button" class="mini" id="qvExp" title="보관한 코드를 파일(JSON)로 저장해요 (동료와 나눌 때)">⬇ 내보내기</button><button type="button" class="mini" id="qvImp" title="내보낸 파일에서 읽어 와요 (같은 코드는 건너뛰어요)">⬆ 가져오기</button><input type="file" id="qvFile" accept=".json,application/json" hidden></div>
       <div class="tr-list" id="qvList"></div></div>
     <div class="tr-main qv-main" id="qvMain"></div></div>`;
+  wireVaultTabs();
   $("#qvNew").onclick=()=>{qvSel=null;qvEd=true;qvDraft={id:null,title:"",purpose:"",db_kind:"",lang:kind==="query"?"sql":"",sql:"",tags:[],rm_nos:[],code_locs:[]};qvDrawList();qvDrawMain();setTimeout(()=>$("#qeTitle")&&$("#qeTitle").focus(),0)};
   $("#qvQ").oninput=e=>{qvQ=e.target.value.trim();qvDrawList()};
   $("#qvExp").onclick=e=>{
@@ -94,11 +95,17 @@ async function qvImport(file){
   try{const r=await post("/api/queries/import",{items});await qvLoad(true);if($("#qvList"))qvDrawList();toast(`${r.added}건 추가 · ${r.skipped}건은 이미 있어서 건너뜀${r.bad?` · ${r.bad}건은 형식이 달라 제외`:""}`,5000)}
   catch(e){toast("가져오지 못했어요: "+e.message,5000)}
 }
+function qvPick(){   // 고른 것이 없으면(또는 다른 종류면) 이 종류에서 가장 최근에 고친 것을 연다 (2.47: 오른쪽이 비어 보이지 않게)
+  if(qvEd)return;
+  const own=queries.filter(x=>(qvKind()==="query")===qvIsQuery(x));if(own.some(x=>x.id===qvSel))return;
+  qvSel=own.length?own.reduce((a,b)=>(b.updated_at||"")>(a.updated_at||"")?b:a).id:null;
+}
 function qvFiltered(){
   const q=qvQ.toLowerCase();
   return queries.filter(x=>(qvKind()==="query")===qvIsQuery(x)&&(!qvLang||qvLangOf(x)===qvLang)&&(!qvTag||x.tags.includes(qvTag))&&(!q||qvText(x).includes(q)));
 }
 function qvDrawList(){
+  qvPick();
   const list=qvFiltered();
   const kind=qvKind(),kindText=kind==="query"?"쿼리":"코드";
   const kindRows=queries.filter(x=>(kind==="query")===qvIsQuery(x));

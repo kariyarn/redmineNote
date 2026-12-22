@@ -186,13 +186,14 @@ function renderToday(){
   if(!all.length){setList(`<div class="pane-title">오늘</div><div class="pane-sub">${dt}</div>${firstSyncBox()}`,"today-empty");wireFirstSync();return}
   const nowAll=all.filter(isNow),now=sortNow(nowAll.filter(n=>!todayHid(n))),nowHid=nowAll.filter(todayHid).sort(byUpdDesc);     // 기본: 내 작업 먼저, 그 안에서는 오래 둔 것부터 (정렬은 위의 선택에 따름, 즐겨찾기는 맨 위)
   const ids=new Set(nowAll.map(n=>n.issue_id));     // 뺀 것도 '지금 할 일' 몫이라 최근 바뀐 것으로 옮겨 가지 않는다
-  const star=sortSec("star",all.filter(n=>n.starred));     // ★ 즐겨찾기: 상태 · 역할과 상관없이 모두 (다른 구역에도 그대로 나온다)
-  const recentAll=all.filter(n=>isMy(n)&&!ids.has(n.issue_id)&&ageDays(n)<=3).sort(byUpdDesc);
+  const star=sortSec("star",all.filter(n=>n.starred));     // ★ 즐겨찾기: 상태 · 역할과 상관없이 모두
+  const starUp=secOpen("star"),once=l=>starUp?l.filter(n=>!n.starred):l,nowRows=once(now);     // 즐겨찾기 구역이 펼쳐져 있으면 아래 구역에는 다시 넣지 않는다 (접어 두면 아래 구역에서 보인다)
+  const recentAll=once(all).filter(n=>isMy(n)&&!ids.has(n.issue_id)&&ageDays(n)<=3).sort(byUpdDesc);
   const recent=sortSec("recent",recentAll.filter(n=>!todayHid(n)).slice(0,6)),recentHid=recentAll.filter(todayHid);     // 최근 3일 중 가장 최근 6건을 고른 뒤 정렬
-  const devAll=all.filter(n=>tierOf(n)==="dev"&&isActive(n));
+  const devAll=once(all).filter(n=>tierOf(n)==="dev"&&isActive(n));
   const dev=sortSec("dev",devAll.filter(n=>!todayHid(n))),devHid=devAll.filter(todayHid).sort(byUpdDesc);
   const hidBox=(k,l)=>l.length?`<div class="whid" data-thtog="${k}">${secOpen("th_"+k)?"▾":"▸"} 뺀 ${l.length}개 ${secOpen("th_"+k)?"접기":"보기"}</div>`+(secOpen("th_"+k)?l.map(n=>nrow(n,{thide:"back"})).join("")+`<div class="meta whint">↩ 로 되돌려요. 레드마인에서 새 활동이 생기면 저절로 다시 보여요.</div>`:""):"";
-  const watchAll=all.filter(n=>tierOf(n)==="watch"&&isActive(n));
+  const watchAll=once(all).filter(n=>tierOf(n)==="watch"&&isActive(n));
   const watch=sortSec("watch",watchAll.filter(n=>watchState(n)==="show")),wHid=watchAll.filter(n=>watchState(n)!=="show").sort(byUpdDesc);
   const arcN=todos.filter(t=>t.archived_at).length;
   const openT=todos.filter(t=>!t.done&&!t.archived_at).map(t=>({t,n:all.find(x=>x.issue_id===t.issue_id)})).filter(o=>o.n);
@@ -201,17 +202,17 @@ function renderToday(){
   const watchInner=()=>watch.map(n=>nrow(n,{hide:true})).join("")
     +(wHid.length?`<div class="whid" data-whidtog>${secOpen("whid")?"▾":"▸"} 숨긴 ${wHid.length}개 ${secOpen("whid")?"접기":"보기"}</div>`+(secOpen("whid")?wHid.map(n=>nrow(n,{hide:watchState(n)==="manual"?"back":""})).join("")+`<div class="meta whint">직접 숨긴 것은 ↩ 로 되돌리고, ${watchAutoDays()}일 변화가 없어 자동으로 빠진 것은 ☆ 즐겨찾기하면 다시 보여요. 새 활동이 생기면 저절로 다시 나타나요.</div>`:""):"");
   if(cur==null&&now.length&&!todayFull())cur=now[0].issue_id;     // 손 대지 않아도 가장 먼저 할 일이 오른쪽에 열려 있다 (새 디자인의 넓은 목록에서는 열지 않는다)
-  const nowInner=(now.length?now.map(n=>nrow(n,{drag:true,thide:true})).join(""):`<div class="okbox">지금 할 일이 없어요</div>`)+hidBox("now",nowHid);
+  const nowInner=(nowRows.length?nowRows.map(n=>nrow(n,{drag:true,thide:true})).join(""):`<div class="okbox">${now.length?"모두 위의 즐겨찾기에 있어요":"지금 할 일이 없어요"}</div>`)+hidBox("now",nowHid);
   const todoInner=openT.slice(0,8).map(o=>`<div class="trow" data-tid="${o.t.id}"><input type="checkbox" title="완료"><span class="tx">${esc(o.t.text)}</span><a data-open="${o.n.issue_id}" title="${esc(o.n.subject)}">#${o.n.issue_id}</a></div>`).join("")+(openT.length>8?`<div class="meta" style="padding:2px 12px">…외 ${openT.length-8}건 (각 노트에서 볼 수 있어요)</div>`:"")||`<div class="meta" style="padding:4px 12px">남은 할 일이 없어요</div>`;
   setList(`<div class="pane-title">오늘</div><div class="pane-sub">${dt} · 지금 할 일 ${now.length}건</div>
     ${star.length?sec("star","즐겨찾기","",star.length,star.map(n=>nrow(n)).join(""),secSortBtn("star")):""}
-    ${sec("now","지금 할 일","",now.length,nowInner,now.length&&secOpen("now")?sortBtn("now",TSORT.find(x=>x[0]===tSort())[1]," · 줄을 끌어서 순서를 바꿀 수도 있어요"):"")}
+    ${sec("now","지금 할 일",now.length>nowRows.length?`즐겨찾기 ${now.length-nowRows.length}건은 위에`:"",nowRows.length,nowInner,nowRows.length&&secOpen("now")?sortBtn("now",TSORT.find(x=>x[0]===tSort())[1]," · 줄을 끌어서 순서를 바꿀 수도 있어요"):"")}
     ${(openT.length||arcN)?sec("todo","내 할 일","",openT.length,todoInner,arcN?`<a class="tarc" data-tarc title="완료해서 보관한 체크리스트 보기">보관함 ${arcN}</a>`:""):""}
     ${(recent.length||recentHid.length)?sec("recent","최근 바뀐 것","3일 이내",recent.length,recent.map(n=>nrow(n,{thide:true})).join("")+hidBox("recent",recentHid),secSortBtn("recent")):""}
     ${(dev.length||devHid.length)?sec("dev","참고 · 내가 개발 담당","",dev.length,dev.map(n=>nrow(n,{thide:true})).join("")+hidBox("dev",devHid),secSortBtn("dev")):""}
     ${(watch.length||wHid.length)?sec("watch","지켜보는 중","",watch.length,watchInner(),secSortBtn("watch")):""}`,"today");
   wireRows($("#list"));
-  nowShownIds=now.map(n=>n.issue_id);wireNowDrag($("#list"),nowShownIds);
+  nowShownIds=nowRows.map(n=>n.issue_id);wireNowDrag($("#list"),nowShownIds);
   document.querySelectorAll("#list [data-sort]").forEach(b=>{b.onclick=e=>{e.stopPropagation();sortMenu(b)};b.onkeydown=e=>e.stopPropagation()});     // 머리줄(접기)의 클릭 · Enter 로 넘어가지 않게
   document.querySelectorAll("#list [data-tarc]").forEach(a=>a.onclick=e=>{e.stopPropagation();openTodoArchive()});
   document.querySelectorAll("#list [data-thtog]").forEach(f=>f.onclick=()=>{secToggle("th_"+f.dataset.thtog);renderList()});

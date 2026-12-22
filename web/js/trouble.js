@@ -31,6 +31,7 @@ async function renderTrouble(){
   trDrawList();trDrawMain();
 }
 function trDrawList(){
+  if(!trEd&&trSel==null&&troubles.length)trSel=troubles[0].id;     // 고른 것이 없으면 가장 최근에 고친 것을 연다 (서버가 최근 순으로 준다)
   const q=trQ.toLowerCase();
   const list=troubles.filter(t=>(!trSt||t.status===trSt)&&(!trTag||t.tags.includes(trTag))&&(!q||trText(t).includes(q)));
   $("#trSt").innerHTML=[["","전체"],...TRST.map(x=>[x,x])].map(([k,l])=>`<button type="button" data-ts="${esc(k)}" class="${trSt===k?"on":""}">${l} <small>${k?troubles.filter(t=>t.status===k).length:troubles.length}</small></button>`).join("");

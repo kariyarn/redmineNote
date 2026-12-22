@@ -76,7 +76,7 @@ async function renderSettings(){
      <div class="srow"><span class="sl">노트 배치</span><div class="sc"><button type="button" class="mini" id="nlReset">기본 배치로 되돌리기</button><span class="hint">블록(원문 · 댓글 · 할 일 …)의 자리 · 숨기기 · 기본 접기는 노트 위쪽 이동 바의 <b>🧩 배치</b>에서 바꿔요. 모든 노트에 같이 적용돼요</span></div></div>
      <div class="srow"><span class="sl">DR 제목 모아보기</span><div class="sc"><div class="seg"><button type="button" id="drAutoMode" class="${ui.drMode==="manual"?"":"on"}">자동</button><button type="button" id="drManualMode" class="${ui.drMode==="manual"?"on":""}">수동</button></div><span class="hint">자동은 기존 조건으로 일감을 모으고, 수동은 노트에서 직접 추가한 일감만 보여요.</span></div></div>
      <div class="srow"><span class="sl">메뉴 줄 간격</span><div class="sc"><div class="seg"><button type="button" id="ndNorm" class="${ui.navDense?"":"on"}">보통</button><button type="button" id="ndDense" class="${ui.navDense?"on":""}">촘촘</button></div></div></div>
-     <div class="srow"><span class="sl">메뉴에 보일 항목</span><div class="sc navopt">${NAV_OPT.map(([k,l])=>`<label class="chk"><input type="checkbox" data-navopt="${k}" ${(ui.navHide||[]).includes(k)?"":"checked"}> ${l}</label>`).join("")}<span class="hint">끈 항목은 왼쪽 메뉴에서 숨겨요 · <b>오늘</b>과 지금 보는 화면은 늘 보여요</span></div></div>
+     <div class="srow"><span class="sl">메뉴에 보일 항목</span><div class="sc navopt">${NAV_OPT.map(([k,l])=>`<label class="chk"><input type="checkbox" data-navopt="${k}" ${navHid(k)?"":"checked"}> ${l}</label>`).join("")}<span class="hint">끈 항목은 왼쪽 메뉴에서 숨겨요 · <b>오늘</b>과 지금 보는 화면은 늘 보여요</span></div></div>
      <div class="srow"><span class="sl">우클릭 메뉴</span><div class="sc ctxopt"><label class="chk"><input type="checkbox" id="ctxNative" ${ui.ctxNative?"checked":""}> 브라우저 기본 메뉴 쓰기</label>
        <table class="ctxtbl"><thead><tr><th>보이기</th><th>항목</th><th title="메뉴가 떠 있을 때 이 글자를 누르면 바로 실행">메뉴 키</th><th title="메뉴 없이 어디서나 바로 실행 (Ctrl · Alt 조합 또는 F1~F12)">바로 실행 단축키</th></tr></thead><tbody>
        ${Object.entries(CTX_GROUPS).map(([g,gl])=>`<tr class="ctxgh"><td colspan="4">${gl}</td></tr>`+CTX_ITEMS.filter(x=>x[2]===g).map(([k,l])=>`<tr data-ctxrow="${k}"><td><input type="checkbox" data-ctxopt="${k}" ${ctxOn(k)?"checked":""} ${ui.ctxNative?"disabled":""} aria-label="${esc(l)} 보이기"></td><td>${esc(l)}</td><td><kbd class="ck">${esc(CTX_ACCEL[k]||"")}</kbd></td>
@@ -160,7 +160,7 @@ async function renderSettings(){
   $("#modal").querySelectorAll("[data-ctxkey]").forEach(b=>b.onclick=()=>ctxRecord(b.dataset.ctxkey,b));
   $("#modal").querySelectorAll("[data-ctxopt]").forEach(c=>c.onchange=()=>{const h=new Set(ui.ctxOff||[]);if(c.checked)h.delete(c.dataset.ctxopt);else h.add(c.dataset.ctxopt);ui.ctxOff=[...h];saveUI()});
   $("#modal").querySelectorAll("[data-navopt]").forEach(c=>c.onchange=()=>{const k=c.dataset.navopt,h=new Set(ui.navHide||[]);
-    if(c.checked)h.delete(k);else h.add(k);ui.navHide=[...h];
+    if(c.checked){h.delete(k);if(k==="vault")VAULTS.forEach(([v])=>h.delete(v))}else h.add(k);ui.navHide=[...h];
     if(k==="dict"&&!c.checked){if(isNarrow())dictOv=false;else ui.hr=true;applyUI();renderDict()}     // 주제 사전 단추를 숨기면 열고 닫을 곳이 없어지니 칸도 닫는다
     saveUI();renderNav()});
   [["#wsDev","st_dev"],["#wsConf","st_confirm"],["#wsDone","st_done"]].forEach(([id,k])=>q(id).onchange=async e=>{

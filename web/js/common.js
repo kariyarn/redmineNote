@@ -119,8 +119,7 @@ function placeFabRow(base){
 }
 function updTopFab(){   // 노트를 아래로 내렸을 때만 ↑ 맨 위로 단추를 보인다
   const b=$("#topfab");if(!b)return;
-  const c=$("#center"),limit=Math.min(400,Math.max(0,(c.scrollHeight-c.clientHeight)/2));
-  const show=view==="note"&&!!cur&&!!curNote()&&c.scrollTop>limit;
+  const show=view==="note"&&!!cur&&!!curNote()&&scrolledDown();
   if((b.style.display!=="none")===show&&b.style.display)return;
   b.style.display=show?"block":"none";placeCm();
 }
