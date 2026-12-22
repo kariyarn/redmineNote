@@ -71,7 +71,7 @@ const UPD_KIND={installer:"설치 파일로 설치",exe:"exe 만 사용",source:
 function updPaint(st){
   const box=$("#updBox");if(!box||!st)return;
   const d=st.download||{},dl=d.state==="downloading",ready=d.state==="ready"&&d.version===st.latest;
-  const latest=st.error?`<span class="bad">${esc(st.error)}</span>`
+  const latest=st.error?`<span class="bad">${esc(st.error)}</span>${st.detail?` <span class="hint">${esc(st.detail)}</span>`:""}`
     :st.newer?`<b>${esc(st.latest)}</b> <span class="tg">새 버전</span>${st.published_at?` <span class="meta">(${esc(updWhen(st.published_at))} 게시)</span>`:""}${S.update_skip===st.latest?` <span class="meta">· 켤 때 알림은 건너뛰는 중</span>`:""}`
     :st.latest?`<b>${esc(st.latest)}</b> <span class="meta">— 지금이 최신 버전이에요</span>`:`<span class="meta">아직 확인하지 않았어요 — 업데이트 확인을 눌러 보세요</span>`;
   // 설치 버튼: 새 버전이 있고 · 앱 안에서 바꿀 수 있을 때만 눌린다. 받는 중에는 진행률, 다 받았으면 바로 바꾸기
@@ -84,7 +84,7 @@ function updPaint(st){
       ${st.newer?(S.update_skip===st.latest?`<button type="button" id="updUnskip">알림 다시 받기</button>`:`<button type="button" id="updSkip">이 버전 알림 건너뛰기</button>`):""}
       <a href="${esc(st.page)}" target="_blank" rel="noopener">릴리스 페이지</a></div></div>
     ${st.newer&&!st.can_apply?`<p class="hint">${esc(UPD_MODE[st.mode]||"")}. 릴리스 페이지에서 직접 받으세요.</p>`:""}
-    <label class="chk"><input type="checkbox" id="updAuto" ${st.auto?"checked":""}> 켤 때 · 하루에 한 번 새 버전을 확인하고, 있으면 알려 줘요</label>
+    <label class="chk"><input type="checkbox" id="updAuto" ${st.auto?"checked":""}> 켤 때 · 하루에 한 번 새 버전을 확인하고, 있으면 알려 줘요</label>${st.error?`<p class="hint">연결이 안 되면 30분마다 다시 확인해요. 급하면 위의 릴리스 페이지에서 직접 받아도 돼요.</p>`:""}
     ${sMore(`업데이트 확인은 깃허브 저장소(<code class="ic">kariyarn/redmineNote</code>)의 ${st.channel==="beta"?"가장 새 베타 릴리스(pre-release)":"최신 릴리스"}를 봐요. ${esc(UPD_MODE[st.mode]||"")}.<br>받은 파일은 크기 · SHA-256(깃허브가 알려 줄 때) · 윈도우 실행 파일인지 확인한 뒤에만 써요. 바꿀 때는 앱을 끄고, 새 버전으로 바꾼 다음 다시 켜요. 문제가 생기면 예전 버전을 그대로 다시 켜요.<br>회사 네트워크에서 깃허브가 막혀 있으면 확인 · 받기가 되지 않아요 — 그때는 릴리스 페이지에서 설치 파일을 직접 받으세요.`)}`;
   const q=s=>box.querySelector(s);
   q("#updCheck").onclick=async()=>{const b=q("#updCheck");b.disabled=true;b.textContent="확인 중…";

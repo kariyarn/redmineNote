@@ -7,9 +7,12 @@
 앱이 꺼진 다음에 파일을 바꿔야 해서, 바꾸는 일은 따로 띄운 도우미(cmd 스크립트)가 한다. 경로는 환경 변수로 넘겨서 한글 경로도 깨지지 않게 한다."""
 import datetime
 import hashlib
+import http.client
 import json
 import os
 import re
+import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -29,6 +32,8 @@ SETUP_NAME, EXE_NAME = "RedmineNotes2-Setup.exe", "RedmineNotes2.exe"   # 정식
 BETA_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-beta\.(\d+)$")
 BETA_BUILD = re.compile(r"빌드:\s*([0-9a-f]{7,40})")   # 베타 릴리스 설명의 '빌드: <커밋>' (같은 빌드인지 알아보려고)
 CHECK_EVERY = 24 * 3600          # 자동 확인 간격
+RETRY_EVERY = 1800               # 확인에 실패했으면 하루를 기다리지 않고 30분 뒤 다시
+NET_ERRORS = (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError)
 CACHE_KEY = "update_info_beta" if BETA else "update_info"   # settings: 마지막 확인 결과 (정식 · 베타가 같은 DB 를 쓰므로 따로)
 WORK_DIR = Path(tempfile.gettempdir()) / ("RedmineNotes2-Beta-update" if BETA else "RedmineNotes2-update")
 DRY_RUN = os.environ.get("REDMINE_NOTES_UPDATE_DRYRUN") == "1"   # 시험: 도우미를 띄우지도, 앱을 끄지도 않는다
@@ -79,9 +84,59 @@ def _save_cache(c):
                      (CACHE_KEY, json.dumps(c, ensure_ascii=False)))
 
 
+def _win_open():
+    """윈도우의 인터넷 연결로 여는 함수 (윈도우가 아니면 None)."""
+    if os.name != "nt":
+        return None
+    try:
+        from .winnet import win_open
+        return win_open
+    except (ImportError, OSError, AttributeError):
+        return None
+
+
 def _get(url, timeout=20):
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": f"RedmineNotes2/{APP_VERSION}"})
-    return urllib.request.urlopen(req, timeout=timeout)
+    """파이썬으로 먼저 열고, 연결이 안 되면 윈도우(브라우저와 같은 프록시 · 인증서)로 한 번 더. HTTP 오류 응답은 연결은 된 것이라 그대로 넘긴다.
+    단, 프록시가 막은 것(407)은 다시 해 본다."""
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": f"RedmineNotes2/{APP_VERSION}"}
+    if os.environ.get("REDMINE_NOTES_UPDATE_NET") == "win" and _win_open():     # 시험 전용: 윈도우 연결만 써 본다
+        return _win_open()(url, headers, timeout)
+    try:
+        return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout)
+    except NET_ERRORS as e:
+        if isinstance(e, urllib.error.HTTPError) and e.code != 407:
+            raise
+        alt = _win_open()
+        if not alt:
+            raise
+        try:
+            return alt(url, headers, timeout)
+        except urllib.error.HTTPError:
+            raise
+        except OSError as e2:
+            e.win_detail = str(e2)     # 두 방법 모두 실패: 처음 이유로 설명하고, 윈도우 쪽 번호도 남긴다
+            raise e
+
+
+def net_reason(e):
+    """연결 실패를 사람이 읽을 말로: (설명, 자세한 내용)."""
+    r = getattr(e, "reason", None)
+    r = r if isinstance(r, BaseException) else e
+    text = str(r)
+    if isinstance(r, ssl.SSLError) and ("CERTIFICATE" in text.upper()):
+        msg = "깃허브의 보안 인증서를 확인하지 못했어요 — 회사 보안 프로그램이 통신을 검사하거나 PC 시계가 틀리면 그럴 수 있어요"
+    elif isinstance(r, socket.gaierror):
+        msg = "깃허브 주소(api.github.com)를 찾지 못했어요 — 인터넷 연결을 확인하세요"
+    elif isinstance(r, TimeoutError) or "timed out" in text:
+        msg = "깃허브가 제때 응답하지 않았어요 — 회사 방화벽이 막고 있을 수 있어요"
+    elif "Tunnel connection failed" in text or getattr(e, "code", 0) == 407:
+        msg = "회사 프록시가 깃허브 연결을 막았어요"
+    elif isinstance(r, ConnectionError):
+        msg = "깃허브 연결이 끊기거나 거부됐어요 — 방화벽 · 보안 프로그램을 확인하세요"
+    else:
+        msg = "깃허브에 연결할 수 없어요 — 네트워크를 확인하세요"
+    win = getattr(e, "win_detail", "")
+    return msg, (f"{r.__class__.__name__}: {text}" + (f" / {win}" if win else ""))[:300]
 
 
 # ---------- 확인 ----------
@@ -102,18 +157,23 @@ def check():
     """최신 릴리스를 확인해서 남기고 돌려준다 (정식은 Latest, 베타는 가장 새 베타). 실패하면 이유를 남기고 UpdateError."""
     now = datetime.datetime.now().isoformat(timespec="seconds")
     c = _cache()
-    c["checked_at"] = now
+    c.update(checked_at=now, detail="")
     try:
         with _get(f"{API}/repos/{REPO}/releases" + ("?per_page=40" if BETA else "/latest")) as r:
             rel = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        msg = "아직 올라온 릴리스가 없어요" if e.code == 404 else (
+        msg = net_reason(e)[0] if e.code == 407 else "아직 올라온 릴리스가 없어요" if e.code == 404 else (
             "깃허브 확인 횟수 제한에 걸렸어요 — 한 시간쯤 뒤에 다시 확인해요" if e.code in (403, 429) else f"깃허브가 오류로 응답했어요 (HTTP {e.code})")
         c.update(error=msg)
         _save_cache(c)
         raise UpdateError(msg) from None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
-        msg = "깃허브에 연결할 수 없어요 — 네트워크를 확인하세요"
+    except NET_ERRORS as e:
+        msg, detail = net_reason(e)
+        c.update(error=msg, detail=detail)
+        _save_cache(c)
+        raise UpdateError(msg) from None
+    except ValueError:
+        msg = "깃허브 대신 다른 화면이 왔어요 — 회사 네트워크의 차단 · 로그인 화면일 수 있어요"
         c.update(error=msg)
         _save_cache(c)
         raise UpdateError(msg) from None
@@ -146,9 +206,10 @@ def maybe_check(now=None):
     now = now or time.time()
     if not auto_on():
         return None
-    last = _cache().get("checked_at")
+    c = _cache()
+    last = c.get("checked_at")
     try:
-        if last and now - datetime.datetime.fromisoformat(last).timestamp() < CHECK_EVERY:
+        if last and now - datetime.datetime.fromisoformat(last).timestamp() < (RETRY_EVERY if c.get("error") else CHECK_EVERY):
             return None
     except ValueError:
         pass
@@ -179,7 +240,7 @@ def status():
     mode = install_mode()
     return {
         "current": APP_VERSION, "channel": "beta" if BETA else "stable", "build": BUILD, "mode": mode, "auto": auto_on(),
-        "checked_at": c.get("checked_at") or "", "error": c.get("error") or "",
+        "checked_at": c.get("checked_at") or "", "error": c.get("error") or "", "detail": c.get("detail") or "",
         "latest": latest, "newer": _newer(c), "page": c.get("page") or f"https://github.com/{REPO}/releases",
         "published_at": c.get("published_at") or "", "notes": c.get("notes") or "",
         "can_apply": mode != "source" and bool(c.get("asset")), "asset_size": (c.get("asset") or {}).get("size") or 0,
@@ -229,7 +290,7 @@ def _download(asset, version):
         _DL.update(state="ready", file=str(final))
     except UpdateError as e:
         _DL.update(state="error", error=str(e))
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
+    except NET_ERRORS as e:
         _DL.update(state="error", error=f"받는 중에 끊겼어요 — 다시 시도하세요 ({e.__class__.__name__})")
     finally:
         try:
@@ -404,7 +465,7 @@ def cleanup_old():
 
 
 def loop():
-    """자동 확인: 켠 뒤 30초, 그 뒤 한 시간마다 '하루가 지났는지' 본다."""
+    """자동 확인: 켠 뒤 30초, 그 뒤 10분마다 '다시 볼 때가 됐는지' 본다 (성공했으면 하루, 실패했으면 30분)."""
     try:
         cleanup_old()
     except Exception:
@@ -415,4 +476,4 @@ def loop():
             maybe_check()
         except Exception:
             pass
-        time.sleep(3600)
+        time.sleep(600)
