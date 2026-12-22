@@ -362,7 +362,15 @@ function simBlock(n,sim){
     `<div class="v2sim"><div class="v2sim-h">${NAVICON.dict}${sim.ts.map(t=>`<span class="chip" data-t="${t.id}">${esc(t.term)}</span>`).join("")}</div>
     ${top.map(x=>{const l=simLine(x);return `<a class="v2sim-r" data-open="${x.issue_id}"><span class="t">${esc(x.subject)}</span><span class="s s-${stOf(x)}">${stOf(x)} · ${mon(x)}</span>${l?`<span class="l">${esc(l)}</span>`:""}</a>`}).join("")}</div>`,true);   // 2.28: 접을 수 있고, 연결된 일감 아래에 둔다
 }
+/* 노트 머리 (2.47): 제목 아래에는 상태 한 줄만 두고 사람 · 종류 · 기록 · 용어 · 코드 대상은 '속성'으로 접는다. 펼친 상태는 모든 노트에 같이 기억한다(ui.props) */
+function epPaint(){
+  const b=$("#epTog"),p=$("#eprops");if(!b||!p)return;
+  const n=curNote();p.hidden=!ui.props;b.setAttribute("aria-expanded",String(!!ui.props));
+  b.innerHTML=`${ui.props?"속성 접기":"속성 보기"}${n&&needsRec(n)&&!ui.props?' <span class="needrec">기록 필요</span>':""}`;
+}
+function wireProps(){const b=$("#epTog");if(b)b.onclick=()=>{ui.props=!ui.props;saveUI();epPaint()};epPaint()}
 function renderCenter(){
+  nsKeep();
   flushEdits();                       // 다른 노트/보기로 가기 전에, 저장하지 않은 변경이 있으면 먼저 자동 저장한다
   if(view!=="note"){edNote=null;nlEdit=null}      // 노트를 떠나면 배치 편집은 취소
   else if(cur!=null&&cur===seenOpen){const sn=all.find(x=>x.issue_id===cur);cmNewMark(sn);markSeen(sn)}     // 내가 연 노트는 본 것으로 (자동으로 오른쪽에 열린 것은 빼고). 그 전에 새 댓글을 기억해 둔다
@@ -409,10 +417,11 @@ function renderCenter(){
    <div class="card ehead">
      <div class="itop">${catPill(n,true)}<a class="meta" href="${cfg.url}/issues/${n.issue_id}" target="_blank" title="레드마인에서 #${n.issue_id} 열기">레드마인 ↗</a><span class="cpno"><button type="button" class="mini" id="cpNo" title="‘#번호’ 로 복사해요 (▾ 로 제목 포함 · 번호만 · 링크)">📋 #${n.issue_id} 복사</button><button type="button" class="mini" id="cpNoM" title="다른 모양으로 복사">▾</button></span><span class="sp"></span><button type="button" class="mini" id="refone" title="이 일감을 레드마인에서 다시 읽어 옵니다 (레드마인에서 지운 댓글·바뀐 상태 반영)">↻ 새로 읽기</button>${starBtn(n)}</div>
      <h2>${title(n.subject)}</h2>
-     <div class="chips" style="margin-top:0"><span class="badge s-${s}">${s}</span>${staleBadge(n)}${rolesOf(n).map(r=>`<span class="tag ${r}">${r}</span>`).join("")}</div>
-     <div class="emeta">레드마인 상태 <b>${esc(n.rm_status)}</b> · ${esc(n.project)} · ${esc(n.tracker)} · 담당 ${esc(n.assignee)} · 작성 ${esc(n.author)} · ${n._d}</div>
-     <div id="thumbwrap">${noteThumbs(n)}</div>
-     <div class="ehr"></div>
+     <div class="eprop1"><span class="badge s-${s}">${s}</span>${staleBadge(n)}<span class="meta">레드마인 <b>${esc(n.rm_status)}</b> · ${esc(n.project)} · ${n._d}</span>
+       <button type="button" class="eptog" id="epTog" aria-controls="eprops"></button></div>
+     <div id="eprops" class="eprops" hidden>
+     <div class="chips erow"><span class="meta">사람</span><span>담당 ${esc(n.assignee)} · 작성 ${esc(n.author)}</span>${rolesOf(n).map(r=>`<span class="tag ${r}">${r}</span>`).join("")}</div>
+     <div class="chips erow"><span class="meta">종류</span><span>${esc(n.tracker)}</span></div>
      <div class="chips erow recbox" id="recbox"></div>
      ${terms.some(t=>has(n,t))?`<div class="chips erow"><span class="meta">관련 용어</span>${terms.filter(t=>has(n,t)).map(t=>`<span class="chip" data-t="${t.id}">${esc(t.term)}</span>`).join("")}</div>`:""}
      ${sim.list.length&&!V2()?`<div class="chips erow"><span class="meta">비슷한 과거</span><button type="button" class="sim" data-sim="${n.issue_id}" title="${esc(sim.ts.map(t=>t.term).join(" · "))} 를 가진 과거 일감">같은 주제 ${sim.list.length}건 보기 →</button></div>`:""}
@@ -422,8 +431,10 @@ function renderCenter(){
        if(!n._tok)return "";
        const tk=[...n._tok.entries()].filter(([k,ty])=>!COMMON_COLS.has(k)&&tokIdx.has(k)&&(ty!==T_COL||n._tokMine.has(k)))
          .sort((a,b)=>FLOW_ORDER.indexOf(a[1])-FLOW_ORDER.indexOf(b[1])||tokIdx.get(b[0]).notes.length-tokIdx.get(a[0]).notes.length).slice(0,18);
-       return tk.length?`<div class="chips erow"><span class="meta">코드 대상</span>${tk.map(([k,ty])=>`<span class="chip tokchip" data-tok="${esc(k)}" title="${ty} · 이 이름이 나온 일감 ${tokIdx.get(k).notes.length}건의 이력 보기">${typePill(ty)}${esc(k)} ${relPill(n._rel.get(k)||"ref")} <small>${tokIdx.get(k).notes.length}</small></span>`).join("")}</div>`:"";
+       return tk.length?`<div class="chips erow"><span class="meta">코드 대상</span><span class="erow-v">${tk.map(([k,ty])=>`<span class="chip tokchip" data-tok="${esc(k)}" title="${ty} · 이 이름이 나온 일감 ${tokIdx.get(k).notes.length}건의 이력 보기">${typePill(ty)}${esc(k)} ${relPill(n._rel.get(k)||"ref")} <small>${tokIdx.get(k).notes.length}</small></span>`).join("")}</span></div>`:"";
      })()}
+     </div>
+     <div id="thumbwrap">${noteThumbs(n)}</div>
    </div>
    ${P.main}
    <div class="nl-hidden" hidden>${P.hidden}</div>
@@ -450,7 +461,7 @@ function renderCenter(){
   edNote=n;edBase=readEdits();edSavedAt=null;      // 편집기가 정리한 형태 그대로를 기준으로 삼아야 '바뀌었나' 판단이 정확하다
   wireNotes(n);
   document.querySelectorAll("[data-addcode]").forEach(b=>b.onclick=()=>addCodeBox($("#"+(b.dataset.addcode==="@tab"?ntabOf(n):b.dataset.addcode))));
-  initPg(n);wireNs(n);wireRec(n);
+  initPg(n);wireNs(n);wireProps();wireRec(n);
   $("#fsz").value=ui.fsz;$("#fwrap").checked=ui.wrap;$("#flnum").checked=ui.lnum;
   const refmt=()=>{ui.fsz=$("#fsz").value;ui.wrap=$("#fwrap").checked;ui.lnum=$("#flnum").checked;saveUI();["ac","cc","rs"].forEach(id=>applyFmt($("#"+id)))};
   $("#fsz").onchange=$("#fwrap").onchange=$("#flnum").onchange=refmt;

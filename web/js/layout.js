@@ -67,13 +67,25 @@ Object.assign(NAVICON,{vaultCode:IC('<path d="M9 8l-5 4 5 4M15 8l5 4-5 4"/>'),va
 const toTop=()=>{const c=$("#center"),l=$("#list");if(c)c.scrollTop=0;if(l)l.scrollTop=0;window.scrollTo(0,0)};
 /* 왼쪽 메뉴: 자주 쓰는 3개(오늘 · 이력 · 내 기록)만 앞에 두고, 나머지는 '더 보기'에 접어 둔다 */
 /* 메뉴에 보일 항목: 설정 → 화면에서 끈 것(ui.navHide)은 숨긴다. '오늘'과 지금 보는 화면은 늘 보인다 */
-const NAV_OPT=[["history","이력"],["mine","내 기록"],["memo","메모"],["deploy","배포요청"],["trouble","트러블슈팅"],["wiki","업무 위키"],["dict","주제 사전"],["summary","요약"],["graph","그래프"],["code","코드 이력"],["vaultCode","보관함 · 코드"],["vaultQuery","보관함 · 쿼리"],["vaultCommands","보관함 · 명령어"]];
-const navShown=id=>id==="today"||id===nav||!(ui.navHide||[]).includes(id);
+const NAV_OPT=[["history","이력"],["mine","내 기록"],["memo","메모"],["deploy","배포요청"],["trouble","트러블슈팅"],["wiki","업무 위키"],["dict","주제 사전"],["summary","요약"],["graph","그래프"],["code","코드 이력"],["vault","보관함"]];
+const VAULTS=[["vaultCode","코드"],["vaultQuery","쿼리"],["vaultCommands","명령어"]];     // 보관함은 메뉴 하나 + 화면 안의 탭 (2.47)
+const inVault=()=>nav==="queries"||nav==="commands"||nav.startsWith("vault");
+const vaultLast=()=>VAULTS.some(([k])=>k===ui.vaultTab)?ui.vaultTab:"vaultCode";     // 마지막에 보던 탭으로 연다
+const navHid=k=>{const h=ui.navHide||[];return h.includes(k)||k==="vault"&&VAULTS.every(([v])=>h.includes(v))};     // 예전에 세 항목을 모두 껐으면 보관함도 끈 것으로 본다
+const navShown=id=>id==="today"||id===nav||(id==="vault"&&inVault())||!navHid(id);
+const vaultTabs=k=>`<div class="seg vaultseg" role="group" aria-label="보관함 종류">${VAULTS.map(([v,l])=>`<button type="button" data-vtab="${v}" class="${v===k?"on":""}" aria-pressed="${v===k}">${l}</button>`).join("")}</div>`;
+function wireVaultTabs(){
+  if(nav.startsWith("vault")&&ui.vaultTab!==nav){ui.vaultTab=nav;saveUI()}
+  document.querySelectorAll("#center [data-vtab]").forEach(b=>b.onclick=async()=>{
+    if(b.dataset.vtab===nav)return;
+    if(((qvEd&&qvDirty())||anyDirty())&&!await askC("쓰던 내용이 저장되지 않았어요. 버리고 이동할까요?"))return;
+    qvEd=false;qvDraft=cmdDraft=varDraft=null;setNav(b.dataset.vtab)});
+}
 function renderNav(){
   const nowN=all.filter(n=>isNow(n)&&!todayHid(n)).length;     // 오늘 화면에서 뺀 것은 세지 않는다
   const mk=(id,label,cnt,ex)=>!navShown(id)?"":`<button class="nv-item ${nav===id?"on":""}" data-nav="${id}" title="${label}" aria-label="${label}">${NAVICON[id]}<span>${label}</span>${ex||""}${cnt?`<span class="cnt">${cnt}</span>`:""}</button>`;
   const dpIc=dpIcon(false);
-  const vaultNav=()=>{const x=mk("vaultCode","코드")+mk("vaultQuery","쿼리")+mk("vaultCommands","명령어");return x?`<div class="nv-vault-hd">보관함</div>${x}`:""};
+  const vaultNav=()=>navShown("vault")?`<button class="nv-item ${inVault()?"on":""}" data-nav="${vaultLast()}" title="보관함 · 코드 · 쿼리 · 명령어" aria-label="보관함">${NAVICON.queries}<span>보관함</span></button>`:"";
   const more=ui.navMore||["summary","graph","code","deploy","trouble","wiki","queries","commands","vaultCode","vaultQuery","vaultCommands"].includes(nav);
   const aN=alr.list.length,nN=ui.memoSeenDay!==todayStr()?alr.notice.length:0;
   const memoEx=(aN?`<span class="nvb bell" data-nvb="al" title="울린 메모 알림 ${aN}개 — 누르면 알림 창을 다시 열어요">🔔${aN}</span>`:"")+(nN?`<span class="nvb" data-nvb="nt" title="오늘 볼 메모 ${nN}개 (미리 적어 둔 것) — 누르면 오늘 보드로">📝${nN}</span>`:"");
@@ -83,8 +95,7 @@ function renderNav(){
     const g=(k,t,ids,items,ex)=>{if(!items)return "";const here=ids.includes(nav),open=!fold[k]||here||!!ui.navCollapsed;   // 메뉴를 접었을 때는 묶음 접기와 상관없이 아이콘을 모두 보인다
       return `<button type="button" class="nv-grp ${open?"":"shut"}" data-grp="${k}" data-short="${({work:"일",tools:"도",vault:"보",anal:"분"})[k]}" ${here?"data-here":""} title="${t} · ${open?"접기":"펼치기"}${here&&fold[k]?" (지금 보는 화면이 있어서 펼쳐 둠)":""}" aria-label="${t} · ${open?"접기":"펼치기"}"><span>${t}</span>${open?"":`<span class="nv-gx">${ex||""}</span>`}${chev(open&&!fold[k])}</button>`+(open?items:"")};
     $("#navitems").innerHTML=g("work","일감",["today","history","mine","deploy"],mk("today","오늘",nowN)+mk("history","이력")+dictBtn+mk("mine","내 기록")+mk("deploy","배포요청",0,dpIc),(nowN?`<span class="cnt">${nowN}</span>`:"")+dpIc)
-      +g("tools","내 도구",["memo","trouble","wiki"],mk("memo","메모",0,memoEx)+mk("trouble","트러블슈팅")+mk("wiki","업무 위키",typeof wkNavN==="function"?wkNavN():0),memoEx)
-      +g("vault","보관함",["vaultCode","vaultQuery","vaultCommands","queries","commands"],mk("vaultCode","코드")+mk("vaultQuery","쿼리")+mk("vaultCommands","명령어"))
+      +g("tools","내 도구",["memo","trouble","wiki","vaultCode","vaultQuery","vaultCommands","queries","commands"],mk("memo","메모",0,memoEx)+mk("trouble","트러블슈팅")+mk("wiki","업무 위키",typeof wkNavN==="function"?wkNavN():0)+vaultNav(),memoEx)
       +g("anal","분석",["summary","graph","code"],mk("summary","요약")+mk("graph","그래프")+mk("code","코드 이력"));
     document.querySelectorAll("#nav [data-grp]").forEach(b=>b.onclick=()=>{
       const k=b.dataset.grp,shut=!(ui.navFold||{})[k];ui.navFold={...(ui.navFold||{}),[k]:shut};saveUI();renderNav();

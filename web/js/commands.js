@@ -219,12 +219,13 @@ const VAR_KIND={const:"상수",func:"함수"};
 
 function renderCommands(){
   $("#center").innerHTML=`<div class="tr-wrap"><div class="tr-side">
-    <div class="nv-vault-title">보관함 · 명령어</div>
+    ${vaultTabs("vaultCommands")}
     <div class="seg" id="cmdTabs"><button type="button" data-ctab="cmd" class="${cmdTab==="cmd"?"on":""}">명령어</button><button type="button" data-ctab="var" class="${cmdTab==="var"?"on":""}">변수</button></div>
     <button type="button" class="primary" id="cmdNew">${cmdTab==="cmd"?"＋ 새 명령어":"＋ 새 변수"}</button>
     <input id="cmdQ" placeholder="${cmdTab==="cmd"?"단축어 · 설명 검색":"이름 · 내용 검색"}" value="${esc(cmdSearch)}" autocomplete="off">
     <div class="tr-list" id="cmdList"></div></div>
     <div class="tr-main" id="cmdMain"></div></div>`;
+  wireVaultTabs();
   document.querySelectorAll("#cmdTabs [data-ctab]").forEach(b=>b.onclick=async()=>{
     if(b.dataset.ctab===cmdTab)return;
     if(anyDirty()&&!await askC("수정한 내용이 저장되지 않았어요. 버리고 이동할까요?"))return;
@@ -248,8 +249,10 @@ function renderCommands(){
     $("#cmdRetry").onclick=()=>renderCommands();
   });
 }
+const newestId=l=>l.length?l.reduce((a,b)=>(b.updated_at||"")>(a.updated_at||"")?b:a).id:null;
 function cmdDrawList(){
   const el=$("#cmdList");if(!el)return;
+  if(cmdTab==="var"){if(!varDraft&&varSelected==null)varSelected=newestId(cmdVars)}else if(!cmdDraft&&cmdSelected==null)cmdSelected=newestId(cmdItems);     // 고른 것이 없으면 최근 것을 연다
   const q=cmdSearch.toLowerCase();
   if(cmdTab==="var"){
     const list=cmdVars.filter(x=>!q||`${x.name}\n${x.value}\n${x.description}`.toLowerCase().includes(q));

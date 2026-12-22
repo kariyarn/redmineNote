@@ -124,10 +124,10 @@ function renderSummary(){
   const keyOf=d=>mode==="day"?d:mode==="month"?d.slice(0,7):fmt(new Date(D0.getTime()+Math.floor((new Date(d+"T00:00:00")-D0)/(7*864e5))*7*864e5));
   base.forEach(n=>{const k=keyOf(n._d);bk.set(k,(bk.get(k)||0)+1)});
   const arr=[...bk.entries()],mx=Math.max(1,...arr.map(a=>a[1])),W=600,H=110,bw=W/Math.max(arr.length,1);
-  const lab=(i,a)=>`<text x="${i*bw+(a==="end"?bw:a==="middle"?bw/2:0)}" y="${H+16}" font-size="11" text-anchor="${a}" fill="var(--sub)">${arr[i][0]}</text>`;
-  const svg=arr.length?`<svg viewBox="0 0 ${W} ${H+22}" width="100%" role="img" aria-label="${mode==="day"?"일자별":mode==="week"?"주별":"월별"} 건수">`
+  const labs=arr.length?`<div class="barlab">${[0,...(arr.length>2?[Math.floor(arr.length/2)]:[]),...(arr.length>1?[arr.length-1]:[])].map(i=>`<span>${arr[i][0]}</span>`).join("")}</div>`:"";
+  const svg=arr.length?`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${mode==="day"?"일자별":mode==="week"?"주별":"월별"} 건수">`
     +arr.map(([k,v],i)=>{const h=v/mx*H;const bwd=Math.min(bw*.76,44);return `<rect x="${(i*bw+(bw-bwd)/2).toFixed(1)}" y="${(H-h).toFixed(1)}" width="${bwd.toFixed(1)}" height="${Math.max(h,v?2:0).toFixed(1)}" rx="2" fill="var(--accent)"><title>${k} · ${v}건</title></rect>`}).join("")
-    +lab(0,"start")+(arr.length>2?lab(Math.floor(arr.length/2),"middle"):"")+(arr.length>1?lab(arr.length-1,"end"):"")+`</svg>`:`<span class="meta">이 기간에 수정된 일감이 없습니다.</span>`;
+    +`</svg>`+labs:`<span class="meta">이 기간에 수정된 일감이 없습니다.</span>`;
 
   const tt=terms.map(x=>({x,c:base.filter(n=>has(n,x)).length})).filter(o=>o.c).sort((a,b)=>b.c-a.c).slice(0,8);
   const tc=new Map();base.forEach(n=>n._tok&&n._tok.forEach((type,k)=>{if(!COMMON_COLS.has(k))tc.set(k,(tc.get(k)||0)+1)}));
@@ -146,18 +146,18 @@ function renderSummary(){
   $("#center").innerHTML=`<div class="mine-h">
       <span class="meta"><b>${q?"전체 기간":rangeText("summary")}</b> 에 수정된 내 일감${q?` · 검색 '${esc(q)}'`:""}</span><span class="sp"></span><button id="sumcopy">요약 복사 (마크다운)</button></div>
     <div class="kpis">
-      <div class="kpi ${sumKp==="all"?"on":""}" data-kp="all" role="button" tabindex="0" title="눌러서 목록 보기" style="--c:var(--text)"><b>${total}</b><span>전체 일감</span></div>
-      <div class="kpi ${sumKp==="active"?"on":""}" data-kp="active" role="button" tabindex="0" title="지금 담당자가 나이고 대기·진행인 일감 — 기간과 상관없이 (오늘 화면의 '지금 할 일'과 같은 기준)" style="--c:var(--accent)"><b>${all.filter(isNow).length}</b><span>현안 · 기간 무관</span></div>
-      ${["대기","진행","완료","중단"].map(s=>`<div class="kpi ${sumKp===s?"on":""}" data-kp="${s}" role="button" tabindex="0" title="눌러서 목록 보기" style="--c:${sCol[s]}"><b>${cnt[s]}</b><span>${s}</span></div>`).join("")}
-      <div class="kpi" style="--c:var(--dev)" title="기록 모드인 문서 중 내가 기록을 쓴 비율"><b>${recDocs.length?rate+"%":"—"}</b><span>기록 작성률 (${withRec.length}/${recDocs.length})</span></div>
-      <div class="kpi ${sumKp==="need"?"on":""}" data-kp="need" role="button" tabindex="0" title="기록 모드인데 아직 내용이 없는 문서 (기간 무관) — 눌러서 목록 보기" style="--c:#d92d20"><b>${needAll.length}</b><span>✎ 기록 필요</span></div>
-      <div class="kpi ${sumKp==="tr"?"on":""}" data-kp="tr" role="button" tabindex="0" title="이 기간에 수정한 트러블슈팅 — 눌러서 목록 보기" style="--c:var(--ext)"><b>${trIn.length}</b><span>🛠 트러블슈팅</span></div>
+      <div class="kpi ${sumKp==="all"?"on":""}" data-kp="all" role="button" tabindex="0" title="눌러서 목록 보기"><b>${total}</b><span>전체 일감</span></div>
+      <div class="kpi ${sumKp==="active"?"on":""}" data-kp="active" role="button" tabindex="0" title="지금 담당자가 나이고 대기·진행인 일감 — 기간과 상관없이 (오늘 화면의 '지금 할 일'과 같은 기준)"><b>${all.filter(isNow).length}</b><span>현안</span></div>
+      ${["대기","진행","완료","중단"].map(s=>`<div class="kpi ${sumKp===s?"on":""}" data-kp="${s}" role="button" tabindex="0" title="눌러서 목록 보기"><b>${cnt[s]}</b><span>${s}</span></div>`).join("")}
+      <div class="kpi" title="기록 모드인 문서 중 내가 기록을 쓴 비율"><b>${recDocs.length?rate+"%":"—"}</b><span>기록률 ${withRec.length}/${recDocs.length}</span></div>
+      <div class="kpi ${sumKp==="need"?"on":""} ${needAll.length?"alert":""}" data-kp="need" role="button" tabindex="0" title="기록 모드인데 아직 내용이 없는 문서 (기간 무관) — 눌러서 목록 보기"><b>${needAll.length}</b><span>기록 필요</span></div>
+      <div class="kpi ${sumKp==="tr"?"on":""}" data-kp="tr" role="button" tabindex="0" title="이 기간에 수정한 트러블슈팅 — 눌러서 목록 보기"><b>${trIn.length}</b><span>트러블슈팅</span></div>
     </div>
     ${kpHtml}${trHtml}
     ${drCard()}
     <div class="sumgrid">
       <div class="card"><label>구분 × 상태</label>
-        <table class="mx"><tr><th></th>${["대기","진행","완료","중단"].map(s=>`<th style="color:${sCol[s]}">${s}</th>`).join("")}<th>합계</th></tr>
+        <table class="mx"><tr><th></th>${["대기","진행","완료","중단"].map(s=>`<th style="color:color-mix(in srgb,${sCol[s]} 58%,var(--text))">${s}</th>`).join("")}<th>합계</th></tr>
         ${["BC","DR","기타"].map(c=>{const b=byCat(base,c);return `<tr><td><span class="cat ${c}" style="margin:0">${c}</span></td>${["대기","진행","완료","중단"].map(s=>`<td>${byStat(b,s).length||"·"}</td>`).join("")}<td><b>${b.length}</b></td></tr>`}).join("")}
         <tr class="tot"><td>합계</td>${["대기","진행","완료","중단"].map(s=>`<td>${cnt[s]}</td>`).join("")}<td>${total}</td></tr></table>
         <div class="chips" style="margin-top:10px"><span class="meta">역할</span>${["담당자","개발담당자","관람자","연관"].map(r=>`<span class="tag ${r}">${r} ${byRole(base,r).length}</span>`).join("")}</div></div>
@@ -167,7 +167,7 @@ function renderSummary(){
       <div class="card"><label>많이 나온 코드 대상 <small>눌러서 코드 이력 보기</small></label>
         <div class="chips">${topTok.map(([k,c])=>`<span class="chip tokchip" data-tok="${esc(k)}">${esc(k)} <small>${c}</small></span>`).join("")||`<span class="meta">추출된 이름이 없습니다.</span>`}</div></div>
       <div class="card"><label>⏳ 오래 대기 중 <small>${staleDays()}일 이상 · 기간과 무관</small></label><div class="mini-list">${stale.map(item).join("")||`<span class="meta">오래 대기 중인 일감이 없습니다.</span>`}</div></div>
-      <div class="card"><label>✎ 기록해야 하는 문서 <small>'기록' 모드인데 내용이 비어 있음 · 기간과 무관</small></label><div class="mini-list">${noRec.map(item).join("")||`<span class="meta">기록해야 하는 문서가 없습니다.</span>`}${needAll.length>8?`<div class="meta">외 ${needAll.length-8}건 · 이력 → 필터 → ‘기록 필요’에서 모두 볼 수 있습니다</div>`:""}</div></div>
+      <div class="card"><label>✎ 기록해야 하는 문서 <small>내용이 비어 있음 · 기간과 무관</small></label><div class="mini-list">${noRec.map(item).join("")||`<span class="meta">기록해야 하는 문서가 없습니다.</span>`}${needAll.length>8?`<div class="meta">외 ${needAll.length-8}건 · 이력 → 필터 → ‘기록 필요’에서 모두 볼 수 있습니다</div>`:""}</div></div>
     </div>`;
   document.querySelectorAll("#center [data-open]").forEach(b=>b.onclick=()=>openNote(+b.dataset.open));
   document.querySelectorAll("#center [data-term]").forEach(b=>b.onclick=()=>{toggleTerm(terms.find(x=>x.id==b.dataset.term))});

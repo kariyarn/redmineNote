@@ -10,10 +10,12 @@
     const navMoreWas=ui.navMore,navCollapsedWas=!!ui.navCollapsed;
     if(!$('#nav [data-nav="vaultCode"]')&&$('#navmore')){$('#navmore').click()}
     const historyNav=$('#nav [data-nav="history"]'),vaultNav=$('#nav [data-nav="vaultCode"]');
-    check('vault submenu aligns with regular navigation items',!!historyNav&&!!vaultNav&&Math.abs(historyNav.getBoundingClientRect().left-vaultNav.getBoundingClientRect().left)<1&&Math.abs(historyNav.querySelector('.ic').getBoundingClientRect().left-vaultNav.querySelector('.ic').getBoundingClientRect().left)<1);
+    check('vault menu aligns with regular navigation items',!!historyNav&&!!vaultNav&&Math.abs(historyNav.getBoundingClientRect().left-vaultNav.getBoundingClientRect().left)<1&&Math.abs(historyNav.querySelector('.ic').getBoundingClientRect().left-vaultNav.querySelector('.ic').getBoundingClientRect().left)<1);
     ui.navCollapsed=false;applyUI();renderNav();
     const navToggle=$('#navToggle');navToggle.click();
     check('left navigation collapses to icon rail',ui.navCollapsed&&Math.abs($('#nav').getBoundingClientRect().width-56)<1&&navToggle.getAttribute('aria-label')==='왼쪽 메뉴 펼치기');
+    {const s=$('#sync'),r=s.getBoundingClientRect(),n=$('#nav').getBoundingClientRect();
+    check('sync button stays visible inside the collapsed rail',r.width>0&&r.height>0&&r.left>=n.left&&r.right<=n.right&&r.bottom<=innerHeight&&s.innerText.includes('가져오기')&&s.scrollWidth<=s.clientWidth&&s.title.includes('기간:'))}
     navToggle.click();
     check('left navigation expands on second toggle',!ui.navCollapsed&&Math.abs($('#nav').getBoundingClientRect().width-216)<1&&navToggle.getAttribute('aria-label')==='왼쪽 메뉴 접기');
     ui.navCollapsed=navCollapsedWas;ui.navMore=navMoreWas;saveUI();applyUI();renderNav();
@@ -31,6 +33,20 @@
     check('command variable expansion preserves formatting and escapes values',commandExpanded.html&&commandExpanded.text.includes('<strong>&lt;script&gt;alert(1)&lt;/script&gt;</strong>')&&!commandExpanded.text.includes('<script>'));
     check('legacy command line breaks convert to paragraphs and soft breaks',cmdLegacyHtml('첫 줄'+SOFT_BREAK+'이어짐\n다음 문단')==='<p>첫 줄<br>이어짐</p><p>다음 문단</p>');
     commandProbe.remove();
+    // 2.47: 노트 머리는 한 줄 + 접는 속성 · 옆 칸의 휠은 본문으로 넘어가지 않는다 · 보관함은 메뉴 하나에 탭 셋
+    {const propsWas=ui.props;ui.props=false;epPaint();check('note properties start folded',$('#eprops').hidden&&$('#epTog').getAttribute('aria-expanded')==='false');
+    $('#epTog').click();check('note properties open with record mode inside',!$('#eprops').hidden&&!!$('#eprops #recbox [data-rec]'));ui.props=propsWas;epPaint();
+    const sd=$('#noteside'),whl=(el,dy)=>{const e=new WheelEvent('wheel',{deltaY:dy,bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented};
+    check('side column fills the center height',Math.abs(sd.clientHeight-$('#center').clientHeight)<=1);
+    const pad=document.createElement('div');pad.style.cssText='flex:none;height:3000px';
+    sd.scrollTop=0;check('wheel over the side at its top edge stays out of the note',whl(sd,-100));
+    sd.appendChild(pad);check('side with more content scrolls itself',!whl(sd,100));
+    sd.scrollTop=1e6;check('wheel over the side at its end stays out of the note',whl(sd,100));pad.remove();
+    check('wheel over the note is untouched',!whl($('.notemain'),100));
+    check('vault is one menu item',document.querySelectorAll('#nav [data-nav^="vault"]').length<=1);
+    for(const v of ['vaultCode','vaultQuery','vaultCommands']){setNav(v);await wait(120);
+      check(v+' shows vault tabs',document.querySelectorAll('#center [data-vtab]').length===3&&$('#center [data-vtab].on').dataset.vtab===v&&ui.vaultTab===v)}
+    delete ui.vaultTab;saveUI();setNav('today');openNote(93599);await wait(150)}
     check('upstream layout and maximize controls survive',$('#jlay')&&$('#jmax'));
     check('upstream attachment block is collapsible',$('#sec-att')?.dataset.cf==='att');
     check('full attachment link is not nested with a delete button',!!$('#attwrap .attrow')&&![...document.querySelectorAll('#attwrap .attrow')].some(a=>a.querySelector('button')));

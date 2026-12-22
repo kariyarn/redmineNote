@@ -91,7 +91,7 @@ function recHtml(n){
 }
 function wireRec(n){
   const box=$("#recbox");if(!box||cur!==n.issue_id)return;
-  box.innerHTML=recHtml(n);
+  box.innerHTML=recHtml(n);epPaint();
   box.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>setRec(n,b.dataset.rec));
 }
 async function setRec(n,mode,auto){

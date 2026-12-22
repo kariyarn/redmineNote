@@ -53,6 +53,23 @@ function nsSet(k,on){   // 옆 칸 블록 하나를 잠깐 숨기기 / 다시 �
   side.querySelector(`[data-nsb="${k}"]`).hidden=!on;side.closest(".notewrap").classList.toggle("rail",nsRail(nsKeys()));
 }
 const nsShow=k=>{if(!nsOn(k))nsSet(k,true)};
+/* 본문과 옆 칸의 스크롤은 따로 (2.47): 옆 칸 내용이 짧거나 끝까지 내렸을 때 휠이 본문으로 넘어가 같이 움직이던 것을 막는다.
+   안쪽에 더 굴릴 칸(입력칸 · 코드 상자 · 옆 칸 자신)이 있으면 그대로 둔다. 모두 숨긴 얇은 띠에서는 본문을 굴린다 */
+function nsWheel(e){
+  const side=e.currentTarget;
+  if(e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||side.closest(".notewrap").classList.contains("rail"))return;
+  for(let el=e.target;el&&el!==side.parentElement;el=el.parentElement){
+    const oy=getComputedStyle(el).overflowY;
+    if((oy==="auto"||oy==="scroll")&&(e.deltaY<0?el.scrollTop>0:el.scrollTop+el.clientHeight<el.scrollHeight-1))return;
+  }
+  e.preventDefault();
+}
+/* 같은 노트를 다시 그릴 때(댓글 올리기 · 새로 읽기 …) 옆 칸에서 보던 자리를 지킨다. 배치가 바뀌었으면 처음부터 */
+let nsKept=null;
+const nsKeyOf=n=>n.issue_id+"|"+nlGet().side.join();
+function nsKeep(){const s=$("#noteside");nsKept=s&&s.scrollTop>0&&s.dataset.key?{k:s.dataset.key,y:s.scrollTop}:null}
+function nsFit(){const c=$("#center");if(c&&c.clientHeight)c.style.setProperty("--ch",c.clientHeight+"px")}     // 옆 칸 높이 = 가운데 칸 높이 (위쪽 탭 줄이 있으면 그만큼 짧다)
+if(window.ResizeObserver)new ResizeObserver(nsFit).observe($("#center"));
 function nsCenter(){   // 노트를 창 전체의 가운데에: 창 중심과 노트 칸(.notewrap) 중심의 차이를 CSS 에 넘긴다 (왼쪽 메뉴 · 목록, 오른쪽 사전 칸 폭이 달라도)
   const w=document.querySelector("#center .notewrap");if(!w)return;
   const r=w.getBoundingClientRect();if(!r.width)return;
@@ -61,6 +78,7 @@ function nsCenter(){   // 노트를 창 전체의 가운데에: 창 중심과 �
 window.addEventListener("resize",nsCenter);
 function wireNs(n){
   const side=$("#noteside"),wrap=side&&side.closest(".notewrap");if(!side){nsCenter();return}      // 옆 칸이 없어도 노트는 가운데에
+  side.addEventListener("wheel",nsWheel,{passive:false});side.dataset.key=nsKeyOf(n);
   side.querySelectorAll("[data-ns]").forEach(b=>b.onclick=()=>{
     const k=b.dataset.ns,on=!nsOn(k);nsSet(k,on);
     if(on){const f=k==="cm"?composerInput(side.querySelector("#sec-write")):side.querySelector({todo:"#todoNew",pg:"#pgtext .tb"}[k]||"_");if(f)f.focus()}
@@ -75,6 +93,7 @@ function wireNs(n){
   });
   sp.addEventListener("dblclick",()=>{ui.nsW=NS_W;saveUI();wrap.style.setProperty("--nsw",nsW()+"px")});
   nsCounts();nsCenter();
+  if(nsKept&&nsKept.k===side.dataset.key){side.scrollTop=nsKept.y;return}
   const comments=side.querySelector("#sec-cm");
   if(comments&&!comments.classList.contains("collapsed"))nsScrollLatestCommentLater();
 }

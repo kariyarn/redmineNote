@@ -70,7 +70,8 @@ function renderGraphInner(){
     <div id="gwrap"><canvas id="g"></canvas>
       <div id="gcard" style="display:none"></div>
       <div id="zoom"><button data-z="in" title="확대">＋</button><button data-z="out" title="축소">－</button><button data-z="fit" title="전체가 보이게 맞춤">맞춤</button></div>
-      <div id="legend">${colMode==="cat"?"일감 색: 분홍 BC / 청록 DR / 회색 기타":"일감 색: 주황 대기 / 파랑 진행 / 초록 완료 / 회색 중단"} · 큰 원=용어 · 보라 굵은 선=일감끼리 연관 · 파란 점선=용어끼리 연결(노드에 올리면 표시, 숫자=공유 일감)<br>왼쪽 목록: 한 번 클릭=노드 강조 고정(다시 클릭=해제) · 더블클릭=노트 열기 · 노드에 마우스를 올리면=연결된 노드만 강조(제목 표시) · 클릭=포커스 고정(빈 곳 클릭/Esc로 해제) · 더블클릭=노트 열기 · 빈 곳 드래그=이동 · 휠=확대/축소 · 빈 곳 더블클릭=맞춤</div><div id="tip"></div></div>`;
+      <div id="legend"><span>${colMode==="cat"?"일감 색: 분홍 BC / 청록 DR / 회색 기타":"일감 색: 주황 대기 / 파랑 진행 / 초록 완료 / 회색 중단"}</span><button type="button" class="ghelp" id="gHelp" aria-expanded="false" aria-controls="gHelpBox" aria-label="그래프 보는 법 · 조작" title="보는 법 · 조작">?</button><dl id="gHelpBox" hidden><dt>모양</dt><dd>큰 원은 용어, 보라 굵은 선은 일감끼리 연관이에요. 파란 점선은 용어끼리 연결이고, 노드에 올리면 보여요(숫자는 공유 일감).</dd><dt>노드</dt><dd>올리면 연결된 것만 강조, 클릭하면 고정(빈 곳 클릭 · Esc 로 해제), 두 번 클릭하면 노트를 열어요.</dd><dt>화면</dt><dd>빈 곳을 끌면 이동, 휠로 확대 · 축소, 빈 곳을 두 번 클릭하면 맞춤이에요.</dd><dt>왼쪽 목록</dt><dd>한 번 클릭하면 노드 강조를 고정(다시 클릭하면 해제), 두 번 클릭하면 노트를 열어요.</dd></dl></div><div id="tip"></div></div>`;
+  $("#gHelp").onclick=()=>{const x=$("#gHelpBox");x.hidden=!x.hidden;$("#gHelp").setAttribute("aria-expanded",String(!x.hidden))};
   document.querySelectorAll("[data-gm]").forEach(b=>b.onclick=()=>{if(b.dataset.gm==="focus"&&graphMode!=="focus")gPrevMode=graphMode;graphMode=b.dataset.gm;gFocusKey=null;renderGraph()});
   document.querySelectorAll("[data-hub]").forEach(b=>b.onclick=()=>{gHub=+b.dataset.hub;gFocusKey=null;renderGraph()});
   document.querySelectorAll("[data-gt]").forEach(b=>b.onclick=()=>toggleTerm(terms.find(t=>t.id==b.dataset.gt)));

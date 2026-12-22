@@ -1,5 +1,6 @@
 /* ---------- 공용 부품 (같은 일은 어디서나 똑같이) ---------- */
-const chev=open=>`<span class="chev ${open?"open":""}">▸</span>`;                           // 펼침 화살표: 모든 접는 곳이 같은 모양
+const CHEV_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const chev=open=>`<span class="chev ${open?"open":""}">${CHEV_SVG}</span>`;                           // 펼침 화살표: 모든 접는 곳이 같은 모양
 /* 레드마인 API 의 시각은 UTC(…Z)로 온다. 보여 줄 때는 항상 내 PC 시간대(한국)로 바꾼다. 저장 원본은 그대로 둔다. 날짜만 있는 값(2026-10-06)은 바꾸지 않는다. */
 const lDateTime=s=>{if(!s||!/T/.test(s))return null;const d=new Date(s);return isNaN(d)?null:d};
 const lDay=s=>{const d=lDateTime(s);return d?fmt(d):(s||"").slice(0,10)};
@@ -118,8 +119,7 @@ function placeFabRow(base){
 }
 function updTopFab(){   // 노트를 아래로 내렸을 때만 ↑ 맨 위로 단추를 보인다
   const b=$("#topfab");if(!b)return;
-  const c=$("#center"),limit=Math.min(400,Math.max(0,(c.scrollHeight-c.clientHeight)/2));
-  const show=view==="note"&&!!cur&&!!curNote()&&c.scrollTop>limit;
+  const show=view==="note"&&!!cur&&!!curNote()&&scrolledDown();
   if((b.style.display!=="none")===show&&b.style.display)return;
   b.style.display=show?"block":"none";placeCm();
 }

@@ -66,7 +66,7 @@ function nbCard(n){
   const has=k=>!!(n[{ac:"action",cc:"code_change",rs:"reason"}[k]]||"").trim(),any=["ac","cc","rs"].some(has),sel=ntabOf(n);
   const key=foldKey(n,"notes"),open=foldOpen.has(key)?foldOpen.get(key):nlOpen("notes",any);
   const PH={ac:"어떻게 처리했는지 적으세요",cc:"코드를 붙여넣거나 &#96;&#96;&#96; 를 입력하고 Enter 를 누르세요",rs:"왜 이렇게 고쳤는지 적으세요"};
-  return `<div class="card cfold ${open?"":"collapsed"}" id="sec-notes" data-cf="notes"><div class="cfhd" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 접기/펼치기"><span class="chev">▸</span><span>정리 기록</span> <small>일이 끝난 뒤 정리 · 날짜별 메모는 위의 진행 기록</small><span class="cfsum"></span><span class="sp"></span><button type="button" class="mini" data-addcode="@tab" title="지금 보는 칸에 코드 상자를 추가합니다">＋ 코드 상자</button></div>
+  return `<div class="card cfold ${open?"":"collapsed"}" id="sec-notes" data-cf="notes"><div class="cfhd" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 접기/펼치기"><span class="chev">${CHEV_SVG}</span><span>정리 기록</span> <small>일이 끝난 뒤 정리 · 날짜별 메모는 위의 진행 기록</small><span class="cfsum"></span><span class="sp"></span><button type="button" class="mini" data-addcode="@tab" title="지금 보는 칸에 코드 상자를 추가합니다">＋ 코드 상자</button></div>
     <div class="cfbody"><div class="ntabs"><div class="seg">${NT.map(([k,l])=>`<button type="button" data-ntab="${k}" class="${k===sel?"on":""}">${l}<i class="ntd" ${has(k)?"":"hidden"}>●</i></button>`).join("")}</div></div>
       <div class="ntpane" data-npane="ac" ${sel==="ac"?"":"hidden"}><div class="rte" id="ac" data-ph="${PH.ac}"></div></div>
       <div class="ntpane" data-npane="cc" ${sel==="cc"?"":"hidden"}><div class="rte code" id="cc" data-ph="${PH.cc}"></div>
@@ -113,12 +113,17 @@ function jumpTo(n,k){
   el.scrollIntoView({behavior:"smooth",block:"start"});
   setTimeout(spy,400);setTimeout(spy,1600);
 }
+/* 노트 폭이 좁아 이동 바가 한 줄에 안 들어가면 아이콘을 빼고 간격을 줄인다 (맨 끝 '최대화'가 잘리지 않게) */
+function jumpFit(){const b=$("#jumpbar");if(!b)return;b.classList.remove("tight");if(b.scrollWidth>b.clientWidth+1)b.classList.add("tight")}
+const jumpRO=window.ResizeObserver?new ResizeObserver(jumpFit):null;
 function wireJump(n){
+  jumpFit();if(jumpRO&&$("#jumpbar")){jumpRO.disconnect();jumpRO.observe($("#jumpbar"))}
   document.querySelectorAll("#jumpbar [data-jump]").forEach(b=>b.onclick=()=>jumpTo(n,b.dataset.jump));
   $("#jmax").onclick=toggleNoteMax;$("#jlay").onclick=nlStart;
   if($("#jback"))$("#jback").onclick=closePeek;
 }
-const fabShown=()=>!nlEdit&&!cmSide()&&!(composerVisible()&&!cmOpen);   // 💬 단추: 배치 편집 중 · 댓글이 옆 칸에 있을 때 · 아래 댓글 쓰기 칸이 보일 때는 숨긴다
+const scrolledDown=()=>{const c=$("#center");return c.scrollTop>Math.min(400,Math.max(0,(c.scrollHeight-c.clientHeight)/2))};     // 맨 위에서는 이동 바에 댓글이 있으니 내렸을 때만 (쓰던 글이 있으면 늘)
+const fabShown=()=>!nlEdit&&!cmSide()&&(cmOpen||!composerVisible()&&(scrolledDown()||!!draftOf(cur).trim()));   // 💬 단추: 배치 편집 중 · 댓글이 옆 칸에 있을 때 · 아래 댓글 쓰기 칸이 보일 때는 숨긴다
 function composerVisible(){
   const w=$("#sec-write"),c=$("#center");if(!w||view!=="note")return false;
   const r=w.getBoundingClientRect(),cr=c.getBoundingClientRect();return r.top<cr.bottom-70&&r.bottom>cr.top;
@@ -141,7 +146,7 @@ document.addEventListener("keydown",e=>{
 /* 접고 펼 수 있는 카드 (댓글 이력 · 연결된 일감). 기본은 접힘. .fold 와는 별개 (거기는 편집기 전용) */
 const cf=(n,id,label,small,sum,extra,body,defOpen=false)=>{
   const key=foldKey(n,id),open=foldOpen.has(key)?foldOpen.get(key):defOpen;
-  return `<div class="card cfold ${open?"":"collapsed"}" id="sec-${id}" data-cf="${id}"><div class="cfhd" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 접기/펼치기"><span class="chev">▸</span><span>${label}</span> ${small}<span class="cfsum">${sum}</span><span class="sp"></span>${extra}</div><div class="cfbody">${body}</div></div>`;
+  return `<div class="card cfold ${open?"":"collapsed"}" id="sec-${id}" data-cf="${id}"><div class="cfhd" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 접기/펼치기"><span class="chev">${CHEV_SVG}</span><span>${label}</span> ${small}<span class="cfsum">${sum}</span><span class="sp"></span>${extra}</div><div class="cfbody">${body}</div></div>`;
 };
 function setCf(n,card,open){card.classList.toggle("collapsed",!open);if(open&&card.id==="sec-notes"){const k=ntabOf(n);if($("#"+k))applyFmt($("#"+k))}if(open&&card.id==="sec-cm"&&card.closest("#noteside"))nsScrollLatestCommentLater();card.querySelector(".cfhd").setAttribute("aria-expanded",open);foldOpen.set(foldKey(n,card.dataset.cf),open)}
 function wireCf(n){

@@ -25,7 +25,7 @@ function sbcGo(ds){memoDay=ds;if(nav==="memo")gotoMemo(ds);else setNav("memo",{k
 function sbcDraw(){
   const box=$("#sbCal");if(!box||!sbc.y)return;
   const open=sbcOpen(),t=todayStr(),mp=sbcMap();
-  let h=`<div class="sbc-h"><button type="button" data-sc="tog" title="달력 접기/펴기">${open?"▾":"▸"}</button><b>${sbc.y}.${z(sbc.m+1)}</b>${open?`<button type="button" data-sc="-1" title="이전 달">◀</button><button type="button" data-sc="0" title="이번 달">●</button><button type="button" data-sc="1" title="다음 달">▶</button>`:""}</div>`;
+  let h=`<div class="sbc-h"><button type="button" data-sc="tog" title="달력 접기/펴기">${chev(open)}</button><b>${sbc.y}.${z(sbc.m+1)}</b>${open?`<button type="button" data-sc="-1" title="이전 달">◀</button><button type="button" data-sc="0" title="이번 달">●</button><button type="button" data-sc="1" title="다음 달">▶</button>`:""}</div>`;
   if(open){
     const first=new Date(sbc.y,sbc.m,1).getDay(),last=new Date(sbc.y,sbc.m+1,0).getDate(),cells=[];
     for(let i=0;i<first;i++)cells.push("<i></i>");

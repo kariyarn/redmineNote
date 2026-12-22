@@ -16,10 +16,10 @@ html[data-theme="hcl"]{--tk-k:#7a00a8;--tk-st:#005c2e;--tk-nu:#8a4300;--tk-cm:#4
 i[class^="tk-"]{font-style:normal}i.tk-cm{font-style:italic}
 
 /* 읽기 화면 코드 상자: 언어 이름표 */
-.cbw .cblg{position:absolute;left:10px;top:-9px;z-index:1;font-size:.7rem;font-weight:700;color:var(--sub);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0 6px;line-height:1.5}
+.cbw .cblg{position:absolute;left:10px;top:-9px;z-index:1;font-size:var(--fs1);font-weight:700;color:var(--sub);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0 6px;line-height:1.5}
 
 /* 편집 중인 코드 상자: 글자 입력 칸 뒤에 색칠 층을 겹친다 (칸의 글자는 투명, 커서만 보임) */
-.cbk .cbl{font-size:.8rem;padding:1px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);max-width:9rem}
+.cbk .cbl{font-size:var(--fs2);padding:1px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);max-width:9rem}
 .cbk .cbd{color:var(--sub);font-weight:400}
 .cbw2{position:relative;flex:1;min-width:0}
 .cbw2 .hlo,.cbw2 .cbt{margin:0;padding:8px 12px;box-sizing:border-box;font-family:var(--mono);font-size:inherit;line-height:1.5;letter-spacing:normal;tab-size:4;text-align:left;border:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal}
@@ -34,24 +34,24 @@ i[class^="tk-"]{font-style:normal}i.tk-cm{font-style:italic}
 .cf-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:900px){.cf-cols{grid-template-columns:1fr}}
 .cf-col{min-width:0}
-.cf-pre,.cf-edit{height:min(56vh,520px);margin:4px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--codebg);box-sizing:border-box}
-.cf-pre{padding:8px 12px;overflow:auto;font:.86rem/1.5 var(--mono);white-space:pre}
+.cf-pre,.cf-edit{height:min(56vh,520px);margin:4px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--codebg);box-sizing:border-box}
+.cf-pre{padding:8px 12px;overflow:auto;font:var(--fs3)/1.5 var(--mono);white-space:pre}
 .cf-edit{position:relative;overflow:hidden}
-.cf-hl,.cf-edit textarea{position:absolute;inset:0;margin:0;padding:8px 12px;font:.86rem/1.5 var(--mono);white-space:pre;border:0;box-sizing:border-box;tab-size:4}
+.cf-hl,.cf-edit textarea{position:absolute;inset:0;margin:0;padding:8px 12px;font:var(--fs3)/1.5 var(--mono);white-space:pre;border:0;box-sizing:border-box;tab-size:4}
 .cf-hl{pointer-events:none;overflow:hidden;color:var(--text)}
 .cf-edit textarea{width:100%;height:100%;overflow:auto;resize:none;color:transparent;caret-color:var(--text);background:transparent;box-shadow:none!important}
 .cf-edit textarea::selection{background:color-mix(in srgb,var(--accent) 38%,transparent);color:transparent}
 
 /* 이름표 값 입력 창 */
 .phrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0}
-.phrow>label:first-child{flex:0 0 7.5rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:.84rem}
+.phrow>label:first-child{flex:0 0 7.5rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:var(--fs3)}
 .phrow input[type=text]{flex:1 1 9rem;min-width:7rem}
 .phrow.fixed input[type=text]{border-color:var(--accent)}
-.phpin{display:inline-flex;gap:4px;align-items:center;font-size:.82rem;color:var(--sub);white-space:nowrap;margin:0;font-weight:400}
+.phpin{display:inline-flex;gap:4px;align-items:center;font-size:var(--fs2);color:var(--sub);white-space:nowrap;margin:0;font-weight:400}
 
 /* 읽기 화면 코드 상자: 단추(복사 · 코드 보관함)를 윗줄 테두리 위로 올려서 첫 줄 코드와 겹치지 않게 */
 .cbw{margin:18px 0 8px}
-.cbw .cp,.cbw .qvs{top:-11px;right:8px;opacity:1;font-size:.74rem;line-height:1.5;padding:0 8px;background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--text)}
+.cbw .cp,.cbw .qvs{top:-11px;right:8px;opacity:1;font-size:var(--fs1);line-height:1.5;padding:0 8px;background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--text)}
 .cbw .qvs{right:60px}
 .cbw .cp:hover,.cbw .qvs:hover{border-color:var(--accent);color:var(--accent)}
 
