@@ -1,10 +1,10 @@
 """묶은 exe 점검: 임시 데이터 + 임시 포트로 띄워 화면 파일이 들어 있는지 확인하고, 스스로 종료시킨다.  실행: python tests/test_exe.py <exe 경로>"""
-import json, os, subprocess, sys, tempfile, time, urllib.request
+import json, os, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 exe = sys.argv[1]
 port = int(os.environ.get("RN_APP_PORT") or 18961)   # 다른 시험과 겹치면 환경변수로 바꾼다
 home = tempfile.mkdtemp(prefix="rn2-exe-")
-env = dict(os.environ, REDMINE_NOTES_HOME=home, REDMINE_NOTES_PORT=str(port), REDMINE_NOTES_IDLE_SEC="0", REDMINE_NOTES_NO_APPWIN="1")
+env = dict(os.environ, REDMINE_NOTES_HOME=home, REDMINE_NOTES_PORT=str(port), REDMINE_NOTES_IDLE_SEC="0", REDMINE_NOTES_NO_APPWIN="1", REDMINE_NOTES_UPDATE_NET="win")
 p = subprocess.Popen([exe, "nobrowser"], env=env)
 base = f"http://127.0.0.1:{port}"
 def get(path):
@@ -28,6 +28,14 @@ try:
     cfg = json.loads(get("/api/config").read())
     print("scripts", len(scripts), "css", len(links), "bad", bad, "version", cfg.get("appVersion"))
     ok = not bad and len(scripts) > 20 and bool(cfg.get("appVersion"))
+    # 업데이트 확인: 윈도우 연결(WinINet)만으로 실제 깃허브에 닿는지. 횟수 제한(403) 응답도 '닿은 것'이다
+    try:
+        urllib.request.urlopen(urllib.request.Request(base + "/api/update/check", b"{}", {"Content-Type": "application/json", "Origin": base}, method="POST"), timeout=60).read()
+    except urllib.error.HTTPError:
+        pass
+    up = json.loads(get("/api/update").read())
+    print("update", {k: up.get(k) for k in ("latest", "error", "detail", "checked_at")})
+    ok = ok and bool(up["checked_at"]) and not up["detail"] and (bool(up["latest"]) or "제한" in up["error"])
 finally:
     try:
         urllib.request.urlopen(urllib.request.Request(base + "/api/quit", b"{}", {"Content-Type": "application/json", "Origin": base}, method="POST"), timeout=5)

@@ -150,8 +150,35 @@ t("404 message", "릴리스가 없어요" in err(U.check) and "릴리스가 없�
 FAKE["status"] = 403
 t("rate limit message", "제한" in err(U.check))
 FAKE["status"] = 200; U.API = "http://127.0.0.1:1"
-t("network error message", "연결할 수 없어요" in err(U.check))
-U.API = os.environ["REDMINE_NOTES_UPDATE_API"]
+t("network error message", "거부" in err(U.check) and "Refused" in U.status()["detail"], U.status())
+h = FAKE["hits"]; U.API = os.environ["REDMINE_NOTES_UPDATE_API"]
+t("failed check: not again at once", U.maybe_check() is None and FAKE["hits"] == h)
+t("failed check: retried after 30 min, not a day", U.maybe_check(time.time() + U.RETRY_EVERY + 5) is not None and FAKE["hits"] == h + 1 and U.status()["error"] == "" and U.status()["detail"] == "")
+
+# 6-1. 연결 실패의 이유를 나눠 말한다
+import socket, ssl, urllib.error, urllib.request
+UE = urllib.error.URLError
+for name, e, want in (("cert", UE(ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")), "인증서"), ("dns", UE(socket.gaierror(11001, "getaddrinfo failed")), "찾지 못했어요"),
+                      ("timeout", UE(TimeoutError("timed out")), "응답하지"), ("read timeout", TimeoutError("timed out"), "응답하지"), ("proxy", UE(OSError("Tunnel connection failed: 403 Forbidden")), "프록시"),
+                      ("other", UE(OSError("x")), "연결할 수 없어요")):
+    t("reason: " + name, want in U.net_reason(e)[0] and U.net_reason(e)[1], U.net_reason(e))
+
+# 6-2. 파이썬으로 안 되면 윈도우 연결로 한 번 더 (여기서는 가짜 함수로)
+real, realwin, calls = urllib.request.urlopen, U._win_open, []
+def broken(*a, **k): raise UE(ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED]"))
+def alt(url, headers, timeout): calls.append(url); return real(urllib.request.Request(url, headers=headers), timeout=timeout)
+def alt_bad(url, headers, timeout): raise OSError("WinINet 12029")
+urllib.request.urlopen = broken; U._win_open = lambda: alt
+FAKE["tag"] = "v99.1.0"; st = U.check()
+t("fallback: check works", st["latest"] == "99.1.0" and not st["error"] and len(calls) == 1, st)
+U.start_download(); d = wait_dl()
+t("fallback: download works", d["state"] == "ready" and any("/dl/" in c for c in calls), d)
+U._win_open = lambda: alt_bad
+t("both fail: first reason + win code", "인증서" in err(U.check) and "WinINet 12029" in U.status()["detail"], U.status())
+urllib.request.urlopen, U._win_open = real, realwin
+FAKE["status"] = 404; U._win_open = lambda: alt_bad
+t("http error: no fallback", "릴리스가 없어요" in err(U.check))
+FAKE["status"] = 200; U._win_open = realwin
 
 # 7. 자동 확인: 하루에 한 번 · 끄면 안 함
 FAKE["tag"] = "v99.2.0"
