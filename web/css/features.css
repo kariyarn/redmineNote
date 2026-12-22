@@ -145,6 +145,7 @@
 .gs-tabs button.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
 .gs-tabs small,.gs-hd small{margin-left:5px;font-size:var(--fs1);color:var(--sub);font-weight:400}
 .gs-fil{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);font-size:var(--fs3)}
+.gs-fil[hidden]{display:none}
 .gs-fil select{max-width:14rem;padding:3px 6px}.gs-fil .seg button{padding:3px 8px;font-size:var(--fs2)}.gs-fil .sp{flex:1}
 .gs-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr)}
 .gs-list{overflow:auto;border-right:1px solid var(--line);padding:4px 0}

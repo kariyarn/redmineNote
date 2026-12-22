@@ -163,3 +163,4 @@
 html[data-design=v2] .memo-h #mCalBtn .cal-l{display:none}
 .memo-h input.mq{flex:0 1 13rem;width:13rem;min-width:9rem}
 @media (prefers-reduced-motion:reduce){.cork.arr .stk{transition:none}.stk.saved{animation:none}}
+.stk.found{outline:3px solid var(--accent);outline-offset:1px}   /* 통합 검색에서 온 메모 */

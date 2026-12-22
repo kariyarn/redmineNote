@@ -1,11 +1,11 @@
 /* ---------- 통합 검색 (2.45): Ctrl+Shift+F 로 어디서든 여는 팝업 (IntelliJ 의 Find in Files 처럼) ----------
-   한 곳에서 내 노트(제목 · 번호 · 본문 · 댓글 · 내 기록) · 레드마인 전체(제목 · 번호) · 업무 위키 · 보관함(코드 · 쿼리) · 트러블슈팅을 찾는다.
+   한 곳에서 내 노트(제목 · 번호 · 본문 · 댓글 · 내 기록) · 레드마인 전체(제목 · 번호) · 메모(포스트잇) · 업무 위키 · 보관함(코드 · 쿼리) · 트러블슈팅을 찾는다.
    왼쪽은 결과 목록, 오른쪽은 고른 항목 미리보기 (찾은 말이 나오는 대목을 형광으로). ↑↓ 고르기 · Enter 열기 · Shift+Enter 새 탭 · Tab 다음 탭 · Esc 닫기.
    레드마인은 서버에 묻는 검색이라 입력할 때마다 찾지 않는다: 레드마인 탭에서 Enter (또는 '레드마인 전체에서 찾기' 줄)로 찾는다. 번호만 치면 바로 찾는다.
    더 많은 조건(팀 태그 · 프로젝트 고르기 · 더 보기)이 필요하면 '목록에서 크게 보기'로 왼쪽 목록의 레드마인 전체 검색 화면을 연다. */
-const GS_TABS=[["all","전체"],["note","내 노트"],["rm","레드마인"],["wiki","위키"],["vault","보관함"],["trouble","트러블슈팅"]];
-const GS_TY={note:"노트",rm:"레드마인",wiki:"위키",vault:"보관함",trouble:"트러블슈팅"};
-const GS_ALL_LIM={note:8,rm:8,wiki:5,vault:5,trouble:5};      // 전체 탭에서 종류마다 보여 줄 개수 (나머지는 그 탭에서)
+const GS_TABS=[["all","전체"],["note","내 노트"],["rm","레드마인"],["memo","메모"],["wiki","위키"],["vault","보관함"],["trouble","트러블슈팅"]];
+const GS_TY={note:"노트",rm:"레드마인",memo:"메모",wiki:"위키",vault:"보관함",trouble:"트러블슈팅"};
+const GS_ALL_LIM={note:8,rm:8,memo:5,wiki:5,vault:5,trouble:5};      // 전체 탭에서 종류마다 보여 줄 개수 (나머지는 그 탭에서)
 const gs={open:false,tab:"all",q:"",sel:0,list:[],peek:{},peekT:null,numT:null,rm:{q:"",sig:"",items:[],total:0,loading:false,err:"",seq:0,ctl:null}};
 const gsQ=()=>gs.q.trim().toLowerCase().replace(/^#(?=\d)/,"");
 const gsPlain=h=>String(h||"").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h\d|tr|pre)>/gi,"\n").replace(/<[^>]+>/g," ")
@@ -32,6 +32,16 @@ const gsNoteFields=n=>[["설명",n.description],["요구사항",n.requirement],[
 const gsTrFields=t=>[["증상",t.symptom],["원인",t.cause],["해결",t.solution],["참고",t.notes]];
 const gsVaultFields=x=>[["목적",x.purpose],["코드",x.sql],["위치",(x.code_locs||[]).join("\n")]];
 
+/* 메모 (2.48): 열 때마다 새로 읽는다. 제목이 없으니 첫 줄을 제목처럼 보이고, 첫 줄에 없는 말이면 그 줄을 보인다 */
+let gsMemos=[];
+const gsMemoLines=s=>(s.text||"").split("\n").map(l=>l.replace(/^\s*(\[[ xX]\]|[-•])\s*/,"").trim()).filter(l=>l&&!l.startsWith("```"));
+const gsMemoTitle=(s,q)=>{const L=gsMemoLines(s);return (q&&L.find(l=>l.toLowerCase().includes(q)))||L[0]||"(빈 메모)"};
+async function gsMemoLoad(){try{await stkFlush();gsMemos=await api("/api/sticky/all")}catch(e){console.warn("메모 검색",e)}}
+async function gsMemoGo(s){      // 그 날 보드로 가서 그 포스트잇을 맨 위로 올려 잠깐 표시한다
+  sbcGo(s.day);await memoReady;const el=document.querySelector(`#cork .stk[data-id="${s.id}"]`);if(!el){toast("그 메모를 찾지 못했어요 — 지워졌을 수 있어요",3000);return}
+  el.style.zIndex=200001;el.classList.add("found");el.scrollIntoView({block:"nearest"});setTimeout(()=>{el.classList.remove("found");el._place&&el._place()},2600);
+}
+
 /* ---------- 찾기 ---------- */
 function gsFind(kind,q){      // 종류 하나의 결과 (점수 순)
   if(kind==="note"){
@@ -40,6 +50,10 @@ function gsFind(kind,q){      // 종류 하나의 결과 (점수 순)
     const t=all.filter(n=>n!==byNo&&n._t.includes(q)).sort((a,b)=>(b.updated_on||"").localeCompare(a.updated_on||""));
     const h=all.filter(n=>n!==byNo&&!n._t.includes(q)&&n._h.includes(q)).sort((a,b)=>(b.updated_on||"").localeCompare(a.updated_on||""));
     return [...(byNo?[byNo]:[]),...t,...h].slice(0,80).map(n=>({k:"note",id:n.issue_id,n,body:!n._t.includes(q)}));
+  }
+  if(kind==="memo"){
+    if(!q)return [];
+    return gsMemos.filter(s=>s.text.toLowerCase().includes(q)).slice(0,60).map(s=>({k:"memo",id:s.id,s}));
   }
   if(kind==="wiki"){
     if(!q)return [];
@@ -76,7 +90,7 @@ const gsRmStale=()=>!!gs.q.trim()&&gs.rm.sig!==gsRmSig();
 function gsBuild(){
   const q=gsQ(),L=[];
   if(gs.tab!=="all"){gsFind(gs.tab,q).forEach(x=>L.push(x));return L}
-  const kinds=["note","wiki","vault","trouble","rm"];
+  const kinds=["note","memo","wiki","vault","trouble","rm"];
   for(const k of kinds){
     const r=gsFind(k,q);if(!r.length)continue;
     const real=r.filter(x=>x.k===k).length;
@@ -95,6 +109,7 @@ function gsRow(x,i){
   const it=(ty,t,s,cls="")=>`<div class="gs-it${on}${cls}" data-gi="${i}" role="option" aria-selected="${!!on}"><span class="gs-ty">${ty}</span><span class="gs-t">${t}</span>${s?`<span class="gs-s">${s}</span>`:""}</div>`;
   if(x.k==="note"){const n=x.n;return it(`#${n.issue_id}`,gsHl(n.subject,q),`${esc(stOf(n))}${x.body?' · <span class="gs-b">내용</span>':""}`)}
   if(x.k==="rm"){const i2=x.i,have=all.some(n=>n.issue_id===i2.id);return it(`#${i2.id}`,gsHl(i2.subject,q),`${esc(i2.status||"")}${have?' · <span class="gs-b">내 노트</span>':""}`)}
+  if(x.k==="memo")return it(x.s.kind==="todo"?"할 일":"메모",gsHl(gsMemoTitle(x.s,q),q),esc(x.s.day));
   if(x.k==="wiki"){const tr=wkTrail(x.id).slice(0,-1).map(y=>y.title).join(" › ");return it("위키",gsHl(x.w.title,q),`${esc(tr||"최상위")}${x.body?' · <span class="gs-b">내용</span>':""}`)}
   if(x.k==="vault")return it(qvIsQuery(x.x)?"쿼리":"코드",gsHl(x.x.title||"(제목 없음)",q),x.body?'<span class="gs-b">내용</span>':"");
   if(x.k==="trouble")return it("트러블",gsHl(x.t.title,q),`${esc(x.t.status||"")}${x.body?' · <span class="gs-b">내용</span>':""}`);
@@ -107,7 +122,7 @@ function gsRow(x,i){
 function gsCounts(){      // 탭 옆 숫자 (레드마인은 찾은 뒤에만)
   const q=gsQ(),c={};
   if(!q)return c;
-  ["note","wiki","vault","trouble"].forEach(k=>c[k]=gsFind(k,q).length);
+  ["note","memo","wiki","vault","trouble"].forEach(k=>c[k]=gsFind(k,q).length);
   c.rm=gsRmStale()?"":gs.rm.loading?"…":gs.rm.total;
   c.all="";
   return c;
@@ -120,7 +135,7 @@ function gsDraw(){
   box.querySelector(".gs-tabs").innerHTML=GS_TABS.map(([k,l])=>`<button type="button" role="tab" data-gtab="${k}" class="${gs.tab===k?"on":""}" aria-selected="${gs.tab===k}">${l}${c[k]!==undefined&&c[k]!==""?`<small>${c[k]}</small>`:""}</button>`).join("");
   gsFilters();
   const L=box.querySelector(".gs-list");
-  L.innerHTML=gs.list.map(gsRow).join("")||`<div class="gs-msg">${gsQ()?"찾는 게 없어요":"찾을 말을 적어요 · 일감 제목 · 번호 · 본문 · 댓글 · 위키 · 보관함 · 트러블슈팅"}</div>`;
+  L.innerHTML=gs.list.map(gsRow).join("")||`<div class="gs-msg">${gsQ()?"찾는 게 없어요":"찾을 말을 적어요 · 일감 제목 · 번호 · 본문 · 댓글 · 메모 · 위키 · 보관함 · 트러블슈팅"}</div>`;
   const on=L.querySelector(".gs-it.on");if(on)on.scrollIntoView({block:"nearest"});
   gsPreview();
   gsFoot();
@@ -169,6 +184,10 @@ function gsPreview(){
     h=`<div class="gs-pt">${title(i.subject)}</div><div class="gs-pm">#${i.id} · ${esc(i.project||"")} · ${esc(i.status||"")}${i.assigned?` · 담당 ${esc(i.assigned)}`:""} · ${esc(lDay(i.updated_on))} 수정</div>
       <div class="gs-pa">${have?btn("open","열기",1)+'<span class="meta">이미 내 노트에 있어요</span>':btn("add","＋ 노트에 추가",1)}${cfg.url?btn("web","레드마인에서 ↗"):""}</div>${body}`;
     gsPeek(i.id);
+  }else if(x.k==="memo"){
+    const s=x.s,ck=tdChecks(s.text);
+    h=`<div class="gs-pt">${esc(gsMemoTitle(s))}</div><div class="gs-pm">${s.kind==="todo"?"할 일 포스트잇":"메모"} · ${esc(dayLabel(s.day))}${s.until?` ~ ${esc(s.until)}`:""}${ck.length?` · ${ck.filter(c=>c.done).length}/${ck.length} 완료`:""}${(s.imgs||[]).length?` · 사진 ${s.imgs.length}장`:""}</div>
+      <div class="gs-pa">${btn("open","보드에서 열기",1)}</div><div class="gs-sn"><div>${gsHl(s.text.replace(/^(\s*)\[ \] ?/gm,"$1☐ ").replace(/^(\s*)\[[xX]\] ?/gm,"$1☑ "),q)}</div></div>`;
   }else if(x.k==="wiki"){
     const w=x.w,shut=wkShut(w),f=[["본문",w.body]],sn=shut?[]:gsSnips(f,q),hd=shut||sn.length?null:gsHead(f,700);
     h=`<div class="gs-pt">${esc(w.title)}</div><div class="gs-pm">업무 위키 · ${esc(wkTrail(w.id).slice(0,-1).map(y=>y.title).join(" › ")||"최상위")}${w.updated_at?` · ${esc(lDay(w.updated_at))} 수정`:""}</div>
@@ -239,6 +258,7 @@ async function gsDo(x,a){
       else{toast(`#${x.id} 를 가져오지 못했어요: ${(r.failed[0]||{}).reason||"알 수 없음"}`,6000);if(gs.open)gsDraw()}}
     catch(e){toast("추가하지 못했어요: "+e.message,6000);if(gs.open)gsDraw()}
     return}
+  if(x.k==="memo"){gsClose();gsMemoGo(x.s);return}
   if(x.k==="wiki"){gsClose();openWiki(x.id);return}
   if(x.k==="vault"){gsClose();qvPopup(x.id);return}
   if(x.k==="trouble"){gsClose();openTrouble(x.id);return}
@@ -272,7 +292,7 @@ function gsOpen(pre){
     const d=document.createElement("div");d.id="gs";d.className="gs-back";
     d.innerHTML=`<div class="gs-box" role="dialog" aria-modal="true" aria-label="통합 검색">
       <div class="gs-top"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input id="gsQ" placeholder="통합 검색 — 일감 제목 · 번호 · 본문 · 댓글 · 위키 · 보관함 · 트러블슈팅" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="gsList">
+        <input id="gsQ" placeholder="통합 검색 — 일감 제목 · 번호 · 본문 · 댓글 · 메모 · 위키 · 보관함 · 트러블슈팅" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="gsList">
         <kbd class="gs-kbd">Ctrl+Shift+F</kbd><button type="button" class="icon gs-x" title="닫기 (Esc)" aria-label="닫기">✕</button></div>
       <div class="gs-tabs" role="tablist"></div><div class="gs-fil" hidden></div>
       <div class="gs-main"><div class="gs-list" id="gsList" role="listbox"></div><div class="gs-prev"></div></div>
@@ -297,7 +317,7 @@ function gsOpen(pre){
   const inp=$("#gsQ");
   if(pre!=null&&pre!==""){gs.q=pre;inp.value=pre;gs.sel=0}else inp.value=gs.q;
   document.querySelectorAll(".popmenu").forEach(m=>m.remove());
-  Promise.all([wkLoad(),qvLoad(),trLoad()]).then(()=>{if(gs.open)gsDraw()});      // 위키 · 보관함 · 트러블슈팅은 처음 한 번 읽어 둔다
+  Promise.all([wkLoad(),qvLoad(),trLoad(),gsMemoLoad()]).then(()=>{if(gs.open)gsDraw()});      // 위키 · 보관함 · 트러블슈팅은 처음 한 번, 메모는 열 때마다 읽는다
   gsDraw();inp.focus();inp.select();
 }
 function gsClose(){

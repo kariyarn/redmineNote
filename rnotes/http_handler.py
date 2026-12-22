@@ -227,7 +227,10 @@ class Handler(BaseHTTPRequestHandler):
             with db() as c:
                 self.send_json([sticky_row(r) for r in c.execute(
                     "SELECT * FROM sticky WHERE day>=? AND day<=? ORDER BY day, pinned DESC, z, id LIMIT 5000", (f, t))])
-        elif u.path == "/api/sticky/search":    # 메모 화면 안에서만 쓰는 검색 (전역 검색에는 걸리지 않는다)
+        elif u.path == "/api/sticky/all":       # 통합 검색용: 모든 날짜의 메모 (최근 날짜 먼저)
+            with db() as c:
+                self.send_json([sticky_row(r) for r in c.execute("SELECT * FROM sticky WHERE TRIM(COALESCE(text,''))!='' ORDER BY day DESC, id DESC LIMIT 10000")])
+        elif u.path == "/api/sticky/search":    # 메모 화면의 검색 칸
             kw = (q.get("q") or "").strip()
             with db() as c:
                 rows = c.execute("SELECT * FROM sticky WHERE text LIKE ? ESCAPE '\\' ORDER BY day DESC, id DESC LIMIT 100",

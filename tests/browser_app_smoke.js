@@ -129,6 +129,12 @@
     check('collapsed list rows can be removed from today',!all.some(x=>isNow(x)&&!todayHid(x))||!!document.querySelector('#list .ls-row .ls-x[data-thide]'));
     check('collapsed list moves focus with arrow keys',rows.length<2||document.activeElement!==r0&&document.activeElement?.classList.contains('ls-row'));
     todayWide=wideWas;ui.listFull=fullWas;renderList();
+    // 통합 검색에 메모 (2.48): 지난 날짜의 메모도 찾고, 열면 그 날 보드에서 그 메모를 표시한다
+    const gm=await post('/api/sticky',{day:'2020-02-03',text:'첫 줄\n[ ] 희귀낱말'+ui.design+' <b>글</b>'});
+    gsOpen('희귀낱말'+ui.design);await wait(500);
+    check('integrated search finds memos',gs.list.some(x=>x.k==='memo'&&x.id===gm.id)&&$('#gs .gs-prev').textContent.includes('첫 줄')&&!$('#gs .gs-prev .gs-sn b:not(:first-child)'));
+    await gsDo(gs.list.find(x=>x.k==='memo'),'');await wait(500);
+    check('memo result opens its board',nav==='memo'&&memoDay==='2020-02-03'&&!!document.querySelector('#cork .stk.found[data-id="'+gm.id+'"]'));
     // 통합 검색 (Ctrl+Shift+F): 팝업이 열리고 내 노트 · 레드마인 줄이 보이며, Esc 로 닫힌다. 목록 위 내 노트/레드마인 스위치는 없어졌다
     if($('#wdlg.show'))$('#wyes')?.click();await wait(30);     // 처음 켤 때 뜨는 패치 노트 창은 닫고 본다
     check('scope switch is gone',!$('#qscope'));

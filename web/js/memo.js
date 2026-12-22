@@ -1,5 +1,5 @@
 /* ---------- 메모: 포스트잇 코르크보드 ----------
-   레드마인·용어 사전·검색·그래프·요약·코드 이력과 완전히 별개. 하루 = 보드 한 장, Ctrl+N 으로 오늘 보드에 새 포스트잇.
+   레드마인·용어 사전·그래프·요약·코드 이력과 별개 (통합 검색에는 나온다). 하루 = 보드 한 장, Ctrl+N 으로 오늘 보드에 새 포스트잇.
    저장은 서버(내 PC의 notes.db 안 별도 표 `sticky`)에 바로바로 자동으로 된다.
    보드는 포스트잇이 놓인 곳을 따라 상하좌우로 늘어난다 (자리는 음수 좌표도 허용). */
 const STK_MIN={w:140,h:110};   // 포스트잇 최소 크기 (크기 바꾸기 · 끌어서 만들기 공통)
@@ -81,7 +81,7 @@ async function renderMemoInner(){
       <div class="memo-cal" id="mCal"></div><div class="mcolor" id="mColorPop"></div>
     </div>
     <div id="mSearch"></div><div id="mPins"></div>
-    <div class="cork b-${memoBoard()}" id="cork"><div class="cork-empty" id="corkEmpty" hidden><b>이 날의 포스트잇이 없어요</b>빈 곳을 <b>더블클릭</b>하거나 <b>끌어서</b> 크기를 그리거나 Ctrl+N · ‘＋ 새 포스트잇’으로 바로 적어 보세요.<br>레드마인·검색·사전과 상관없이 나만 보는 메모예요.</div></div>`;
+    <div class="cork b-${memoBoard()}" id="cork"><div class="cork-empty" id="corkEmpty" hidden><b>이 날의 포스트잇이 없어요</b>빈 곳을 <b>더블클릭</b>하거나 <b>끌어서</b> 크기를 그리거나 Ctrl+N · ‘＋ 새 포스트잇’으로 바로 적어 보세요.<br>나만 보는 메모예요 (레드마인에는 올라가지 않아요).</div></div>`;
   try{await loadMemo()}catch(e){toast("메모를 불러오지 못했어요: "+e.message,6000);return}
   if(view!=="memo")return;
   drawMemo();
