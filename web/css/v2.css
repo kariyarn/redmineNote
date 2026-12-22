@@ -150,3 +150,6 @@ html[data-design=v2] .v2saved.show{opacity:1}   /* 자동 저장된 순간에만
 :root .sbc-d.today:not(.off,.sat){color:color-mix(in srgb,var(--accent) 66%,var(--text))}
 :root:root .nv-item .cnt,html:root[data-design] .nv-item .cnt,:root .ntabs button i:not(.ntd),:root kbd:not(.primary kbd){color:color-mix(in srgb,var(--sub) 50%,var(--text))}
 :root:root #jumpbar.tight{gap:0 9px;padding-right:10px!important;flex-wrap:wrap}:root #jumpbar.tight .ji,:root #jumpbar.tight button .ic{display:none}
+
+/* 2.48: 단추의 display 가 hidden 을 이겨서 숨긴 단추가 보이던 것 */
+:root button[hidden]{display:none}

@@ -33,6 +33,7 @@ let edNote=null,edBase=null,edSavedAt=null,edSaveN=0;                           
 const pgDraft=new Map();                                                // 입력 중인 새 진행 기록(저장 전) 임시 보관
 let annBy=new Map();                                                         // 일감별 원문 꾸미기 (형광펜 · 밑줄 · 굵게 · 메모)
 let pgBy=new Map();                                                          // 일감별 진행 기록 (일자별)
+let stkTodos=[];              // 체크 줄이 있는 포스트잇 (할 일 화면)
 let todos=[],todoMap={};      // 할 일 체크리스트(전체) / {일감번호: [남은 수, 전체 수]}
 let codeNotes={},codeEd=false;      // 이름별 내 설명 {이름: 설명} / 설명 편집 중인지
 let codeSel=null,codeType="테이블",codeQ="",codeMin2=true,codeAsc=false,codeCommon=false;     // 코드 이력 화면 상태
@@ -132,8 +133,8 @@ const prepTerm=t=>{t._k=[t.term,...(t.aliases||"").split(",")].map(s=>s.trim().t
 /* 노트 · 연결 · 용어는 꼭 있어야 하고, 나머지(부가 기록)는 못 받아도 노트 목록은 그대로 보인다 (못 받은 것은 이전 값 · 빈 값으로 두고 알림만) */
 const optLoad=(p,keep,what)=>p.catch(e=>{console.warn(what,e);toast(`‘${what}’ 불러오기에 실패했어요 — 노트는 그대로예요. 잠시 뒤 다시 열어 보세요`,5000);return keep});
 async function loadAll(){
-  [all,links,terms,skipped,codeNotes,todos]=await Promise.all([api("/api/notes"),api("/api/links"),api("/api/terms"),
-    optLoad(api("/api/skipped"),skipped||[],"건너뛴 일감"),optLoad(api("/api/codenotes"),codeNotes||[],"코드 이름 설명"),optLoad(api("/api/todos"),todos||[],"할 일"),
+  [all,links,terms,skipped,codeNotes,todos,stkTodos]=await Promise.all([api("/api/notes"),api("/api/links"),api("/api/terms"),
+    optLoad(api("/api/skipped"),skipped||[],"건너뛴 일감"),optLoad(api("/api/codenotes"),codeNotes||[],"코드 이름 설명"),optLoad(api("/api/todos"),todos||[],"할 일"),optLoad(api("/api/sticky/todos"),stkTodos||[],"메모의 할 일"),
     optLoad(loadProgress(),null,"진행 기록"),optLoad(loadAnnot(),null,"원문 표시")]);
   trLoad(true);     // 트러블슈팅(코드 이력의 관련 목록용). 기다리지 않는다
   buildTodoMap();

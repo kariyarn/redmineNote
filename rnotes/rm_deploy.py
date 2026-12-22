@@ -5,7 +5,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from .redmine import DEPLOY_PROJECT, cached, rm_get, rm_statuses
+from .redmine import DEPLOY_PROJECT, cached, my_id, rm_get, rm_statuses
 from .storage import db
 from .textutil import plain
 
@@ -106,7 +106,9 @@ def deploy_state(iid):
 
 
 def deploy_issues(date=None, days=None):
-    """배포요청 일감 (제목에 '배포요청 / 날짜'): 하루 한 건. date 가 있으면 그 날 것, days 가 있으면 최근 N일."""
+    """배포요청 일감 (제목에 '배포요청 / 날짜'): 하루 한 건. date 가 있으면 그 날 것, days 가 있으면 최근 N일.
+    days 로 모을 때는 내가 쓴 배포요청서면 제목에 날짜가 없어도 넣는다 (date 는 빈 값). mine = 내가 쓴 일감."""
+    me = my_id() if days else 0
     params = {"status_id": "*", "subject": "~배포요청", "limit": 100, "sort": "created_on:desc"}
     if days:
         params["updated_on"] = ">=" + (datetime.date.today() - datetime.timedelta(days=int(days))).isoformat()
@@ -114,9 +116,11 @@ def deploy_issues(date=None, days=None):
     out = []
     for i in d.get("issues", []):
         dm = re.search(r"(\d{4}-\d{2}-\d{2})", i.get("subject", ""))
-        if "배포요청" not in i.get("subject", "") or not dm:
+        mine = bool(me) and (i.get("author") or {}).get("id") == me
+        if "배포요청" not in i.get("subject", "") or not (dm or mine):
             continue
-        if date and dm.group(1) != date:
+        if date and (not dm or dm.group(1) != date):
             continue
-        out.append({"id": i["id"], "subject": i["subject"], "date": dm.group(1), "status": (i.get("status") or {}).get("name", "")})
+        out.append({"id": i["id"], "subject": i["subject"], "date": dm.group(1) if dm else "", "mine": mine,
+                    "status": (i.get("status") or {}).get("name", "")})
     return sorted(out, key=lambda x: x["date"], reverse=True)

@@ -255,6 +255,9 @@ span.fs-s{font-size:.85em}span.fs-l{font-size:1.2em}span.fs-xl{font-size:1.5em;l
 .wk-doc th,.wk-doc td{min-width:72px;height:2.1em}
 .wk-doc table.tw-full{width:100%;table-layout:fixed}
 .wk-doc table.tw-full th,.wk-doc table.tw-full td{min-width:0}
+/* 2.48: 칸 안의 긴 주소 · 코드 · 사진이 표 밖으로 나가지 않게 (내보내기와 같은 규칙). 칸이 아주 많으면 본문이 옆으로 밀린다 */
+.wk-doc{overflow-wrap:anywhere;overflow-x:auto}.wk-doc table:has(tr>:nth-child(11)) :is(th,td){min-width:48px;padding:4px 5px}.wk-doc table{max-width:100%}.wk-doc td pre,.wk-doc th pre{white-space:pre-wrap;margin:.3em 0;padding:6px 8px}
+.wk-doc td img,.wk-doc th img{max-width:100%;height:auto}.wk-doc td a.lk,.wk-doc th a.lk{max-width:100%;white-space:normal}
 .wk-tbar button.on{background:var(--accent-soft);color:var(--accent)}
 .wk-grid{position:fixed;z-index:70;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,.22);padding:10px 12px}
 .wk-gl{font-size:var(--fs3);font-weight:600;margin-bottom:8px;font-variant-numeric:tabular-nums}

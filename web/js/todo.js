@@ -73,3 +73,71 @@ function openTodoArchive(){
   };
 }
 
+/* ---------- 할 일 모아보기 (2.48): 포스트잇의 체크 항목 + 노트의 할 일을 한 화면에서 보고 체크한다 ----------
+   원본은 그대로 제자리에 있다: 노트 할 일은 todos 표, 메모는 포스트잇 글의 '[ ] ' 줄. 여기서 체크하면 그 자리의 것도 바뀐다. */
+let tdJust=new Set();      // 방금 체크한 것: 바로 사라지면 잘못 눌렀을 때 못 찾으니, 이 화면을 떠날 때까지 줄 그은 채로 남겨 둔다
+const tdKey=o=>o.s?`m${o.s.id}:${o.k}:${o.text}`:`n${o.t.id}`;
+function tdChecks(text){const out=[];(text||"").split(/(```[\s\S]*?```)/).forEach((seg,i)=>{if(i%2)return;seg.split("\n").forEach(l=>{const m=l.match(/^([ \t]*)\[( |x|X)\][ \t]?(.*)$/);if(m)out.push({k:out.length,done:m[2]!==" ",text:m[3]})})});return out}
+function tdItems(){
+  return [...todos.filter(t=>!t.archived_at).map(t=>({t,id:t.issue_id,text:t.text,done:!!t.done})),
+    ...(stkTodos||[]).flatMap(s=>tdChecks(s.text).filter(c=>c.text.trim()).map(c=>({s,k:c.k,text:c.text,done:c.done})))];
+}
+const tdOpenN=()=>tdItems().filter(o=>!o.done).length;
+let tdSeq=0;
+async function tdReload(){const my=++tdSeq;try{const r=await api("/api/sticky/todos");if(my!==tdSeq)return;stkTodos=r;renderNav();if(view==="todo")drawTodoHub()}catch(e){console.warn("할 일",e)}}
+function tdPut(r){const i=stkTodos.findIndex(x=>x.id===r.id);if(i<0)stkTodos.unshift(r);else stkTodos[i]=r;const m=memoList.find(x=>x.id===r.id);if(m)m.text=r.text}
+async function tdCheck(o,done){
+  try{
+    if(o.s)tdPut(await post("/api/sticky/check",{id:o.s.id,k:o.k,text:o.text,done}));
+    else{Object.assign(o.t,await post("/api/todo",{id:o.t.id,done}));buildTodoMap()}
+    renderNav();return true;
+  }catch(e){toast("저장하지 못했어요: "+e.message,4500);if(o.s)tdReload();return false}
+}
+const tdCovers=(s,d)=>s.day===d||!!s.until&&s.day<=d&&s.until>=d;
+async function tdAdd(text,where){      // where: {s} 포스트잇 · {id} 노트 · 없으면 오늘의 할 일 포스트잇 (없으면 만든다)
+  const day=todayStr();
+  if(where&&where.id){todos.push(await post("/api/todo",{issue_id:where.id,text}));buildTodoMap()}
+  else{
+    const s=where&&where.s||stkTodos.find(x=>x.kind==="todo"&&tdCovers(x,day));
+    if(s)tdPut(await post("/api/sticky/check",{id:s.id,add:text}));
+    else{const L=await api("/api/sticky?day="+day),p=freeSpot(230,200,L,860,480);tdPut(await post("/api/sticky",{day,kind:"todo",text:"[ ] "+text,color:"blue",x:p.x,y:p.y,w:230,h:200}))}
+  }
+  renderNav();
+}
+async function renderTodoHub(){tdJust=new Set();drawTodoHub();await stkFlush();await tdReload()}
+const TD_NOTE=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>`;
+const TD_ST=[["open","남은 것"],["done","끝난 것"],["all","전체"]],TD_SRC=[["all","모두"],["memo","포스트잇"],["note","노트"]];
+function drawTodoHub(){
+  const c=$("#center");if(view!=="todo")return;
+  const keep={y:c.scrollTop,id:document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.tdin:"",v:Object.fromEntries([...c.querySelectorAll("[data-tdin]")].map(i=>[i.dataset.tdin,i.value]))};
+  const st=TD_ST.some(([k])=>k===ui.tdSt)?ui.tdSt:"open",src=TD_SRC.some(([k])=>k===ui.tdSrc)?ui.tdSrc:"all",I=tdItems(),day=todayStr(),inSrc=o=>src==="all"||(src==="memo")===!!o.s;
+  const cnt={open:0,done:0,all:0};I.filter(inSrc).forEach(o=>{cnt.all++;cnt[o.done?"done":"open"]++});
+  const show=o=>st==="all"||(st==="done")===o.done||tdJust.has(tdKey(o));
+  const G=new Map();I.filter(inSrc).forEach(o=>{const k=o.s?"m"+o.s.id:"n"+o.id;(G.get(k)||G.set(k,{k,s:o.s,id:o.id,items:[]}).get(k)).items.push(o)});
+  const ord=g=>g.s?(tdCovers(g.s,day)?0:g.s.day>day?1:3):2,upd=g=>g.s?g.s.day:(all.find(n=>n.issue_id===g.id)||{}).updated_on||"";      // 오늘 메모 → 앞으로의 메모 → 노트 → 지난 메모
+  const L=[...G.values()].map(g=>({...g,rows:g.items.filter(show)})).filter(g=>g.rows.length).sort((a,b)=>ord(a)-ord(b)||upd(b).localeCompare(upd(a))),flat=L.flatMap(g=>g.rows);
+  let i=0;
+  const head=g=>{const d=g.items.filter(o=>o.done).length,n=g.s?null:all.find(x=>x.issue_id===g.id);
+    const t=g.s?`<button type="button" class="tdg-t" data-tdm="${g.s.day}" title="이 메모가 있는 보드로">${NAVICON.memo}<span>${tdCovers(g.s,day)?"오늘 메모":esc(dayLabel(g.s.day))+" 메모"}</span></button>`
+      :`<button type="button" class="tdg-t" data-tdn="${g.id}" title="이 노트 열기" ${n?"":"disabled"}>${TD_NOTE}<span>${n?title(n.subject):"내 노트에 없는 일감"}</span><small>#${g.id}</small></button>`;
+    return `<div class="tdg-h">${t}<span class="sp"></span><small>${d}/${g.items.length}</small></div>`};
+  c.innerHTML=`<div class="dp-h"><h2>할 일</h2><span class="meta">포스트잇의 체크 항목과 노트의 할 일을 한곳에서 체크해요. 원래 자리에도 똑같이 반영돼요</span></div>
+    <div class="tdbar"><span class="seg" role="group" aria-label="상태">${TD_ST.map(([k,l])=>`<button type="button" data-tdst="${k}" class="${k===st?"on":""}" aria-pressed="${k===st}">${l} <small>${cnt[k]}</small></button>`).join("")}</span>
+      <span class="seg" role="group" aria-label="어디에 적은 것">${TD_SRC.map(([k,l])=>`<button type="button" data-tdsrc="${k}" class="${k===src?"on":""}" aria-pressed="${k===src}">${l}</button>`).join("")}</span><span class="sp"></span>
+      <button type="button" id="tdNew">할 일 포스트잇 만들기</button>${todos.some(t=>t.archived_at)?`<button type="button" id="tdArc" title="노트에서 완료해 보관한 할 일">보관함</button>`:""}</div>
+    <div class="card tdcard"><input type="text" class="tdadd" data-tdin="new" placeholder="할 일 추가 (Enter) · 오늘의 할 일 포스트잇에 적혀요" maxlength="300" aria-label="할 일 추가" autocomplete="off"></div>
+    ${L.map(g=>`<section class="card tdcard" data-tdg="${g.k}">${head(g)}${g.rows.map(o=>`<label class="tdr${o.done?" done":""}"><input type="checkbox" data-tdi="${i++}" ${o.done?"checked":""}><span>${esc(o.text)}</span></label>`).join("")}<input type="text" class="tdadd in" data-tdin="${g.k}" placeholder="여기에 추가 (Enter)" maxlength="${g.s?300:200}" aria-label="여기에 할 일 추가" autocomplete="off"></section>`).join("")
+      ||`<div class="empty tdempty">${st==="done"?"끝난 할 일이 아직 없어요.":cnt.all?"남은 할 일이 없어요.":"할 일이 아직 없어요. 위 칸에 적거나, 메모의 <b>할 일 포스트잇</b> · 노트의 <b>할 일</b>에 적으면 여기에 모여요."}</div>`}`;
+  c.scrollTop=keep.y;
+  c.querySelectorAll("[data-tdin]").forEach(x=>{if(keep.v[x.dataset.tdin])x.value=keep.v[x.dataset.tdin];if(keep.id&&x.dataset.tdin===keep.id)x.focus({preventScroll:true})});
+  c.querySelectorAll("[data-tdst]").forEach(b=>b.onclick=()=>{ui.tdSt=b.dataset.tdst;tdJust=new Set();saveUI();drawTodoHub()});
+  c.querySelectorAll("[data-tdsrc]").forEach(b=>b.onclick=()=>{ui.tdSrc=b.dataset.tdsrc;saveUI();drawTodoHub()});
+  c.querySelectorAll("[data-tdi]").forEach(b=>b.onchange=async()=>{const o=flat[+b.dataset.tdi],on=b.checked;b.disabled=true;tdJust.add(tdKey(o));if(await tdCheck(o,on)){const at=b.dataset.tdi;drawTodoHub();const x=c.querySelector(`[data-tdi="${at}"]`);if(x)x.focus({preventScroll:true})}else if(b.isConnected){b.checked=!on;b.disabled=false}});
+  c.querySelectorAll("[data-tdm]").forEach(b=>b.onclick=()=>sbcGo(b.dataset.tdm));
+  c.querySelectorAll("[data-tdn]").forEach(b=>b.onclick=()=>openNote(+b.dataset.tdn));
+  c.querySelectorAll("[data-tdin]").forEach(x=>x.onkeydown=async e=>{
+    if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();const v=x.value.trim(),k=x.dataset.tdin;if(!v||x.readOnly)return;x.readOnly=true;
+    try{await tdAdd(v,k==="new"?null:k[0]==="m"?{s:{id:+k.slice(1)}}:{id:+k.slice(1)});x.value="";drawTodoHub()}catch(err){toast("더하지 못했어요: "+err.message,4500)}finally{x.readOnly=false}});
+  $("#tdNew").onclick=()=>newSticky({kind:"todo"});
+  if($("#tdArc"))$("#tdArc").onclick=()=>openTodoArchive();
+}
