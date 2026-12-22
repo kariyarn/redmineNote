@@ -906,6 +906,34 @@ function wkBodyFor(html,lv,imgs){
   box.querySelectorAll("a.lk").forEach(a=>{const s=document.createElement("span");s.className="ref";s.textContent=wkRefText(a);a.replaceWith(s)});
   return box;
 }
+/* 표 (2.48): 칸 안의 긴 주소 · 코드 · 사진이 표 밖으로 나가지 않게. 칸이 아주 많은 표는 표만 옆으로 밀어 본다
+   사진에는 칸 폭에 맞춘 width 도 적어 둔다 (max-width 를 모르는 Word 용. 브라우저에서는 CSS 가 이긴다) */
+async function wkFitTables(box){
+  for(const t of [...box.querySelectorAll("table")]){
+    const n=Math.max(1,...[...t.rows].map(r=>[...r.cells].reduce((a,c)=>a+c.colSpan,0)));
+    for(const im of t.querySelectorAll("img[src]")){const c=im.closest("td,th"),room=Math.max(40,Math.floor(820/n)*(c?c.colSpan:1)-22),i=new Image();i.src=im.src;try{await i.decode()}catch(_){continue}if(i.naturalWidth>room)im.setAttribute("width",room)}
+    if(t.parentElement.closest("table"))continue;
+    if(n>10)t.classList.add("many");
+    const d=document.createElement("div");d.className="tw";t.replaceWith(d);d.appendChild(t);
+  }
+  return box;
+}
+function wkMdTable(t,inl){      // 마크다운 표: 한 칸은 한 줄이어야 해서 줄바꿈은 <br>, 합친 칸은 빈 칸으로 채운다
+  const esc1=s=>s.replace(/\|/g,"\\|"),cell=c=>{const out=[];let run=document.createElement("span");
+    const end=()=>{run.querySelectorAll("code").forEach(k=>{k.textContent=k.textContent.replace(/\|/g,"\\|")});const x=inl(run).trim();if(x)out.push(...x.split(/ *\n/));run=document.createElement("span")};
+    const walk=(n,pre)=>[...n.childNodes].forEach(k=>{const g=k.nodeType===1?k.localName:"";
+      if(g==="pre"){end();k.textContent.replace(/\n$/,"").split("\n").forEach(l=>out.push(l.trim()?"`"+esc1(l)+"`":""))}
+      else if(g==="ul"||g==="ol"){end();[...k.children].forEach((li,i)=>{const at=out.length;walk(li,pre+"  ");end();if(out.length>at)out[at]=(g==="ol"?`${i+1}. `:"• ")+out[at]})}
+      else if(g==="table"){end();[...k.rows].forEach(r=>out.push([...r.cells].map(x=>inl(x).trim().replace(/\s*\n/g," ")).join(" / ")))}
+      else if(/^(p|div|blockquote|h[1-6])$/.test(g)){end();walk(k,pre);end()}
+      else run.appendChild(k.cloneNode(true))});
+    walk(c,"");end();return out.join("<br>")};
+  const grid=[];[...t.rows].forEach((r,y)=>{grid[y]=grid[y]||[];let x=0;[...r.cells].forEach(c=>{while(grid[y][x]!==undefined)x++;
+    for(let i=0;i<c.rowSpan&&y+i<t.rows.length;i++)for(let j=0;j<c.colSpan;j++)(grid[y+i]=grid[y+i]||[])[x+j]=i||j?"":cell(c)})});
+  if(!grid.length)return "";
+  const n=Math.max(...grid.map(r=>r.length)),line=r=>"| "+Array.from({length:n},(_,i)=>r[i]||"").join(" | ")+" |";
+  return [line(grid[0]),"|"+"---|".repeat(n),...grid.slice(1).map(line)].join("\n");
+}
 function wkMd(node){
   const esc2=s=>s.replace(/([\\`*_~|])/g,"\\$1");
   const inl=n=>[...n.childNodes].map(c=>{if(c.nodeType===3)return esc2(c.data.replace(/ /g," "));if(c.nodeType!==1)return "";const t=c.tagName.toLowerCase(),x=inl(c);
@@ -916,8 +944,7 @@ function wkMd(node){
     if(/^h[1-6]$/.test(t))out.push("#".repeat(+t[1])+" "+inl(c).trim());
     else if(t==="ul"||t==="ol")out.push([...c.children].map((li,i)=>{const sub=[...li.children].filter(x=>/^(ul|ol)$/i.test(x.tagName)),cl=li.cloneNode(true);cl.querySelectorAll("ul,ol").forEach(x=>x.remove());
       return ind+(t==="ol"?(i+1)+". ":"- ")+inl(cl).trim()+(sub.length?"\n"+sub.map(s=>blk({childNodes:[s]},ind+"   ")).join("\n"):"")}).join("\n"));
-    else if(t==="table"){const rows=[...c.querySelectorAll("tr")];if(!rows.length)return;const cells=r=>"| "+[...r.children].map(td=>inl(td).trim().replace(/\n/g," ")).join(" | ")+" |";
-      out.push([cells(rows[0]),"|"+[...rows[0].children].map(()=>"---").join("|")+"|",...rows.slice(1).map(cells)].join("\n"))}
+    else if(t==="table"){const x=wkMdTable(c,inl);if(x)out.push(x)}
     else if(t==="pre")out.push("```\n"+c.textContent.replace(/\n$/,"")+"\n```");
     else if(t==="blockquote")out.push(blk(c).split("\n").map(l=>"> "+l).join("\n"));
     else if(t==="hr")out.push("---");
@@ -925,16 +952,18 @@ function wkMd(node){
     else{const x=inl(c).trim();if(x)out.push(ind+x)}});return out.join("\n\n")};
   return blk(node);
 }
-const WK_EXPORT_CSS=`body{font:15px/1.65 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#1f242d;max-width:860px;margin:32px auto;padding:0 20px}
+const WK_EXPORT_CSS=`body{font:15px/1.65 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#1f242d;max-width:860px;margin:32px auto;padding:0 20px;overflow-wrap:anywhere}
 h1,h2,h3,h4,h5,h6{line-height:1.3;margin:1.4em 0 .5em}h1{font-size:1.85em}h2{font-size:1.5em}h3{font-size:1.25em}h4{font-size:1.1em}h5{font-size:1.02em}h6{font-size:1em;color:#3a414d}.doc-t{border-top:2px solid #d0d5dd;padding-top:16px;margin-top:36px}.doc-t:first-of-type{border-top:0;margin-top:0;padding-top:0}
 .doc-t .no{color:#2f6fd6;margin-right:8px}.toc{background:#f4f6f9;border-radius:8px;padding:12px 18px 12px 30px;margin:16px 0 28px}.toc a{color:#1f242d;text-decoration:none}
-table{border-collapse:collapse;margin:.8em 0}table.tw-full{width:100%;table-layout:fixed}th,td{border:1px solid #c9ced6;padding:5px 10px;text-align:left;vertical-align:top;min-width:48px;height:1.9em}th{background:#eef1f5}
+.tw{max-width:100%;overflow-x:auto;margin:.8em 0}table{border-collapse:collapse;max-width:100%}table.tw-full{width:100%;table-layout:fixed}th,td{border:1px solid #c9ced6;padding:5px 10px;text-align:left;vertical-align:top;min-width:48px;height:1.9em;overflow-wrap:anywhere}th{background:#eef1f5}
+td>:first-child,th>:first-child{margin-top:0}td>:last-child,th>:last-child{margin-bottom:0}td p,td ul,td ol,td pre,td blockquote{margin:.3em 0}td ul,td ol{padding-left:1.3em}td pre{white-space:pre-wrap;padding:6px 8px}
+table.many{table-layout:auto}.many th,.many td{min-width:64px;padding:4px 6px;font-size:13px}
 pre{background:#f2f4f7;border-radius:6px;padding:10px 12px;overflow-x:auto;font:13px/1.55 Consolas,"D2Coding",monospace}code{font-family:Consolas,"D2Coding",monospace;background:#f2f4f7;padding:1px 4px;border-radius:4px}pre code{background:none;padding:0}
 mark{color:inherit;padding:0 1px;border-radius:2px}mark.hl-y{background:#fff0a3}mark.hl-g{background:#c9f2cf}mark.hl-p{background:#ffd3e6}mark.hl-b{background:#cfe3ff}
 .fs-s{font-size:.85em}.fs-l{font-size:1.2em}.fs-xl{font-size:1.5em;line-height:1.35}ul ul{list-style-type:circle}ul ul ul{list-style-type:square}ol ol{list-style-type:lower-alpha}ol ol ol{list-style-type:lower-roman}
 .fc-red{color:#c62828}.fc-org{color:#b45309}.fc-blue{color:#1f5fbf}.fc-gray{color:#6b7380}.ref{color:#2f6fd6;font-weight:600}.meta{color:#6b7380;font-size:13px}
-img{max-width:100%;height:auto;border-radius:6px;margin:.3em 0}
-@media print{body{margin:0;max-width:none}.doc-t{break-after:avoid}}`;
+img{max-width:100%;height:auto;border-radius:6px;margin:.3em 0}@supports(display:grid){img{width:auto}}
+@media print{body{margin:0;max-width:none;padding:0}.doc-t,h2,h3,h4{break-after:avoid}.tw{overflow:visible}th,td,.many th,.many td{min-width:0}.many th,.many td{padding:3px;font-size:10px}tr,img{break-inside:avoid}pre{white-space:pre-wrap}}`;
 async function wkBuild(w,o){
   const all_=o.scope==="all"||!w,L=all_?wkCollectAll(o):wkCollect(w,0,"",o,[]);
   const title=all_?"업무 위키 전체":w.title,root=all_?"주제 전체":wkTrail(w.id).map(x=>x.title).join(" › ");
@@ -942,7 +971,8 @@ async function wkBuild(w,o){
   const imgs=await wkImgData(names),base={n:L.length,shut:L.shut||0,imgs:names.size};
   if(o.fmt==="md")return {...base,name:`${title}.md`,type:"text/markdown",
     text:L.map(({w,depth,num},i)=>{const lv=wkDocLv(depth);return `${i?"---\n\n":""}${"#".repeat(lv)} ${num?num+" ":""}${w.title}\n\n${wkBodyEmpty(w.body)?"(비어 있음)":wkMd(wkBodyFor(w.body,lv,imgs))}\n`}).join("\n")};
-  const body=L.map(({w,depth,num},i)=>{const lv=wkDocLv(depth);return `<h${lv} class="doc-t" id="d${i}">${num?`<span class="no">${esc(num)}</span>`:""}${esc(w.title)}</h${lv}>${wkBodyEmpty(w.body)?`<p class="meta">(비어 있음)</p>`:wkBodyFor(w.body,lv,imgs).innerHTML}`}).join("\n");
+  const docs=await Promise.all(L.map(({w,depth})=>wkBodyEmpty(w.body)?null:wkFitTables(wkBodyFor(w.body,wkDocLv(depth),imgs))));
+  const body=L.map(({w,depth,num},i)=>{const lv=wkDocLv(depth);return `<h${lv} class="doc-t" id="d${i}">${num?`<span class="no">${esc(num)}</span>`:""}${esc(w.title)}</h${lv}>${wkBodyEmpty(w.body)?`<p class="meta">(비어 있음)</p>`:docs[i].innerHTML}`}).join("\n");
   const toc=L.length>2?`<ol class="toc">${L.map(({w,depth,num},i)=>`<li style="margin-left:${depth*14}px;list-style:none"><a href="#d${i}">${num?esc(num)+" ":""}${esc(w.title)}</a></li>`).join("")}</ol>`:"";
   return {...base,name:`${title}.html`,type:"text/html",
     text:`<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${WK_EXPORT_CSS}</style></head>\n<body><p class="meta">업무 위키 · ${esc(root)} · ${esc(fmt(new Date()))} 내보냄</p>${toc}\n${body}\n</body></html>\n`};

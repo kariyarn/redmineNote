@@ -196,18 +196,18 @@ function renderToday(){
   const watchAll=once(all).filter(n=>tierOf(n)==="watch"&&isActive(n));
   const watch=sortSec("watch",watchAll.filter(n=>watchState(n)==="show")),wHid=watchAll.filter(n=>watchState(n)!=="show").sort(byUpdDesc);
   const arcN=todos.filter(t=>t.archived_at).length;
-  const openT=todos.filter(t=>!t.done&&!t.archived_at).map(t=>({t,n:all.find(x=>x.issue_id===t.issue_id)})).filter(o=>o.n);
+  const openT=todos.filter(t=>!t.done&&!t.archived_at).map(t=>({t,n:all.find(x=>x.issue_id===t.issue_id)})).filter(o=>o.n),memoT=tdItems().filter(o=>o.s&&!o.done),openN=openT.length+memoT.length;
   /* 구역 하나 = 접는 머리줄(▸ 제목 · 개수 · 설명) + 본문 */
   const sec=(key,label,sub,count,inner,extra="")=>`<div class="lsec foldr" data-tfold="${key}" role="button" tabindex="0" aria-expanded="${secOpen(key)}">${chev(secOpen(key))}<b>${label}</b><span class="lcnt">${count}</span>${sub?`<small class="lsub">${sub}</small>`:""}<span class="sp"></span>${extra}</div>${secOpen(key)?`<div class="lbody">${inner}</div>`:""}`;
   const watchInner=()=>watch.map(n=>nrow(n,{hide:true})).join("")
     +(wHid.length?`<div class="whid" data-whidtog>${secOpen("whid")?"▾":"▸"} 숨긴 ${wHid.length}개 ${secOpen("whid")?"접기":"보기"}</div>`+(secOpen("whid")?wHid.map(n=>nrow(n,{hide:watchState(n)==="manual"?"back":""})).join("")+`<div class="meta whint">직접 숨긴 것은 ↩ 로 되돌리고, ${watchAutoDays()}일 변화가 없어 자동으로 빠진 것은 ☆ 즐겨찾기하면 다시 보여요. 새 활동이 생기면 저절로 다시 나타나요.</div>`:""):"");
   if(cur==null&&now.length&&!todayFull())cur=now[0].issue_id;     // 손 대지 않아도 가장 먼저 할 일이 오른쪽에 열려 있다 (새 디자인의 넓은 목록에서는 열지 않는다)
   const nowInner=(nowRows.length?nowRows.map(n=>nrow(n,{drag:true,thide:true})).join(""):`<div class="okbox">${now.length?"모두 위의 즐겨찾기에 있어요":"지금 할 일이 없어요"}</div>`)+hidBox("now",nowHid);
-  const todoInner=openT.slice(0,8).map(o=>`<div class="trow" data-tid="${o.t.id}"><input type="checkbox" title="완료"><span class="tx">${esc(o.t.text)}</span><a data-open="${o.n.issue_id}" title="${esc(o.n.subject)}">#${o.n.issue_id}</a></div>`).join("")+(openT.length>8?`<div class="meta" style="padding:2px 12px">…외 ${openT.length-8}건 (각 노트에서 볼 수 있어요)</div>`:"")||`<div class="meta" style="padding:4px 12px">남은 할 일이 없어요</div>`;
+  const todoInner=openT.slice(0,8).map(o=>`<div class="trow" data-tid="${o.t.id}"><input type="checkbox" title="완료"><span class="tx">${esc(o.t.text)}</span><a data-open="${o.n.issue_id}" title="${esc(o.n.subject)}">#${o.n.issue_id}</a></div>`).concat(memoT.map(o=>`<div class="trow" data-mid="${o.s.id}" data-k="${o.k}"><input type="checkbox" title="완료"><span class="tx">${esc(o.text)}</span><a data-mday="${o.s.day}" title="이 메모가 있는 보드로">메모 ${o.s.day.slice(5)}</a></div>`)).slice(0,10).join("")+(openN>10?`<div class="meta" style="padding:2px 12px"><a data-tdall>외 ${openN-Math.min(8,openT.length)-Math.min(memoT.length,10-Math.min(8,openT.length))}건 더 보기</a></div>`:"")||`<div class="meta" style="padding:4px 12px">남은 할 일이 없어요</div>`;
   setList(`<div class="pane-title">오늘</div><div class="pane-sub">${dt} · 지금 할 일 ${now.length}건</div>
     ${star.length?sec("star","즐겨찾기","",star.length,star.map(n=>nrow(n)).join(""),secSortBtn("star")):""}
     ${sec("now","지금 할 일",now.length>nowRows.length?`즐겨찾기 ${now.length-nowRows.length}건은 위에`:"",nowRows.length,nowInner,nowRows.length&&secOpen("now")?sortBtn("now",TSORT.find(x=>x[0]===tSort())[1]," · 줄을 끌어서 순서를 바꿀 수도 있어요"):"")}
-    ${(openT.length||arcN)?sec("todo","내 할 일","",openT.length,todoInner,arcN?`<a class="tarc" data-tarc title="완료해서 보관한 체크리스트 보기">보관함 ${arcN}</a>`:""):""}
+    ${(openN||arcN)?sec("todo","내 할 일","",openN,todoInner,`<a class="tarc" data-tdall title="포스트잇과 노트의 할 일을 한곳에서 봐요">모두 보기</a>`+(arcN?`<a class="tarc" data-tarc title="완료해서 보관한 체크리스트 보기">보관함 ${arcN}</a>`:"")):""}
     ${(recent.length||recentHid.length)?sec("recent","최근 바뀐 것","3일 이내",recent.length,recent.map(n=>nrow(n,{thide:true})).join("")+hidBox("recent",recentHid),secSortBtn("recent")):""}
     ${(dev.length||devHid.length)?sec("dev","참고 · 내가 개발 담당","",dev.length,dev.map(n=>nrow(n,{thide:true})).join("")+hidBox("dev",devHid),secSortBtn("dev")):""}
     ${(watch.length||wHid.length)?sec("watch","지켜보는 중","",watch.length,watchInner(),secSortBtn("watch")):""}`,"today");
@@ -215,12 +215,16 @@ function renderToday(){
   nowShownIds=nowRows.map(n=>n.issue_id);wireNowDrag($("#list"),nowShownIds);
   document.querySelectorAll("#list [data-sort]").forEach(b=>{b.onclick=e=>{e.stopPropagation();sortMenu(b)};b.onkeydown=e=>e.stopPropagation()});     // 머리줄(접기)의 클릭 · Enter 로 넘어가지 않게
   document.querySelectorAll("#list [data-tarc]").forEach(a=>a.onclick=e=>{e.stopPropagation();openTodoArchive()});
+  document.querySelectorAll("#list [data-tdall]").forEach(a=>a.onclick=e=>{e.stopPropagation();setNav("todo")});
   document.querySelectorAll("#list [data-thtog]").forEach(f=>f.onclick=()=>{secToggle("th_"+f.dataset.thtog);renderList()});
   document.querySelectorAll("#list [data-thide]").forEach(b=>b.onclick=e=>{e.stopPropagation();todayHide(+b.dataset.thide,!!b.dataset.back)});
   document.querySelectorAll("#list [data-whidtog]").forEach(f=>f.onclick=()=>{secToggle("whid");renderList()});
   document.querySelectorAll("#list [data-whide]").forEach(b=>b.onclick=e=>{e.stopPropagation();watchHide(+b.dataset.whide,b.dataset.whide&&b.textContent.includes("되돌리기"))});
   document.querySelectorAll("#list [data-tfold]").forEach(f=>{const go=()=>{secToggle(f.dataset.tfold);renderList()};f.onclick=go;f.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
-  document.querySelectorAll("#list .trow").forEach(r=>{
+  document.querySelectorAll("#list .trow[data-mid]").forEach(r=>{
+    r.querySelector("input").onchange=async e=>{const o=tdItems().find(x=>x.s&&x.s.id===+r.dataset.mid&&x.k===+r.dataset.k);if(o&&await tdCheck(o,e.target.checked))renderList();else e.target.checked=false};
+    r.querySelector("[data-mday]").onclick=()=>sbcGo(r.querySelector("[data-mday]").dataset.mday)});
+  document.querySelectorAll("#list .trow[data-tid]").forEach(r=>{
     const id=+r.dataset.tid;
     r.querySelector("input").onchange=async e=>{
       try{const x=await post("/api/todo",{id,done:e.target.checked});Object.assign(todos.find(t=>t.id===id)||{},x);buildTodoMap();renderList();renderNav();updTodoFloat()}

@@ -298,6 +298,8 @@ def init_db():
                 c.execute(f"ALTER TABLE sticky ADD COLUMN {col} {ddl}")
         if "imgs" not in scols:  # 2.24.0: 붙여 넣은 사진 이름들 (JSON 목록, 파일은 데이터 폴더의 memo_img/)
             c.execute("ALTER TABLE sticky ADD COLUMN imgs TEXT DEFAULT '[]'")
+        if "kind" not in scols:  # 2.48.0: 메모 종류 ('' 일반 · 'todo' 할 일 포스트잇)
+            c.execute("ALTER TABLE sticky ADD COLUMN kind TEXT DEFAULT ''")
         if "until" not in scols:  # 2.7.0: 노출 기간의 종료일 (비어 있으면 그 날 하루만)
             c.execute("ALTER TABLE sticky ADD COLUMN until TEXT DEFAULT ''")
         cmd_cols = {r["name"] for r in c.execute("PRAGMA table_info(commands)")}

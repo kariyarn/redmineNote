@@ -24,11 +24,11 @@ from .fonts import font_files
 from . import downloads as dl
 from .comment_format import image_path
 from .lifecycle import open_or_notify, shutdown
-from .redmine import check_login, explain, fetch_ids, fetch_linked, my_id, rm_issue, rm_members, rm_statuses, sync
+from .redmine import DEPLOY_PROJECT, check_login, explain, fetch_ids, fetch_linked, my_id, rm_issue, rm_members, rm_statuses, sync
 from .rm_deploy import deploy_issues, deploy_state, rm_peek, rm_projects, rm_search
 from .rm_write import do_write, parse_write_request, preview_write, recover_write, refresh_local, rm_attachments, write_info
 from .http_client import open_authenticated
-from .sticky import sticky_row, sticky_save
+from .sticky import sticky_check, sticky_row, sticky_save, sticky_todos
 from .storage import backup_path, configured, db, get_settings, list_backups, note_count, restore_bytes, save_config, snapshot_zip, stamp
 from .holidays import extra_days, holiday_dates
 from .queries import query_delete, query_import, query_list, query_pin, query_restore, query_save, query_use, query_versions
@@ -115,7 +115,7 @@ class Handler(BaseHTTPRequestHandler):
             s = get_settings()
             self.send_json(
                 {
-                    "url": conn.url,
+                    "url": conn.url, "deployProject": DEPLOY_PROJECT,
                     "configured": configured(),
                     "noteCount": note_count(),
                     "write": write_info(),
@@ -212,6 +212,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(sticky_calendar(q.get("month")))
             except ValueError as e:
                 self.send_json({"error": str(e)}, 400)
+        elif u.path == "/api/sticky/todos":     # 할 일 모아보기: 체크 줄이 있는 포스트잇 (날짜와 상관없이)
+            self.send_json(sticky_todos())
         elif u.path == "/api/sticky/days":      # 메모가 있는 날짜 (최근 것부터)
             with db() as c:
                 self.send_json([{"day": r[0], "count": r[1]} for r in c.execute(
@@ -225,7 +227,10 @@ class Handler(BaseHTTPRequestHandler):
             with db() as c:
                 self.send_json([sticky_row(r) for r in c.execute(
                     "SELECT * FROM sticky WHERE day>=? AND day<=? ORDER BY day, pinned DESC, z, id LIMIT 5000", (f, t))])
-        elif u.path == "/api/sticky/search":    # 메모 화면 안에서만 쓰는 검색 (전역 검색에는 걸리지 않는다)
+        elif u.path == "/api/sticky/all":       # 통합 검색용: 모든 날짜의 메모 (최근 날짜 먼저)
+            with db() as c:
+                self.send_json([sticky_row(r) for r in c.execute("SELECT * FROM sticky WHERE TRIM(COALESCE(text,''))!='' ORDER BY day DESC, id DESC LIMIT 10000")])
+        elif u.path == "/api/sticky/search":    # 메모 화면의 검색 칸
             kw = (q.get("q") or "").strip()
             with db() as c:
                 rows = c.execute("SELECT * FROM sticky WHERE text LIKE ? ESCAPE '\\' ORDER BY day DESC, id DESC LIMIT 100",
@@ -579,9 +584,9 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_json(alarm_ack(d))
                 except (ValueError, TypeError) as e:
                     self.send_json({"error": str(e)}, 400)
-            elif u.path == "/api/sticky":
+            elif u.path in ("/api/sticky", "/api/sticky/check"):
                 try:
-                    self.send_json(sticky_save(d))
+                    self.send_json((sticky_check if u.path.endswith("/check") else sticky_save)(d))
                 except ValueError as e:
                     self.send_json({"error": str(e)}, 400)
             elif u.path in ("/api/queries", "/api/queries/use", "/api/queries/pin", "/api/queries/restore", "/api/queries/import"):

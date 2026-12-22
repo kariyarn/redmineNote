@@ -13,6 +13,7 @@ STICKY_COLORS = ("yellow", "pink", "green", "blue", "orange", "purple")
 def sticky_row(r):
     out = {k: r[k] for k in ("id", "day", "text", "color", "x", "y", "w", "h", "z", "pinned", "created_at", "updated_at")}
     out["until"] = r["until"] or ""
+    out["kind"] = r["kind"] or ""
     out["remind_time"] = r["remind_time"] or ""
     out["wake"] = 1 if r["wake"] else 0
     out["alarm_dates"] = alarm_dates_of(r)
@@ -37,6 +38,10 @@ def clean_alarm_dates(raw, day, until):
     if not until or not isinstance(raw, list):
         return []
     return sorted({x for x in raw if isinstance(x, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", x) and day <= x <= until})[:366]
+
+
+def clean_kind(v):
+    return "todo" if v == "todo" else ""
 
 
 def sticky_save(d):
@@ -86,13 +91,65 @@ def sticky_save(d):
                 z = (c.execute("SELECT z FROM sticky WHERE id=?", (sid,)).fetchone() or [1])[0]
             if "imgs" not in d:   # 사진 목록을 보내지 않는 저장(예전 화면 · 고정 풀기 등)은 사진을 그대로 둔다
                 imgs = (c.execute("SELECT imgs FROM sticky WHERE id=?", (sid,)).fetchone() or ["[]"])[0] or "[]"
-            c.execute("UPDATE sticky SET day=?, text=?, color=?, x=?, y=?, w=?, h=?, z=?, pinned=?, until=?, remind_time=?, wake=?, armed_at=?, alarm_dates=?, imgs=?, updated_at=? WHERE id=?",
-                      (day, text, color, x, y, w, h, z, pinned, until, rt, wake, armed, json.dumps(picks), imgs, now, sid))
+            kind = clean_kind(d["kind"]) if "kind" in d else (c.execute("SELECT kind FROM sticky WHERE id=?", (sid,)).fetchone()[0] or "")
+            c.execute("UPDATE sticky SET kind=?, day=?, text=?, color=?, x=?, y=?, w=?, h=?, z=?, pinned=?, until=?, remind_time=?, wake=?, armed_at=?, alarm_dates=?, imgs=?, updated_at=? WHERE id=?",
+                      (kind, day, text, color, x, y, w, h, z, pinned, until, rt, wake, armed, json.dumps(picks), imgs, now, sid))
             if changed:   # 날짜·시각이 바뀌면 예전 '확인함' 기록은 의미가 없다
                 c.execute("DELETE FROM sticky_alarm WHERE sticky_id=?", (sid,))
         else:
             z = (c.execute("SELECT COALESCE(MAX(z),0)+1 FROM sticky WHERE day=?", (day,)).fetchone())[0]
-            cur = c.execute("INSERT INTO sticky (day,text,color,x,y,w,h,z,pinned,until,remind_time,wake,armed_at,alarm_dates,imgs,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                            (day, text, color, x, y, w, h, z, pinned, until, rt, wake, now if rt else "", json.dumps(clean_alarm_dates(d.get("alarm_dates"), day, until)), imgs, now, now))
+            cur = c.execute("INSERT INTO sticky (kind,day,text,color,x,y,w,h,z,pinned,until,remind_time,wake,armed_at,alarm_dates,imgs,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                            (clean_kind(d.get("kind")), day, text, color, x, y, w, h, z, pinned, until, rt, wake, now if rt else "", json.dumps(clean_alarm_dates(d.get("alarm_dates"), day, until)), imgs, now, now))
             sid = cur.lastrowid
         return sticky_row(c.execute("SELECT * FROM sticky WHERE id=?", (sid,)).fetchone())
+
+
+# ---- 할 일 모아보기 (2.48): 체크 줄("[ ] 할 일")이 있는 포스트잇과 할 일 포스트잇 ----
+_FENCE = re.compile(r"(```[\s\S]*?```)")
+_CHK = re.compile(r"^([ \t]*)\[([ xX])\][ \t]?(.*)$")
+
+
+def check_lines(text):
+    """체크 줄 목록 [(줄 번호, 들여쓰기, 완료, 내용)]. 코드 상자 안은 세지 않는다 (화면의 chkHtml 과 같은 규칙)."""
+    out, no = [], 0
+    for i, seg in enumerate(_FENCE.split(text or "")):
+        lines = seg.split("\n")
+        for j, ln in enumerate(lines):
+            m = None if i % 2 else _CHK.match(ln)
+            if m:
+                out.append((no + j, m.group(1), m.group(2) != " ", m.group(3)))
+        no += len(lines) - 1
+    return out
+
+
+def sticky_todos():
+    with db() as c:
+        rows = c.execute("SELECT * FROM sticky WHERE kind='todo' OR text LIKE '%[ ]%' OR text LIKE '%[x]%' ORDER BY day DESC, z DESC, id DESC LIMIT 2000").fetchall()   # LIKE 는 영문 대소문자를 가리지 않는다
+    return [sticky_row(r) for r in rows if r["kind"] == "todo" or check_lines(r["text"])]
+
+
+def sticky_check(d):
+    """할 일 화면에서 한 줄만 바꾼다: 체크({k, text, done}) 또는 추가({add}). 그 사이 글이 바뀌었으면 거절한다."""
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    with db() as c:
+        r = c.execute("SELECT * FROM sticky WHERE id=?", (d.get("id"),)).fetchone()
+        if not r:
+            raise ValueError("없는 포스트잇이에요")
+        text = r["text"] or ""
+        if "add" in d:
+            item = " ".join(str(d.get("add") or "").split())[:500]
+            if not item:
+                raise ValueError("내용이 비어 있어요")
+            text = (text.rstrip("\n") + "\n" if text.strip() else "") + "[ ] " + item
+        else:
+            items, k = check_lines(text), d.get("k")
+            if not isinstance(k, int) or not 0 <= k < len(items) or items[k][3] != d.get("text"):
+                raise ValueError("그 사이 메모가 바뀌었어요. 다시 불러왔어요")
+            no, ind, _, body = items[k]
+            lines = text.split("\n")
+            lines[no] = f"{ind}[{'x' if d.get('done') else ' '}] {body}"
+            text = "\n".join(lines)
+        if len(text) > 20000:
+            raise ValueError("메모가 너무 길어요")
+        c.execute("UPDATE sticky SET text=?, updated_at=? WHERE id=?", (text, now, r["id"]))
+        return sticky_row(c.execute("SELECT * FROM sticky WHERE id=?", (r["id"],)).fetchone())

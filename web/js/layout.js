@@ -20,13 +20,13 @@ function toggleNoteMax(){
 function applyUI(){
   const vault=nav.startsWith("vault"),max=noteMax();
   $("#nav").style.display=max||(typeof wkFullOn==="function"&&wkFullOn())?"none":"";$("#nav").classList.toggle("nav-collapsed",!!ui.navCollapsed);$("#center").classList.toggle("nmax",max);     // 업무 위키 전체 화면도 왼쪽 메뉴를 숨긴다
-  const hideL=max||ui.hl||nav==="mine"||nav==="code"||nav==="memo"||nav==="deploy"||nav==="trouble"||nav==="wiki"||nav==="queries"||nav==="commands"||vault;      // 내 기록·보관함은 가운데 화면만 넓게 쓴다
-  const col=!max&&!isNarrow()&&!ui.hr&&nav!=="memo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault;      // 넓은 창: 사전을 오른쪽 칸으로. 좁은 창: 칸을 만들지 않고 필요할 때만 겹쳐서 연다
+  const hideL=max||ui.hl||nav==="mine"||nav==="code"||nav==="memo"||nav==="todo"||nav==="deploy"||nav==="trouble"||nav==="wiki"||nav==="queries"||nav==="commands"||vault;      // 내 기록·보관함은 가운데 화면만 넓게 쓴다
+  const col=!max&&!isNarrow()&&!ui.hr&&nav!=="memo"&&nav!=="todo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault;      // 넓은 창: 사전을 오른쪽 칸으로. 좁은 창: 칸을 만들지 않고 필요할 때만 겹쳐서 연다
   const strip=!hideL&&listStrip();     // 노트를 연 동안 목록은 좁은 목록으로 (노트 폭을 지킨다)
   $("#main").style.gridTemplateColumns=`${hideL?0:strip?lstripW():ui.lw}px ${hideL?0:6}px minmax(0,1fr) ${col?6:0}px ${col?ui.rw:0}px`;
   $("#listpane").style.display=hideL?"none":"";$("#s1").style.display=hideL?"none":"";$("#s1").title=strip?"끌어서 좁은 목록 폭 조절 · 두 번 누르면 기본 폭":"";     // 좁은 목록도 경계를 끌어 폭을 바꾼다 (예전엔 손잡이만 보이고 반응이 없었다)
   $("#listpane").classList.toggle("strip",strip);
-  $("#dict").style.display=!max&&dictVisible()&&nav!=="memo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault?"":"none";$("#s2").style.display=col?"":"none";
+  $("#dict").style.display=!max&&dictVisible()&&nav!=="memo"&&nav!=="todo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault?"":"none";$("#s2").style.display=col?"":"none";
   $("#dict").classList.toggle("ov",isNarrow()&&dictOv);
   const wide=todayFull();   // 새 디자인의 오늘: 목록만 넓게 (노트 · 사전 칸은 일감을 고르면 보인다)
   $("#listpane").classList.toggle("v2wide",wide);
@@ -57,6 +57,7 @@ const NAVICON={
   code:IC('<circle cx="12" cy="12" r="3.2"/><path d="M3 12h5.8M15.2 12H21"/>'),     // 코드 이력: 커밋 모양 (보관함 · 코드의 <> 와 겹치지 않게)
   dict:IC('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>'),
   memo:IC('<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6"/>'),
+  todo:IC('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>'),
   deploy:IC('<path d="M12 15l-3-3a15 15 0 0 1 9-8.5 2 2 0 0 1 1.5 1.5A15 15 0 0 1 12 15z"/><path d="M9 12H5l2-4h4M12 15v4l4-2v-4"/><path d="M5.5 16.5c-1 1-1.5 3-1.5 3.5.5 0 2.5-.5 3.5-1.5"/>'),     // 배포요청: 로켓 (내 기록의 연필과 겹치지 않게)
   queries:IC('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'),
   commands:IC('<path d="M4 7h16M4 12h10M4 17h7"/><path d="M18 14v6M15 17h6"/>'),
@@ -67,7 +68,7 @@ Object.assign(NAVICON,{vaultCode:IC('<path d="M9 8l-5 4 5 4M15 8l5 4-5 4"/>'),va
 const toTop=()=>{const c=$("#center"),l=$("#list");if(c)c.scrollTop=0;if(l)l.scrollTop=0;window.scrollTo(0,0)};
 /* 왼쪽 메뉴: 자주 쓰는 3개(오늘 · 이력 · 내 기록)만 앞에 두고, 나머지는 '더 보기'에 접어 둔다 */
 /* 메뉴에 보일 항목: 설정 → 화면에서 끈 것(ui.navHide)은 숨긴다. '오늘'과 지금 보는 화면은 늘 보인다 */
-const NAV_OPT=[["history","이력"],["mine","내 기록"],["memo","메모"],["deploy","배포요청"],["trouble","트러블슈팅"],["wiki","업무 위키"],["dict","주제 사전"],["summary","요약"],["graph","그래프"],["code","코드 이력"],["vault","보관함"]];
+const NAV_OPT=[["history","이력"],["mine","내 기록"],["todo","할 일"],["memo","메모"],["deploy","배포요청"],["trouble","트러블슈팅"],["wiki","업무 위키"],["dict","주제 사전"],["summary","요약"],["graph","그래프"],["code","코드 이력"],["vault","보관함"]];
 const VAULTS=[["vaultCode","코드"],["vaultQuery","쿼리"],["vaultCommands","명령어"]];     // 보관함은 메뉴 하나 + 화면 안의 탭 (2.47)
 const inVault=()=>nav==="queries"||nav==="commands"||nav.startsWith("vault");
 const vaultLast=()=>VAULTS.some(([k])=>k===ui.vaultTab)?ui.vaultTab:"vaultCode";     // 마지막에 보던 탭으로 연다
@@ -95,14 +96,14 @@ function renderNav(){
     const g=(k,t,ids,items,ex)=>{if(!items)return "";const here=ids.includes(nav),open=!fold[k]||here||!!ui.navCollapsed;   // 메뉴를 접었을 때는 묶음 접기와 상관없이 아이콘을 모두 보인다
       return `<button type="button" class="nv-grp ${open?"":"shut"}" data-grp="${k}" data-short="${({work:"일",tools:"도",vault:"보",anal:"분"})[k]}" ${here?"data-here":""} title="${t} · ${open?"접기":"펼치기"}${here&&fold[k]?" (지금 보는 화면이 있어서 펼쳐 둠)":""}" aria-label="${t} · ${open?"접기":"펼치기"}"><span>${t}</span>${open?"":`<span class="nv-gx">${ex||""}</span>`}${chev(open&&!fold[k])}</button>`+(open?items:"")};
     $("#navitems").innerHTML=g("work","일감",["today","history","mine","deploy"],mk("today","오늘",nowN)+mk("history","이력")+dictBtn+mk("mine","내 기록")+mk("deploy","배포요청",0,dpIc),(nowN?`<span class="cnt">${nowN}</span>`:"")+dpIc)
-      +g("tools","내 도구",["memo","trouble","wiki","vaultCode","vaultQuery","vaultCommands","queries","commands"],mk("memo","메모",0,memoEx)+mk("trouble","트러블슈팅")+mk("wiki","업무 위키",typeof wkNavN==="function"?wkNavN():0)+vaultNav(),memoEx)
+      +g("tools","내 도구",["todo","memo","trouble","wiki","vaultCode","vaultQuery","vaultCommands","queries","commands"],mk("todo","할 일",tdOpenN())+mk("memo","메모",0,memoEx)+mk("trouble","트러블슈팅")+mk("wiki","업무 위키",typeof wkNavN==="function"?wkNavN():0)+vaultNav(),memoEx)
       +g("anal","분석",["summary","graph","code"],mk("summary","요약")+mk("graph","그래프")+mk("code","코드 이력"));
     document.querySelectorAll("#nav [data-grp]").forEach(b=>b.onclick=()=>{
       const k=b.dataset.grp,shut=!(ui.navFold||{})[k];ui.navFold={...(ui.navFold||{}),[k]:shut};saveUI();renderNav();
       if(b.hasAttribute("data-here"))toast(shut?"지금 보는 화면이 이 묶음에 있어서 펼쳐 둬요. 다른 화면으로 가면 접혀요":"이 묶음을 늘 펼쳐 둬요",2600)});
   }else
   {const moreItems=mk("summary","요약")+mk("graph","그래프")+mk("code","코드 이력")+mk("deploy","배포요청",0,dpIc)+mk("trouble","트러블슈팅")+mk("wiki","업무 위키",typeof wkNavN==="function"?wkNavN():0)+vaultNav()+dictBtn;
-  $("#navitems").innerHTML=mk("today","오늘",nowN)+mk("history","이력")+mk("mine","내 기록")+mk("memo","메모",0,memoEx)
+  $("#navitems").innerHTML=mk("today","오늘",nowN)+mk("history","이력")+mk("mine","내 기록")+mk("todo","할 일",tdOpenN())+mk("memo","메모",0,memoEx)
     +(moreItems?`<div class="nv-sec" id="navmore" role="button" tabindex="0" aria-label="더 보기 메뉴 ${more?"접기":"펼치기"}" data-short="⋯"><span>더 보기${!more&&dpIc&&navShown("deploy")?" "+dpIcon(true):""}</span>${chev(more)}</div>`+(more?moreItems:""):"")}
   document.querySelectorAll("#nav [data-nav]").forEach(b=>{const k=b.dataset.nav,nt=e=>{const o=tabOpt(e);if((o.bg||o.newTab)&&TAB_SCREENS.includes(k)){e.preventDefault();tabOpenNew(k,o);return true}};
     b.onclick=e=>{if(nt(e))return;setNav(k);toTop();setTimeout(toTop,60)};     // 이미 그 화면이어도 맨 위로 · 휠 클릭 / Ctrl+클릭 = 새 탭

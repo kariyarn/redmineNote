@@ -383,6 +383,7 @@ function renderCenter(){
   if(view==="mine")return renderMine();
   if(view==="code")return renderCode();
   if(view==="memo")return renderMemo();
+  if(view==="todo")return renderTodoHub();
   if(view==="deploy")return renderDeploy();
   if(view==="trouble")return renderTrouble();
   if(view==="wiki")return renderWiki();

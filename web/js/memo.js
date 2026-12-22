@@ -1,5 +1,5 @@
 /* ---------- 메모: 포스트잇 코르크보드 ----------
-   레드마인·용어 사전·검색·그래프·요약·코드 이력과 완전히 별개. 하루 = 보드 한 장, Ctrl+N 으로 오늘 보드에 새 포스트잇.
+   레드마인·용어 사전·그래프·요약·코드 이력과 별개 (통합 검색에는 나온다). 하루 = 보드 한 장, Ctrl+N 으로 오늘 보드에 새 포스트잇.
    저장은 서버(내 PC의 notes.db 안 별도 표 `sticky`)에 바로바로 자동으로 된다.
    보드는 포스트잇이 놓인 곳을 따라 상하좌우로 늘어난다 (자리는 음수 좌표도 허용). */
 const STK_MIN={w:140,h:110};   // 포스트잇 최소 크기 (크기 바꾸기 · 끌어서 만들기 공통)
@@ -36,16 +36,17 @@ const stkQ=new Map(),stkDeb=new Map();
 const WD2=["일","월","화","수","목","금","토"];
 const dayLabel=d=>{const x=new Date(d+"T00:00:00");return `${d} (${WD2[x.getDay()]})`};
 const shiftDay=(d,k)=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()+k);return fmt(x)};
-const viewW=()=>Math.max(320,($("#center").clientWidth||940)-44),viewH=()=>Math.max(360,(window.innerHeight||800)-(($(".memo-h")||{}).offsetHeight||100)-40);   // 지금 보이는 판의 크기
+const viewW=()=>Math.max(320,($("#center").clientWidth||940)-44),viewH=()=>Math.max(300,($("#center").clientHeight||800)-(($(".memo-h")||{}).offsetHeight||100)-34);   // 지금 보이는 판의 크기
 function stkSave(sn,quiet){   // 서버에 저장 (id 가 없으면 새로 만든다). 같은 포스트잇은 줄을 세워서 저장한다
-  const body={id:sn.id,day:sn.day,until:sn.until||"",text:sn.text,color:sn.color,x:sn.x,y:sn.y,w:sn.w,h:sn.h,z:sn.z,pinned:sn.pinned?1:0,remind_time:sn.remind_time||"",wake:sn.wake?1:0,alarm_dates:sn.alarm_dates||[],imgs:sn.imgs||[]};
+  const body={id:sn.id,day:sn.day,until:sn.until||"",text:sn.text,color:sn.color,x:sn.x,y:sn.y,w:sn.w,h:sn.h,z:sn.z,pinned:sn.pinned?1:0,remind_time:sn.remind_time||"",wake:sn.wake?1:0,alarm_dates:sn.alarm_dates||[],imgs:sn.imgs||[],kind:sn.kind||""};
   const run=(stkQ.get(sn)||Promise.resolve()).catch(()=>{}).then(async()=>{
-    try{const r=await post("/api/sticky",{...body,id:sn.id});sn.id=r.id;sn.remind_time=r.remind_time;sn.wake=r.wake;sn.alarm_dates=r.alarm_dates||[];sbcRefresh()}
+    try{const r=await post("/api/sticky",{...body,id:sn.id});sn.id=r.id;sn.remind_time=r.remind_time;sn.wake=r.wake;sn.alarm_dates=r.alarm_dates||[];sbcRefresh();if(sn.kind==="todo"||hasChk(sn.text)||stkTodos.some(x=>x.id===sn.id))tdReload()}
     catch(e){if(!quiet)toast("메모를 저장하지 못했어요: "+e.message,6000)}
   });
   stkQ.set(sn,run);return run;
 }
-function stkLater(sn){clearTimeout(stkDeb.get(sn));stkDeb.set(sn,setTimeout(()=>stkSave(sn),500))}
+function stkLater(sn){clearTimeout(stkDeb.get(sn));stkDeb.set(sn,setTimeout(()=>{stkDeb.delete(sn);stkSave(sn)},500))}
+async function stkFlush(){const L=[...stkDeb.keys()];L.forEach(sn=>{clearTimeout(stkDeb.get(sn));stkDeb.delete(sn);if(memoList.includes(sn))stkSave(sn)});await Promise.all([...stkQ.values()].map(p=>p.catch(()=>{})))}      // 아직 저장 전인 글을 지금 저장한다 (할 일 화면이 옛 글을 읽지 않게)
 async function loadMemo(){
   [memoList,memoDays]=await Promise.all([api("/api/sticky?day="+memoDay),api("/api/sticky/days")]);
   memoZ=Math.max(1,...memoList.map(x=>x.z||1));
@@ -58,12 +59,13 @@ async function renderMemoInner(){
       <div class="mh-row mh-top">
         <div class="mh-g"><div class="seg"><button type="button" id="mPrev" title="전날">◀</button><button type="button" id="mToday" title="오늘 보드로">오늘</button><button type="button" id="mNext" title="다음 날">▶</button></div>
           <input type="date" id="mDate" value="${memoDay}" title="날짜를 골라 이동">
-          <button type="button" id="mCalBtn" title="달력으로 보기 (메모가 있는 날 표시)">📅 달력</button></div>
+          <button type="button" id="mCalBtn" aria-label="달력으로 보기" title="달력으로 보기 (메모가 있는 날 표시)">📅<span class="cal-l"> 달력</span></button></div>
         <b class="mday" id="mDay"></b>
         <span class="sp"></span>
-        <input type="search" id="mQ" class="mq" placeholder="메모 검색 (전체 날짜)" title="모든 날짜의 메모에서 찾아요">
+        <input type="search" id="mQ" class="mq" placeholder="모든 날짜에서 검색" title="모든 날짜의 메모에서 찾아요">
         ${V2()?`<div class="mh-g v2mm"><button type="button" id="mArrM" title="정렬 · 스프레드 · 랜덤 (Alt+T · Alt+S · Alt+R)">정리 ▾</button><button type="button" id="mViewM" title="보드 무늬 · 색상 · 내보내기">보기 ▾</button><button type="button" id="mPinBtn2" title="📌 고정한 포스트잇을 날짜와 상관없이 한눈에 모아 봐요">📌 고정 모아보기 <small id="mPinN2">0</small></button>
-          <button type="button" class="primary" id="mNew2" title="새 포스트잇 (Ctrl+N 또는 Alt+N · 빈 보드를 더블클릭해도 돼요)">＋ 새 메모 <kbd>Ctrl+N</kbd></button><button type="button" id="mNewM" title="기간을 정해서 추가">▾</button></div>`:""}
+          <button type="button" id="mNewT2" title="체크리스트 전용 포스트잇 · 왼쪽 메뉴의 ‘할 일’에서 노트의 할 일과 함께 모아 봐요">☑ 할 일</button>
+          <button type="button" class="primary" id="mNew2" title="새 포스트잇 (Ctrl+N 또는 Alt+N · 빈 보드를 더블클릭해도 돼요)">＋ 새 메모</button><button type="button" id="mNewM" title="할 일 포스트잇 · 기간을 정해서 추가" aria-label="다른 종류의 메모">▾</button></div>`:""}
       </div>
       <div class="mh-row mh-tools">
         <div class="mh-g"><span class="mh-l">배치</span><div class="seg" id="mArr" title="포스트잇이 많을 때 한 번에 배치를 바꿉니다 (겹치지 않게, 📌 고정한 것은 그대로)"><button type="button" data-arr="grid" title="만든 순서대로 왼쪽 위부터 차례로 (Alt+T)">정렬</button><button type="button" data-arr="spread" title="보드 전체에 고르게 펼치기 (Alt+S 또는 Alt+D)">스프레드</button><button type="button" data-arr="random" title="무작위로 흩뿌리기 (Alt+R)">랜덤</button></div></div>
@@ -72,13 +74,14 @@ async function renderMemoInner(){
         <div class="mh-g"><button type="button" id="mPinBtn" title="📌 고정한 포스트잇을 날짜와 상관없이 한눈에 모아 봐요">📌 고정 모아보기 <small id="mPinN">0</small></button></div>
         <span class="sp"></span>
         <div class="mh-g"><button type="button" id="mExp" title="날짜 범위를 파일(마크다운/텍스트)로 저장">내보내기</button>
+          <button type="button" id="mNewT" title="체크리스트 전용 포스트잇 · 왼쪽 메뉴의 ‘할 일’에서 노트의 할 일과 함께 모아 봐요">☑ 할 일</button>
           <button type="button" id="mNewR" title="기간을 정해서 추가: 그 기간의 매일 보드에 계속 보여요">📅 기간 정해서</button>
-          <button type="button" class="primary" id="mNew" title="새 포스트잇 (Ctrl+N 또는 Alt+N · 빈 보드를 더블클릭해도 돼요)">＋ 새 포스트잇 <kbd>Ctrl+N</kbd></button></div>
+          <button type="button" class="primary" id="mNew" title="새 포스트잇 (Ctrl+N 또는 Alt+N · 빈 보드를 더블클릭해도 돼요)">＋ 새 포스트잇</button></div>
       </div>
       <div class="memo-cal" id="mCal"></div><div class="mcolor" id="mColorPop"></div>
     </div>
     <div id="mSearch"></div><div id="mPins"></div>
-    <div class="cork b-${memoBoard()}" id="cork"><div class="cork-empty" id="corkEmpty" hidden><b>이 날의 포스트잇이 없어요</b>빈 곳을 <b>더블클릭</b>하거나 <b>끌어서</b> 크기를 그리거나 Ctrl+N · ‘＋ 새 포스트잇’으로 바로 적어 보세요.<br>레드마인·검색·사전과 상관없이 나만 보는 메모예요.</div></div>`;
+    <div class="cork b-${memoBoard()}" id="cork"><div class="cork-empty" id="corkEmpty" hidden><b>이 날의 포스트잇이 없어요</b>빈 곳을 <b>더블클릭</b>하거나 <b>끌어서</b> 크기를 그리거나 Ctrl+N · ‘＋ 새 포스트잇’으로 바로 적어 보세요.<br>나만 보는 메모예요 (레드마인에는 올라가지 않아요).</div></div>`;
   try{await loadMemo()}catch(e){toast("메모를 불러오지 못했어요: "+e.message,6000);return}
   if(view!=="memo")return;
   drawMemo();
@@ -90,16 +93,17 @@ async function renderMemoInner(){
   $("#mColor").onclick=e=>{e.stopPropagation();toggleColorPop()};
   $("#mPinBtn").onclick=()=>{memoPinsOpen=!memoPinsOpen;drawPins()};
   loadPins().then(()=>{if(memoPinsOpen)drawPins(true)});
+  $("#mNewT").onclick=()=>newSticky({from:memoDay,kind:"todo"});
   $("#mNewR").onclick=async()=>{const r=await pickRange({from:todayStr(),to:""},"기간 정해서 새 포스트잇");if(r)newSticky({from:r.from,to:r.to})};
-  applyBoardColor();
+  applyBoardColor();watchCork();
   if(V2()){   // 새 디자인: 아래 도구줄은 숨기고, 같은 버튼을 메뉴에서 대신 누른다 (동작 · 단축키는 그대로)
     const press=s=>()=>{const b=$(s);if(b)b.click()},on=k=>memoBoard()===k?"✓ ":"   ";
     $("#mArrM").onclick=e=>{e.stopPropagation();popMenu(e.currentTarget,[["정렬  (Alt+T)",press('#mArr [data-arr="grid"]')],["스프레드  (Alt+S)",press('#mArr [data-arr="spread"]')],["랜덤  (Alt+R)",press('#mArr [data-arr="random"]')]])};
     $("#mViewM").onclick=e=>{e.stopPropagation();popMenu(e.currentTarget,[[on("dot")+"도트",press('#mBoard [data-bd="dot"]')],[on("grid")+"격자",press('#mBoard [data-bd="grid"]')],[on("plain")+"민무늬",press('#mBoard [data-bd="plain"]')],[on("cork")+"코르크",press('#mBoard [data-bd="cork"]')],
       ["보드 색상…",()=>setTimeout(()=>$("#mColor").click(),0)],["내보내기…",press("#mExp")]])};
     $("#mPinBtn2").onclick=press("#mPinBtn");     // 자주 써서 메뉴에 숨기지 않고 도구줄에 둔다
-    $("#mNew2").onclick=()=>newSticky();
-    $("#mNewM").onclick=e=>{e.stopPropagation();popMenu(e.currentTarget,[["기간 정해서 새 메모…",press("#mNewR")]])};
+    $("#mNew2").onclick=()=>newSticky();$("#mNewT2").onclick=press("#mNewT");
+    $("#mNewM").onclick=e=>{e.stopPropagation();popMenu(e.currentTarget,[["할 일 포스트잇",press("#mNewT")],["기간 정해서 새 메모…",press("#mNewR")]])};
   }
   document.querySelectorAll("#mBoard [data-bd]").forEach(b=>b.onclick=()=>{ui.memoBoard=b.dataset.bd;saveUI();const c=$("#cork");c.classList.remove("b-dot","b-grid","b-plain","b-cork");c.classList.add("b-"+memoBoard());
     document.querySelectorAll("#mBoard [data-bd]").forEach(x=>x.classList.toggle("on",x===b))});
@@ -133,20 +137,27 @@ async function renderMemoInner(){
 function gotoMemo(d){memoDay=d;memoCal.open=false;renderMemo()}
 function drawMemo(){
   const cork=$("#cork");cork.querySelectorAll(".stk").forEach(e=>e.remove());
-  memoList.forEach(sn=>cork.appendChild(mkSticky(sn)));
+  memoList.forEach(sn=>{const el=mkSticky(sn);cork.appendChild(el);if(sn.kind==="todo")el._grow()});
   $("#corkEmpty").hidden=memoList.length>0;
-  $("#mDay").textContent=`${dayLabel(memoDay)} · ${memoList.length}개${memoDay===todayStr()?" · 오늘":""}`;
+  $("#mDay").textContent=`${WD2[new Date(memoDay+"T00:00:00").getDay()]}요일${memoDay===todayStr()?" · 오늘":""} · ${memoList.length}개`;
   fitCork();
 }
 /* 보드는 크기가 고정이다 (창 크기에 맞춤, 늘어나지 않음). 많이 쓰지 않도록 일부러 그렇게 했고, 가득 차면 겹쳐서 붙는다. */
-const clampSn=sn=>{const bw=viewW(),bh=viewH();sn.w=Math.min(sn.w,bw-16);sn.h=Math.min(sn.h,bh-16);sn.x=Math.max(0,Math.min(Math.round(sn.x),bw-sn.w));sn.y=Math.max(0,Math.min(Math.round(sn.y),bh-sn.h))};
+const inBoard=(sn,bw=viewW()-2,bh=viewH()-2)=>{const w=Math.min(sn.w,bw-16),h=Math.min(sn.h,bh-16);return {w,h,x:Math.max(0,Math.min(Math.round(sn.x),bw-w)),y:Math.max(0,Math.min(Math.round(sn.y),bh-h))}};      // 2 = 보드 테두리
+const clampSn=sn=>Object.assign(sn,inBoard(sn));
 function fitCork(){
   const cork=$("#cork");if(!cork)return;
   cork._ox=0;cork._oy=0;cork.style.width=viewW()+"px";cork.style.height=viewH()+"px";
-  memoList.forEach(clampSn);
   document.querySelectorAll("#cork .stk").forEach(el=>el._place&&el._place());
 }
-window.addEventListener("resize",()=>{if(nav==="memo"&&$("#cork"))fitCork()});
+/* 창 · 메뉴 폭 · 탭 줄 · 도구 줄 높이가 바뀌면 보드를 다시 맞춘다. 포스트잇은 보이는 자리만 안으로 당기고 저장된 자리는 그대로 (창을 다시 키우면 제자리로) */
+let corkRO=null,corkSz="";
+function watchCork(){
+  if(!window.ResizeObserver||corkRO)return;
+  corkRO=new ResizeObserver(()=>{if(view!=="memo"||!$("#cork"))return;const s=viewW()+"x"+viewH();if(s===corkSz)return;corkSz=s;fitCork()});
+  corkRO.observe($("#center"));
+}
+window.addEventListener("resize",()=>{if(view==="memo"&&$("#cork"))fitCork()});
 /* ---- 포스트잇 한 장 ---- */
 const hasChk=t=>t.split(/(```[\s\S]*?```)/).some((seg,i)=>i%2===0&&/^\s*\[[ xX]\]/m.test(seg));
 function chkHtml(text){
@@ -166,41 +177,45 @@ function toggleChk(text,k){   // k 번째 체크 줄의 [ ] <-> [x]
   }).join("\n")).join("");
 }
 function mkSticky(sn){
-  const el=document.createElement("div");el.className="stk"+(sn.pinned?" pinned":"");el.dataset.id=sn.id;
-  const place=()=>{const c=$("#cork"),ox=c?c._ox||0:0,oy=c?c._oy||0:0;
-    el.style.left=(sn.x-ox)+"px";el.style.top=(sn.y-oy)+"px";el.style.width=sn.w+"px";el.style.height=sn.h+"px";
+  const el=document.createElement("div");el.className="stk"+(sn.pinned?" pinned":"")+(sn.kind==="todo"?" todo":"");el.dataset.id=sn.id;
+  const place=()=>{const p=inBoard(sn);
+    el.style.left=p.x+"px";el.style.top=p.y+"px";el.style.width=p.w+"px";el.style.height=p.h+"px";
     el.style.zIndex=(sn.pinned?100000:0)+(sn.z||1);el.style.setProperty("--sc",STK[sn.color]||STK.yellow)};
-  el.innerHTML=`<div class="stk-h"><span class="stk-grab" title="잡고 끌어서 옮기기">⠿</span>${sn.until?`<span class="stk-until" title="노출 기간 ${sn.day} ~ ${sn.until} (📅 로 바꿀 수 있어요)">${sn.day.slice(5)}~${sn.until.slice(5)}</span>`:""}${sn.remind_time?`<span class="stk-until stk-bell" data-a="alarm" title="${sn.until?(sn.alarm_dates&&sn.alarm_dates.length?`고른 ${sn.alarm_dates.length}일에만 `:"기간의 평일 "):""}${sn.remind_time} 에 알려요 (눌러서 바꾸기)">🔔${sn.remind_time}${sn.alarm_dates&&sn.alarm_dates.length?`<small>·${sn.alarm_dates.length}일</small>`:""}</span>`:""}
+  el.innerHTML=`<div class="stk-h"><span class="stk-grab" title="잡고 끌어서 옮기기">⠿</span>${sn.kind==="todo"?`<b class="stk-tt" title="할 일 포스트잇 · 왼쪽 메뉴의 ‘할 일’에서 모아 볼 수 있어요">할 일 <small></small></b>`:""}${sn.until?`<span class="stk-until" title="노출 기간 ${sn.day} ~ ${sn.until} (📅 로 바꿀 수 있어요)">${sn.day.slice(5)}~${sn.until.slice(5)}</span>`:""}${sn.remind_time?`<span class="stk-until stk-bell" data-a="alarm" title="${sn.until?(sn.alarm_dates&&sn.alarm_dates.length?`고른 ${sn.alarm_dates.length}일에만 `:"기간의 평일 "):""}${sn.remind_time} 에 알려요 (눌러서 바꾸기)">🔔${sn.remind_time}${sn.alarm_dates&&sn.alarm_dates.length?`<small>·${sn.alarm_dates.length}일</small>`:""}</span>`:""}
       <span class="stk-colors">${Object.keys(STK).map(k=>`<i data-c="${k}" style="background:${STK[k]}" title="색 바꾸기"></i>`).join("")}</span><span class="sp"></span>
       <button type="button" data-a="col" class="colb" title="색 바꾸기 (누르면 이 줄에서 색을 골라요)">🎨</button>
-      <button type="button" data-a="chk" title="체크 항목 추가 (줄 처음에 [ ] 를 쳐도 바로 체크박스가 돼요 · Enter = 다음 항목)">☑</button><button type="button" data-a="bl" class="blb" title="불릿 추가 (줄 처음에 - 를 쳐도 돼요 · Enter = 다음 항목)">•</button>
+      <button type="button" data-a="chk" ${sn.kind==="todo"?"hidden":""} title="체크 항목 추가 (줄 처음에 [ ] 를 쳐도 바로 체크박스가 돼요 · Enter = 다음 항목)">☑</button><button type="button" data-a="bl" class="blb" ${sn.kind==="todo"?"hidden":""} title="불릿 추가 (줄 처음에 - 를 쳐도 돼요 · Enter = 다음 항목)">•</button>
       <button type="button" data-a="pin" class="pinb" title="고정 (맨 위에 두고, 자동 배치에서 움직이지 않아요)">📌</button>
       <button type="button" data-a="range" title="노출 기간 정하기: 시작일~종료일의 매일 보드에 계속 보여요">📅</button><button type="button" data-a="alarm" title="알림 설정: 정한 날짜(기간이면 매일) 그 시각에 알려요 · 메모를 사이드바 달력으로 끌어다 놓아도 돼요">🔔</button>${sn.day!==todayStr()&&!(sn.until&&sn.until>=todayStr()&&sn.day<=todayStr())?`<button type="button" data-a="today" title="오늘 보드로 옮기기">→오늘</button>`:""}<button type="button" data-a="del" title="삭제 (바로 되돌릴 수 있어요)">✕</button></div>
-    <div class="stk-imgs"></div><div class="stk-v" hidden></div><div class="rte stk-t" data-ph="메모 (스샷은 Ctrl+V 로 붙여요)"></div><div class="stk-rs" title="끌어서 크기 바꾸기"></div>`;
+    <div class="stk-imgs"></div><div class="stk-v" hidden></div><div class="rte stk-t" data-ph="${sn.kind==="todo"?"[ ] 할 일을 한 줄에 하나씩":"메모 (스샷은 Ctrl+V 로 붙여요)"}"></div>${sn.kind==="todo"?`<input type="text" class="stk-add" placeholder="할 일 추가 (Enter)" maxlength="300" aria-label="할 일 추가" autocomplete="off">`:""}<div class="stk-rs" title="끌어서 크기 바꾸기"></div>`;
   place();el._sn=sn;el._place=place;
   stkImgs(sn,el);
   el.addEventListener("paste",e=>{const f=clipImg(e.clipboardData);if(!f)return;e.preventDefault();e.stopPropagation();stkAddImg(sn,f,el)},true);   // 사진이 든 붙여넣기만 가로챈다 (글은 편집기가 그대로)
   el.addEventListener("dragover",e=>{if(dropImg(e.dataTransfer,true)){e.preventDefault();e.stopPropagation()}});
   el.addEventListener("drop",e=>{const f=dropImg(e.dataTransfer);if(!f)return;e.preventDefault();e.stopPropagation();stkAddImg(sn,f,el)});
   const ed=el.querySelector(".stk-t"),vw=el.querySelector(".stk-v");edInit(ed,sn.text);
+  const todo=sn.kind==="todo";
   const showView=()=>{   // 체크 줄이 있으면, 편집 중이 아닐 때 체크박스로 보여 준다
-    if(hasChk(sn.text)){vw.innerHTML=chkHtml(sn.text);vw.hidden=false;ed.hidden=true}else{vw.hidden=true;ed.hidden=false}
+    if(todo&&!sn.text.includes("```")){const t=sn.text.split("\n").filter(l=>l.trim()).map(l=>/^\s*\[[ xX]\]/.test(l)?l:"[ ] "+l.trim().replace(/^[-•]\s+/,"")).filter(l=>!/^\s*\[[ xX]\]\s*$/.test(l)).join("\n");if(t!==sn.text){sn.text=t;edInit(ed,t);stkLater(sn)}}      // 할 일 포스트잇: 한 줄 = 할 일 하나 (빈 줄은 뺀다)
+    if(todo){const m=[...sn.text.matchAll(/^\s*\[( |x|X)\]/gm)];el.querySelector(".stk-tt small").textContent=m.length?`${m.filter(x=>x[1]!==" ").length}/${m.length}`:""}
+    if(todo||hasChk(sn.text)){vw.innerHTML=chkHtml(sn.text);vw.hidden=false;ed.hidden=true}else{vw.hidden=true;ed.hidden=false}
   };
   const showEdit=()=>{vw.hidden=true;ed.hidden=false;const tb=ed.querySelector(".tb:last-of-type")||ed.lastElementChild;if(tb&&tb.focus){tb.focus();const g=getSelection();g.selectAllChildren(tb);g.collapseToEnd()}};
   showView();
   vw.addEventListener("click",e=>{
     const cb=e.target.closest("input[type=checkbox]");
-    if(cb){sn.text=toggleChk(sn.text,+cb.dataset.k);edInit(ed,sn.text);vw.innerHTML=chkHtml(sn.text);stkLater(sn);return}
-    if(e.target.closest(".cbw"))return;showEdit();
+    if(cb){sn.text=toggleChk(sn.text,+cb.dataset.k);edInit(ed,sn.text);showView();stkLater(sn);return}
+    if(e.target.closest(".cbw"))return;e.preventDefault();showEdit();      // 글자를 누르면 고치기만 (체크는 네모를 눌러야 바뀐다)
   });
-  el.addEventListener("focusout",e=>{if(!el.contains(e.relatedTarget))setTimeout(showView,0)});
+  el.addEventListener("focusout",e=>{if(!el.contains(e.relatedTarget))setTimeout(()=>{showView();if(todo&&el.isConnected)el._grow()},0)});
   const grow=()=>{   // 글 양에 맞춰 높이를 늘리고 줄인다: 처음 크기(또는 직접 바꾼 크기) ~ STK_GROW 사이에서만 (사진이 있는 메모는 그대로)
-    if(ed.hidden||el.classList.contains("hasimg"))return;
+    if((ed.hidden&&!todo)||el.classList.contains("hasimg"))return;
     if(sn._base==null)sn._base=sn.h;
     const keep=el.style.height,sc=ed.scrollTop;el.style.height="auto";const need=el.offsetHeight;el.style.height=keep;ed.scrollTop=sc;
-    const cap=Math.max(sn._base,Math.min(STK_GROW,viewH()-sn.y-8)),h=Math.round(Math.max(sn._base,Math.min(need,cap)));
+    const cap=Math.max(sn._base,Math.min(STK_GROW,todo?viewH()-18:viewH()-sn.y-8)),h=Math.round(Math.max(sn._base,Math.min(need,cap)));
     if(h!==sn.h){sn.h=h;place()}
   };
+  el._grow=grow;
   ed.addEventListener("focusin",()=>{if(sn._base==null)sn._base=sn.h});
   ed.addEventListener("input",()=>{sn.text=edGet(ed);grow();stkLater(sn)});
   el.addEventListener("keydown",e=>{   // Ctrl+Enter 또는 Esc: 편집을 끝내고 바로 저장 (코드 상자 안에서도 한 번에)
@@ -211,12 +226,16 @@ function mkSticky(sn){
     if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     showView();stkSave(sn).then(()=>{el.classList.remove("saved");void el.offsetWidth;el.classList.add("saved")});
   },true);
+  const add=el.querySelector(".stk-add");
+  if(add)add.onkeydown=e=>{      // Enter = 맨 아래에 할 일 하나 더하고 이어서 쓴다
+    if(e.key!=="Enter"||e.isComposing||e.ctrlKey||e.metaKey)return;e.preventDefault();const v=add.value.trim();if(!v)return;
+    sn.text=(sn.text.trim()?sn.text.replace(/\n+$/,"")+"\n":"")+"[ ] "+v.replace(/^(\[[ xX]?\]|[-•])\s*/,"");edInit(ed,sn.text);add.value="";showView();grow();vw.scrollTop=vw.scrollHeight;stkLater(sn)};
   const front=()=>{if(sn.z<memoZ||el.style.zIndex!=String((sn.pinned?100000:0)+memoZ)){sn.z=++memoZ;place();stkLater(sn)}};
   el.addEventListener("pointerdown",front);
   const drag=(handle,onMove,cal)=>{   // 끌기 공통: 움직인 만큼 반영, 놓으면 보드 크기를 다시 맞추고 저장 (cal: 사이드바 달력에 놓을 수 있음)
     handle.addEventListener("pointerdown",e=>{
       if(e.target.closest("button,i,.stk-bell"))return;e.preventDefault();
-      const sx=e.clientX,sy=e.clientY,o={x:sn.x,y:sn.y,w:sn.w,h:sn.h};
+      clampSn(sn);const sx=e.clientX,sy=e.clientY,o={x:sn.x,y:sn.y,w:sn.w,h:sn.h};
       const mv=ev=>{onMove(o,ev.clientX-sx,ev.clientY-sy);place();if(cal)calDragUpdate(el,sn,ev)};
       const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);
         const d=cal?calDragEnd():"";if(d){sn.x=o.x;sn.y=o.y;place();calDropMemo(el,sn,d)}else stkSave(sn)};
@@ -229,7 +248,7 @@ function mkSticky(sn){
     if(ed.contains(document.activeElement))return;        // 편집 중에는 글자 선택·커서 이동을 방해하지 않는다
     const intoEd=!!e.target.closest(".stk-t");
     e.preventDefault();
-    const sx=e.clientX,sy=e.clientY,o={x:sn.x,y:sn.y};let moved=false;
+    clampSn(sn);const sx=e.clientX,sy=e.clientY,o={x:sn.x,y:sn.y};let moved=false;
     const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;el.classList.add("moving");sn.x=o.x+dx;sn.y=o.y+dy;clampSn(sn);place();calDragUpdate(el,sn,ev)};
     const up=()=>{
       document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);el.classList.remove("moving");
@@ -250,7 +269,7 @@ function mkSticky(sn){
       if(!await askC(`이 포스트잇을 삭제할까요?\n\n“${pv}${sn.text.trim().length>60?"…":""}”`,{title:"포스트잇 삭제",ok:"삭제"}))return}
     const snap={...sn};
     if(sn.id)await api("/api/sticky/"+sn.id,{method:"DELETE"}).catch(e=>toast("삭제하지 못했어요: "+e.message,5000));
-    memoList=memoList.filter(x=>x!==sn);memoDays=await api("/api/sticky/days").catch(()=>memoDays);drawMemo();sbcRefresh();
+    memoList=memoList.filter(x=>x!==sn);memoDays=await api("/api/sticky/days").catch(()=>memoDays);drawMemo();sbcRefresh();tdReload();
     if(!snap.text.trim()&&!(snap.imgs||[]).length)return;
     toastUndo("포스트잇을 삭제했어요",async()=>{const re={...snap,id:null};memoList.push(re);await stkSave(re,true);memoDays=await api("/api/sticky/days").catch(()=>memoDays);drawMemo()},6000);
   };
@@ -344,13 +363,13 @@ async function newSticky(opts={}){
   else if(memoDay!==target){memoDay=target;await renderMemo()}
   const rc=opts.rect,W=rc?Math.max(STK_MIN.w,Math.round(rc.w)):Math.min(230,viewW()-24),H=rc?Math.max(STK_MIN.h,Math.round(rc.h)):Math.min(200,viewH()-24),cols=Object.keys(STK),
     pos=rc?{x:rc.x,y:rc.y,free:true}:opts.at?{x:opts.at.x-W/2,y:opts.at.y-18,free:true}:freeSpot(W,H,memoList);   // 끌어서 그린 자리 / 더블클릭한 자리 / 보드 어디든 무작위, 가능하면 겹치지 않는 자리
-  const sn={id:null,day:memoDay,until:opts.to&&opts.to>memoDay?opts.to:"",text:"",color:cols[Math.floor(Math.random()*cols.length)],x:pos.x,y:pos.y,w:W,h:H,z:++memoZ,pinned:0};
+  const sn={id:null,day:memoDay,until:opts.to&&opts.to>memoDay?opts.to:"",text:"",color:cols[Math.floor(Math.random()*cols.length)],x:pos.x,y:pos.y,w:W,h:H,z:++memoZ,pinned:0,kind:opts.kind||""};
   if(opts.at||rc)clampSn(sn);     // 보드 밖으로 나가지 않게
   memoList.push(sn);if(!pos.free)toast("보드가 가득 찼어요 — 겹쳐서 붙였어요. 정리(정렬)하거나 안 쓰는 메모를 지워 주세요",4200);
   await stkSave(sn,true);                     // 먼저 만들어 id 를 받는다 (빈 칸으로 새로 고침해도 남는다)
   memoDays=await api("/api/sticky/days").catch(()=>memoDays);drawMemo();
   const el=$("#cork").querySelector(`.stk[data-id="${sn.id}"]`)||[...document.querySelectorAll("#cork .stk")].pop();
-  const tb=el&&el.querySelector(".tb");if(tb){tb.focus();el.scrollIntoView({block:"nearest",behavior:"smooth"})}
+  const tb=el&&(el.querySelector(".stk-add")||el.querySelector(".tb"));if(tb){tb.focus();el.scrollIntoView({block:"nearest",behavior:"smooth"})}
   return sn;
 }
 /* ---- 사진(스샷) 붙이기 (2.24) ----

@@ -96,6 +96,19 @@
     cmAddFiles(curNote(),[new File(['only file'], 'file-only-'+ui.design+'.txt',{type:'text/plain'})]);
     check('file-only save works with an empty comment',await doWrite(curNote(),{}));await wait(100);
     check('file-only save refreshes the attachment list',[...document.querySelectorAll('#attwrap .an')].some(el=>el.textContent==='file-only-'+ui.design+'.txt'));
+    // 할 일 모아보기 (2.48): 포스트잇과 노트의 할 일을 한 화면에서 체크하면 원래 자리도 바뀐다
+    const tdId=all[0].issue_id,tdName='할 일 '+ui.design;
+    const tdNote=await post('/api/todo',{issue_id:tdId,text:tdName+' 노트'}),tdMemo=await post('/api/sticky',{day:todayStr(),kind:'todo',text:'[ ] '+tdName+' 메모'});
+    await loadAll();setNav('todo');await wait(300);
+    const tdBox=t=>[...document.querySelectorAll('#center .tdr')].find(r=>r.textContent.trim()===t)?.querySelector('input');
+    check('todo hub gathers memo and note items',!!tdBox(tdName+' 노트')&&!!tdBox(tdName+' 메모'));
+    tdBox(tdName+' 메모').click();await wait(250);tdBox(tdName+' 노트').click();await wait(250);
+    check('todo hub writes back to the memo',(await api('/api/sticky?day='+todayStr())).find(x=>x.id===tdMemo.id)?.text==='[x] '+tdName+' 메모');
+    check('todo hub writes back to the note',(await api('/api/todos')).find(x=>x.id===tdNote.id)?.done===1);
+    check('checked items stay visible until leaving',tdBox(tdName+' 메모')?.checked===true);
+    // 메모 보드는 화면보다 커지지 않는다 (탭 줄이 있어도)
+    setNav('memo');await memoReady;await wait(150);
+    check('memo board does not overflow the screen',$('#center').scrollHeight<=$('#center').clientHeight&&$('#center').scrollWidth<=$('#center').clientWidth);
     // 오늘 화면 ★ 즐겨찾기: '지금 할 일'에 안 들어가는 일감도 즐겨찾기하면 맨 위 구역에 모인다 (실제 저장 API 로 켜고 끈다)
     await wait(300);await loadAll();     // 앞에서 올린 댓글 뒤에 다시 받는 목록이 끝난 뒤에 본다 (늦게 도착하면 all 이 바뀐다)
     const starId=all.find(x=>!isNow(x)&&!x.starred).issue_id,openWas=ui.todayOpen,fullWas=ui.listFull;
@@ -116,6 +129,12 @@
     check('collapsed list rows can be removed from today',!all.some(x=>isNow(x)&&!todayHid(x))||!!document.querySelector('#list .ls-row .ls-x[data-thide]'));
     check('collapsed list moves focus with arrow keys',rows.length<2||document.activeElement!==r0&&document.activeElement?.classList.contains('ls-row'));
     todayWide=wideWas;ui.listFull=fullWas;renderList();
+    // 통합 검색에 메모 (2.48): 지난 날짜의 메모도 찾고, 열면 그 날 보드에서 그 메모를 표시한다
+    const gm=await post('/api/sticky',{day:'2020-02-03',text:'첫 줄\n[ ] 희귀낱말'+ui.design+' <b>글</b>'});
+    gsOpen('희귀낱말'+ui.design);await wait(500);
+    check('integrated search finds memos',gs.list.some(x=>x.k==='memo'&&x.id===gm.id)&&$('#gs .gs-prev').textContent.includes('첫 줄')&&!$('#gs .gs-prev .gs-sn b:not(:first-child)'));
+    await gsDo(gs.list.find(x=>x.k==='memo'),'');await wait(500);
+    check('memo result opens its board',nav==='memo'&&memoDay==='2020-02-03'&&!!document.querySelector('#cork .stk.found[data-id="'+gm.id+'"]'));
     // 통합 검색 (Ctrl+Shift+F): 팝업이 열리고 내 노트 · 레드마인 줄이 보이며, Esc 로 닫힌다. 목록 위 내 노트/레드마인 스위치는 없어졌다
     if($('#wdlg.show'))$('#wyes')?.click();await wait(30);     // 처음 켤 때 뜨는 패치 노트 창은 닫고 본다
     check('scope switch is gone',!$('#qscope'));
