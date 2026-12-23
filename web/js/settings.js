@@ -63,7 +63,6 @@ async function renderSettings(){
    ${sec("sync","경고 · 그래프 기준","⏳ 는 레드마인에서 <b>마지막으로 수정된 날</b>부터 지난 일수예요.",`
      <div class="srow"><span class="sl">오래 대기</span><div class="sc"><input type="number" id="sStale" min="1" max="365" value="${staleDays()}" class="num"> 일 이상이면 ⏳<label class="chk"><input type="checkbox" id="sStaleP" ${S.stale_progress==="1"?"checked":""}> 진행 중도 포함</label></div></div>
      <div class="srow"><span class="sl">추가 휴일</span><div class="sc"><input type="text" id="sHol" value="${esc(S.holiday_extra||"")}" placeholder="예) 2026-12-31, 2027-01-04"><span class="hint">알림 · 자동 가져오기가 건너뛸 날 (내장: 2026~2028 공휴일)</span></div></div>
-     <div class="srow"><span class="sl">지켜보는 중</span><div class="sc"><input type="number" id="sWatch" min="0" max="365" value="${watchAutoDays()}" class="num"> 일 동안 변화가 없으면 오늘 화면에서 숨김<span class="hint">0 = 끔</span></div></div>
      <div class="srow"><span class="sl">용어 연결</span><div class="sc"><input type="number" id="sTL" min="1" max="50" value="${Math.max(1,parseInt(S.graph_term_link,10)||2)}" class="num"> 건 이상 같은 일감이면 그래프에서 점선으로 연결</div></div>`)}
 
    ${sec("view","화면 테마","누르면 바로 바뀌고 저장돼요.",`
@@ -73,6 +72,7 @@ async function renderSettings(){
    ${sec("view","화면 구성","",`
      <div class="srow"><span class="sl">디자인</span><div class="sc"><div class="seg"><button type="button" id="dsOld" class="${V2()?"":"on"}">기존 디자인</button><button type="button" id="dsV2" class="${V2()?"on":""}">새 디자인</button></div></div></div>
      <div class="srow"><span class="sl">노트 모양</span><div class="sc"><div class="seg"><button type="button" id="nsDoc" class="${ui.noteStyle==="card"?"":"on"}">문서 스타일</button><button type="button" id="nsCard" class="${ui.noteStyle==="card"?"on":""}">카드</button></div></div></div>
+     <div class="srow"><span class="sl">오늘 화면</span><div class="sc"><button type="button" class="mini" id="tvGo">보기 설정 열기</button><span class="hint">어떤 일감을 · 어떤 상태일 때 보일지 정해요. 오늘 화면 제목 옆 <b>보기 설정</b>과 같아요</span></div></div>
      <div class="srow"><span class="sl">노트 배치</span><div class="sc"><button type="button" class="mini" id="nlReset">기본 배치로 되돌리기</button><span class="hint">블록(원문 · 댓글 · 할 일 …)의 자리 · 숨기기 · 기본 접기는 노트 위쪽 이동 바의 <b>🧩 배치</b>에서 바꿔요. 모든 노트에 같이 적용돼요</span></div></div>
      <div class="srow"><span class="sl">DR 제목 모아보기</span><div class="sc"><div class="seg"><button type="button" id="drAutoMode" class="${ui.drMode==="manual"?"":"on"}">자동</button><button type="button" id="drManualMode" class="${ui.drMode==="manual"?"on":""}">수동</button></div><span class="hint">자동은 기존 조건으로 일감을 모으고, 수동은 노트에서 직접 추가한 일감만 보여요.</span></div></div>
      <div class="srow"><span class="sl">메뉴 줄 간격</span><div class="sc"><div class="seg"><button type="button" id="ndNorm" class="${ui.navDense?"":"on"}">보통</button><button type="button" id="ndDense" class="${ui.navDense?"on":""}">촘촘</button></div></div></div>
@@ -202,7 +202,7 @@ async function renderSettings(){
     await saveS("auto_sync_days",v);await autoSyncPoll();
     toast(v===1?"자동 가져오기는 오늘 바뀐 일감만 받아요":`자동 가져오기는 최근 ${v}일 동안 바뀐 일감을 받아요`,2600)};
   q("#sHol").onchange=async e=>{await saveS("holiday_extra",e.target.value.trim());sbc.hol=null;sbcLoad();toast("추가 휴일을 저장했어요",1800)};
-  q("#sWatch").onchange=async e=>{await saveS("watch_auto_days",Math.max(0,Math.min(365,parseInt(e.target.value,10)||0)));renderList()};
+  q("#tvGo").onclick=()=>{closeSettings();setNav("today");openTodayView()};
   q("#sStale").onchange=async e=>{await saveS("stale_days",Math.max(1,Math.min(365,parseInt(e.target.value,10)||7)));renderTabs();renderList()};
   q("#sStaleP").onchange=async e=>{await saveS("stale_progress",e.target.checked?"1":"0");renderTabs();renderList()};
   q("#sTL").onchange=async e=>{await saveS("graph_term_link",Math.max(1,Math.min(50,parseInt(e.target.value,10)||2)))};

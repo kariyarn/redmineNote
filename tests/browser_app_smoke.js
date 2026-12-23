@@ -151,6 +151,22 @@
     const ctxT=$('.ctxmenu')?$('.ctxmenu').textContent:'';await wait(50);dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
     check('board right-click menu closes with Esc',!$('.ctxmenu'));
     check('board right-click offers new memos',ctxT.includes('새 메모')&&ctxT.includes('새 할 일 메모'));
+    // 오늘 화면 보기 설정 (2.50): 기본값은 예전 조건과 똑같고, 바꾼 것만 달라진다
+    {const allWas=all,tvWas=ui.tv,now0=new Date(),R=['담당자','개발담당자','담당자,개발담당자','관람자','추가됨','연관','배포요청','담당자,배포요청'],ST=['접수','백로그','개발중','진행','최종확인요청','완료','작업완료','중단','보류','처음 보는 상태'];
+     all=[];let id=900000;R.forEach(r=>ST.forEach(s=>[0,2,5,30].forEach(d=>[0,1].forEach(star=>all.push({issue_id:++id,subject:'t'+id,project:id%2?'[BC] 가':'[DR] 나',tracker:'작업',rm_status:s,roles:r,starred:star,author_id:id%5?1:cfg.meId||7,author:'x',updated_on:new Date(now0-d*864e5-6e4).toISOString()})))));
+     const ids=l=>l.map(n=>n.issue_id).join(),same=(a,b)=>ids(a)===ids(b);ui.tv=undefined;
+     const P=todayPlan(),old=all.filter(isNow),oldIds=new Set(old.map(n=>n.issue_id));
+     check('today view defaults match the old rules',same(P.now,old)&&same(P.star,all.filter(n=>n.starred))&&same(P.dev,all.filter(n=>tierOf(n)==='dev'&&isActive(n)))&&same(P.watch,all.filter(n=>tierOf(n)==='watch'&&isActive(n)))&&same(P.recent,all.filter(n=>isMy(n)&&!oldIds.has(n.issue_id)&&ageDays(n)<=3))&&!P.mine.length&&!P.added.length);
+     ui.tv={st:{'완료':true}};let Q=todayPlan().now;
+     check('today view can show finished issues for a limited time',Q.some(n=>n.rm_status==='완료')&&!Q.some(n=>n.rm_status==='완료'&&ageDays(n)>=7)&&!Q.some(n=>n.rm_status==='작업완료'));
+     ui.tv=TV_PRE[2][1]();Q=todayPlan();
+     check('today view can show only received issues',Q.now.length>0&&Q.now.every(n=>stOf(n)==='대기'&&tvKinds(n).includes('me'))&&!Q.watch.length&&!Q.dev.length&&!Q.recent.length);
+     ui.tv={who:{watch:'now',star:'off'},xp:['[DR] 나']};Q=todayPlan();
+     check('today view follows roles and projects',!Q.star.length&&Q.now.some(n=>tierOf(n)==='watch')&&!Q.now.some(n=>n.project==='[DR] 나'));
+     all=allWas;ui.tv=tvWas;setNav('today');todayWide=true;renderAll();openTodayView();await wait(50);
+     const r0=$('#tvDlg [data-f="who:dev:off"]');r0.click();await wait(30);
+     check('today view panel changes the setting',tvWho('dev')==='off'&&!!$('#tvDlg [data-f=reset]'));
+     tvClose();ui.tv=tvWas;saveUI();renderAll()}
     // 통합 검색 (Ctrl+Shift+F): 팝업이 열리고 내 노트 · 레드마인 줄이 보이며, Esc 로 닫힌다. 목록 위 내 노트/레드마인 스위치는 없어졌다
     if($('#wdlg.show'))$('#wyes')?.click();await wait(30);     // 처음 켤 때 뜨는 패치 노트 창은 닫고 본다
     check('scope switch is gone',!$('#qscope'));

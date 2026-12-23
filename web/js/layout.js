@@ -83,7 +83,7 @@ function wireVaultTabs(){
     qvEd=false;qvDraft=cmdDraft=varDraft=null;setNav(b.dataset.vtab)});
 }
 function renderNav(){
-  const nowN=all.filter(n=>isNow(n)&&!todayHid(n)).length;     // 오늘 화면에서 뺀 것은 세지 않는다
+  const nowN=todayPlan().now.filter(n=>!todayHid(n)).length;     // 오늘 화면에서 뺀 것은 세지 않는다
   const mk=(id,label,cnt,ex)=>!navShown(id)?"":`<button class="nv-item ${nav===id?"on":""}" data-nav="${id}" title="${label}" aria-label="${label}">${NAVICON[id]}<span>${label}</span>${ex||""}${cnt?`<span class="cnt">${cnt}</span>`:""}</button>`;
   const dpIc=dpIcon(false);
   const vaultNav=()=>navShown("vault")?`<button class="nv-item ${inVault()?"on":""}" data-nav="${vaultLast()}" title="보관함 · 코드 · 쿼리 · 명령어" aria-label="보관함">${NAVICON.queries}<span>보관함</span></button>`:"";
