@@ -144,7 +144,7 @@
     check('todo sticky check is saved',(await api('/api/sticky/pinned')).some(r=>r.id===td.id&&r.text==='# 제목\n[x] 하나\n[x] 둘'));
     await openPins();
     const pc=document.querySelector('#pinDlg .pn[data-pid="'+td.id+'"]');
-    check('pinned list shows the memo with done items folded',!!pc&&$('#pinDlg').getBoundingClientRect().right<=innerWidth&&pc.textContent.includes('완료 2')&&!pc.querySelector('.tk'));
+    check('pinned popup shows the memo with done items folded',!!pc&&$('#pinDlg .pn-box').getBoundingClientRect().right>=pc.getBoundingClientRect().right&&pc.textContent.includes('완료 2')&&!pc.querySelector('.tk'));
     pinsClose();
     const ck=$('#cork').getBoundingClientRect();
     $('#cork').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:ck.right-20,clientY:ck.bottom-20}));
