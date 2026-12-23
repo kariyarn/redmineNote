@@ -295,6 +295,7 @@ mark.ann.m{border-bottom:2px dotted var(--accent);border-radius:0}
    모자라면 옆 칸을 오른쪽 끝에 붙이고 노트를 왼쪽으로 (노트 폭은 지킨다). 옆 칸은 전체의 40% 까지 */
 .notewrap{--nmax:980px;--sw:min(var(--nsw,280px),40%);--gap:14px;--side:calc(var(--sw) + var(--gap));display:grid;align-items:start;
   grid-template-columns:max(0px,min(calc((100% - var(--nmax)) / 2 + var(--cx,0px)),calc(100% - var(--nmax) - var(--side)))) minmax(0,var(--nmax)) var(--gap) var(--sw) minmax(0,1fr)}
+.notewrap.grp{grid-template-columns:max(0px,calc((100% - var(--nmax) - var(--side)) / 2)) minmax(0,var(--nmax)) var(--gap) var(--sw) minmax(0,1fr)}
 #center[data-ns=doc] .notewrap{--nmax:860px}
 .notewrap.rail{--sw:40px;--gap:10px}
 /* 노트만 크게(2.28.2): 메뉴 · 목록을 숨긴 만큼 본문도 넓힌다 — 옆 칸을 뺀 나머지를 거의 다 쓴다(양쪽 여백 16px 남짓) */
