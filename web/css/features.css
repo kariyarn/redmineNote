@@ -171,3 +171,21 @@
 .tdg-t span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tdg-t small{flex:none}.tdg-t .pn-c{margin:0 2px}.tdg-t svg{flex:none;width:16px;height:16px;color:var(--sub)}
 :root .tdg-a{flex:none;border:0;background:none;box-shadow:none;padding:0 6px;color:var(--sub);font-size:var(--fs4);line-height:1.5;border-radius:4px;opacity:0}.tdsec:hover .tdg-a,:root .tdg-a:focus-visible{opacity:1}@media (hover:none){:root .tdg-a{opacity:1}}
 .tdr{display:flex;align-items:flex-start;gap:9px;padding:5px 0;font-size:var(--fs4);line-height:1.5;cursor:pointer}.tdr span{min-width:0;overflow-wrap:anywhere}.tdr.done span{text-decoration:line-through;color:var(--sub)}
+
+/* 오늘 화면 보기 설정 (2.50): 오른쪽에 뜨는 판. 고르면서 목록이 바뀌는 것을 본다 */
+.tv-title{display:flex;align-items:center;justify-content:space-between;gap:8px}:root .tv-title button{border:0;background:none;box-shadow:none;padding:4px 8px;margin-right:-4px;color:var(--sub);font-size:var(--fs3);font-weight:400;letter-spacing:0;border-radius:6px}:root .tv-title button:hover{background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text)}
+#tvDlg{position:fixed;z-index:52;right:12px;top:12px;bottom:12px;width:min(420px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.2);overflow:hidden}
+.tv-h{flex:none;display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px 20px}.tv-h b{font-size:var(--fs5)}
+.tv-b{flex:1;min-height:0;overflow:auto;padding:0 20px 20px;font-size:var(--fs4)}
+.tv-b h4{margin:22px 0 6px;font-size:var(--fs3);font-weight:600;color:var(--sub)}.tv-b h5{margin:12px 0 4px;font-size:var(--fs3);font-weight:600}.tv-b small{color:var(--sub);font-size:var(--fs2);font-weight:400}
+.tv-pre{display:flex;flex-wrap:wrap;gap:6px}:root .tv-pre button{padding:4px 10px;border:1px solid var(--line);background:none;box-shadow:none;border-radius:6px;font-size:var(--fs3);color:var(--text)}:root .tv-pre button:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}:root .tv-pre button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.tv-t{width:100%;border-collapse:collapse}.tv-t thead th{padding:0 0 4px;width:56px;font-size:var(--fs2);font-weight:400;color:var(--sub);text-align:center;white-space:nowrap}.tv-t thead th:first-child{width:auto}
+.tv-t tbody tr{border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}.tv-t tbody th{padding:7px 0;text-align:left;font-weight:400;line-height:1.4}.tv-t tbody th small{margin-left:6px;white-space:nowrap}
+.tv-t td{padding:0;text-align:center}.tv-t td label{display:grid;place-items:center;margin:0;height:34px;cursor:pointer}
+:root #tvDlg input[type=radio],:root #tvDlg input[type=checkbox]{flex:none;width:16px;height:16px;min-width:0;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
+.tv-g{display:grid;grid-template-columns:44px 1fr;gap:4px;padding:4px 0}:root .tv-g>button{align-self:start;border:0;background:none;box-shadow:none;padding:3px 0;color:var(--sub);font-size:var(--fs3);text-align:left}:root .tv-g>button:hover{color:var(--accent);background:none}.tv-g>div,.tv-k{display:flex;flex-wrap:wrap;gap:2px 16px}
+.tv-c{display:inline-flex;align-items:center;gap:7px;margin:0;padding:3px 0;font-size:var(--fs4);font-weight:400;color:var(--text);cursor:pointer}.tv-k{flex-direction:column}
+.tv-l{margin:8px 0;line-height:2}:root .tv-l .num{width:58px;margin:0 4px;padding:3px 6px;text-align:right}.tv-n{color:var(--sub);margin:4px 0}
+:root .tv-m{display:flex;align-items:center;gap:6px;margin:18px 0 6px;padding:2px 0;border:0;background:none;box-shadow:none;color:var(--sub);font-size:var(--fs3)}:root .tv-m:hover{color:var(--text);background:none}
+.tv-f{flex:none;display:flex;align-items:center;min-height:32px;padding:8px 12px 8px 20px;border-top:1px solid var(--line);font-size:var(--fs3);color:var(--sub)}.tv-f b{color:var(--text)}.tv-f .sp{flex:1}
+:root .ls-head .ls-tv{display:grid;place-items:center;padding:0}.ls-head .ls-tv+.ls-btn{margin-left:0}

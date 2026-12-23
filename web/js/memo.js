@@ -503,43 +503,40 @@ function drawCal(){
     drawCal()});
   box.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>gotoMemo(b.dataset.cd));
 }
-/* ---- 📌 고정한 메모 (2.49): 단추 아래에 뜨는 목록. 보드를 가리지 않고 날짜와 상관없이 훑어본다. 줄을 누르면 그 날 보드의 그 메모로, 체크는 여기서 바로 ---- */
-let memoPins=[],pinQ="",pinJust=new Set();      // pinJust: 방금 여기서 체크한 것 (목록을 닫을 때까지는 자리에 남긴다)
+/* ---- 📌 고정한 메모 (2.49.1): 팝업에 포스트잇 그대로 펼쳐 놓고 날짜와 상관없이 본다. 메모를 누르면 그 날 보드의 그 메모로, 체크는 여기서 바로 ---- */
+let memoPins=[],pinQ="",pinJust=new Set();      // pinJust: 방금 여기서 체크한 것 (팝업을 닫을 때까지는 자리에 남긴다)
 async function loadPins(){try{memoPins=await api("/api/sticky/pinned")}catch(e){}const n=$("#mPinN"),n2=$("#mPinN2");if(n)n.textContent=memoPins.length;if(n2)n2.textContent=memoPins.length}
-const pinBtn=()=>[$("#mPinBtn2"),$("#mPinBtn")].find(b=>b&&b.offsetParent);
-function pinsClose(){const d=$("#pinDlg");if(!d)return;d.remove();const b=pinBtn();if(b)b.classList.remove("on");removeEventListener("keydown",pinsKey,true);document.removeEventListener("mousedown",pinsOut,true);removeEventListener("resize",pinsClose)}
+function pinsClose(){const d=$("#pinDlg");if(!d)return;d.remove();removeEventListener("keydown",pinsKey,true)}
 function pinsKey(e){if(e.key==="Escape"&&!e.isComposing&&!$("#wdlg.show")){e.preventDefault();e.stopPropagation();pinsClose()}}
-function pinsOut(e){const b=pinBtn();if(!e.target.closest("#pinDlg,#toast")&&!(b&&b.contains(e.target)))pinsClose()}
 async function openPins(){
-  if($("#pinDlg")){pinsClose();return}
-  pinQ="";pinJust=new Set();await stkFlush();await loadPins();if($("#pinDlg"))return;
-  const d=document.createElement("div"),b=pinBtn(),r=b?b.getBoundingClientRect():{left:innerWidth,bottom:60},w=Math.min(380,innerWidth-24);d.id="pinDlg";d.setAttribute("role","dialog");d.setAttribute("aria-label","고정한 메모");
-  d.innerHTML=`<div class="pn-q"><input id="pinQ" placeholder="고정한 메모에서 찾기" autocomplete="off" spellcheck="false" aria-label="고정한 메모에서 찾기"></div><div class="pn-l" id="pinG"></div>`;
-  d.style.cssText=`width:${w}px;left:${Math.max(12,Math.min(r.left,innerWidth-w-12))}px;top:${r.bottom+6}px;max-height:${Math.max(220,Math.min(600,innerHeight-r.bottom-22))}px`;
-  document.body.appendChild(d);if(b)b.classList.add("on");
-  const q=d.querySelector("#pinQ");q.oninput=()=>{pinQ=q.value.trim().toLowerCase();drawPins()};
-  addEventListener("keydown",pinsKey,true);document.addEventListener("mousedown",pinsOut,true);addEventListener("resize",pinsClose);drawPins();q.focus({preventScroll:true});
+  pinsClose();pinQ="";pinJust=new Set();await stkFlush();await loadPins();pinsClose();
+  const d=document.createElement("div");d.id="pinDlg";d.className="gs-back show";
+  d.innerHTML=`<div class="pn-box" role="dialog" aria-modal="true" aria-label="고정한 메모"><div class="pn-top"><b>고정한 메모</b><small id="pinCnt"></small><span class="sp"></span><input id="pinQ" placeholder="찾기" autocomplete="off" spellcheck="false" aria-label="고정한 메모에서 찾기"><button type="button" class="icon pn-x" title="닫기 (Esc)" aria-label="닫기">✕</button></div><div class="pn-g" id="pinG"></div></div>`;
+  d.querySelector(".pn-box").style.setProperty("--n",Math.max(2,Math.min(4,memoPins.length)));      // 장수에 맞춘 너비: 두 장이면 좁게, 넷부터 한 줄에 네 장
+  document.body.appendChild(d);d.onmousedown=e=>{if(e.target===d){e.preventDefault();pinsClose()}};
+  d.querySelector(".pn-x").onclick=pinsClose;const q=d.querySelector("#pinQ");q.oninput=()=>{pinQ=q.value.trim().toLowerCase();drawPins()};
+  addEventListener("keydown",pinsKey,true);drawPins();q.focus({preventScroll:true});
 }
 function pinDay(day){      // 오늘 · 어제 · 12월 21일 · 2025년 12월 21일
   const t=todayStr();if(day===t)return "오늘";const [y,m,d]=day.split("-").map(Number),n=Math.round((new Date(t+"T00:00")-new Date(day+"T00:00"))/864e5);
   return n===1?"어제":n===-1?"내일":`${y===+t.slice(0,4)?"":y+"년 "}${m}월 ${d}일`;
 }
 function drawPins(){
-  const box=$("#pinG");if(!box)return;const L=memoPins.filter(r=>!pinQ||(r.text||"").toLowerCase().includes(pinQ)),y=box.scrollTop,MAX=5;
-  box.innerHTML=L.map(r=>{
-    const isCk=l=>/^\s*\[[ xX]\]/.test(l),T=(r.text||"").split("\n").filter(l=>l.trim()&&!isCk(l)&&!/^\s*```/.test(l)).map(l=>l.trim()),cs=tdChecks(r.text),op=cs.filter(c=>!c.done||pinJust.has(r.id+":"+c.k)),dn=cs.length-op.length;
-    const tt=(T.shift()||"").replace(/^(#{1,3}|[-•])\s+/,"")||(cs.length?"할 일":(r.imgs||[]).length?"사진":"빈 메모"),more=[op.length>MAX?`남은 것 ${op.length-MAX}개 더`:"",dn?`완료 ${dn}`:""].filter(Boolean).join(" · ");
-    return `<div class="pn" data-pid="${r.id}" tabindex="0" role="button" title="누르면 그 날 보드에서 열어요"><i class="pn-c" style="background:${STK[r.color]||STK.yellow}"></i><div class="pn-m"><div class="pn-h"><b>${pinQ?gsHl(tt,pinQ):esc(tt)}</b><small>${esc(pinDay(r.day))}</small><button type="button" data-pun="${r.id}" title="고정 풀기 (메모는 그대로)">고정 풀기</button></div>
-      ${T.length?`<div class="pn-t">${pinQ?gsHl(T.join("\n"),pinQ):esc(T.join("\n"))}</div>`:""}${op.slice(0,MAX).map(c=>`<label class="tk${c.done?" done":""}"><input type="checkbox" data-pk="${c.k}" ${c.done?"checked":""}><span class="tk-t">${esc(c.text)}</span></label>`).join("")}${more?`<div class="pn-n">${more}</div>`:""}
-      ${(r.imgs||[]).length?`<div class="pn-i">${r.imgs.slice(0,4).map(n=>`<img src="/api/memo/img/${n}" alt="" loading="lazy">`).join("")}</div>`:""}</div></div>`}).join("")
+  const box=$("#pinG");if(!box)return;const L=memoPins.filter(r=>!pinQ||(r.text||"").toLowerCase().includes(pinQ)),y=box.scrollTop;
+  $("#pinCnt").textContent=pinQ?`${L.length} / ${memoPins.length}`:memoPins.length||"";
+  const todo=r=>{const T=tdList(r.text),cs=tdChecks(r.text),op=cs.filter(c=>!c.done||pinJust.has(r.id+":"+c.k)),dn=cs.filter(c=>!op.includes(c)),open=stkDoneOpen.has(r.id),li=c=>`<label class="tk${c.done?" done":""}"><input type="checkbox" data-pk="${c.k}" ${c.done?"checked":""}><span class="tk-t">${esc(c.text)}</span></label>`;
+    return `<b class="pn-tt">${esc(T.title||"할 일")}</b>${op.map(li).join("")}${dn.length?`<button type="button" class="tk-fold" data-pf aria-expanded="${open}"><i></i>완료 ${dn.length}</button>${open?dn.map(li).join(""):""}`:""}`};
+  const body=r=>{const t=(r.text||"").trim();return r.kind==="todo"?todo(r):!t?((r.imgs||[]).length?"":"(빈 메모)"):hasChk(t)?chkHtml(r.text):renderMd(t)};
+  box.innerHTML=L.map(r=>`<div class="pn${r.kind==="todo"?"":" memo"}" style="--sc:${STK[r.color]||STK.yellow}" data-pid="${r.id}" tabindex="0" role="button" title="누르면 그 날 보드에서 열어요"><div class="pn-b">${(r.imgs||[]).length?`<div class="pn-i">${r.imgs.slice(0,4).map(n=>`<img src="/api/memo/img/${n}" alt="" loading="lazy">`).join("")}</div>`:""}${body(r)}</div><div class="pn-f"><small>${esc(pinDay(r.day))}</small><button type="button" data-pun="${r.id}" title="고정 풀기 (메모는 그대로)">고정 풀기</button></div></div>`).join("")
     ||`<div class="pn-e">${memoPins.length?"찾는 메모가 없어요":"고정한 메모가 없어요.<br>메모를 우클릭해 <b>고정</b>을 누르면 여기에 모여요."}</div>`;
   box.scrollTop=y;
   const row=e=>memoPins.find(r=>r.id===+e.closest("[data-pid]").dataset.pid);
   box.querySelectorAll(".pn").forEach(c=>{const go=()=>{const r=row(c);pinsClose();gsMemoGo(r)};
     c.onclick=e=>{if(!e.target.closest("button,input,label")&&!String(getSelection()))go()};c.onkeydown=e=>{if(e.key==="Enter"&&e.target===c){e.preventDefault();go()}}});
   const upd=r=>{Object.assign(memoPins.find(x=>x.id===r.id)||{},r);tdPut(r);renderNav();if(view==="memo"&&memoList.some(m=>m.id===r.id))drawMemo();drawPins()};
-  box.querySelectorAll("[data-pk]").forEach(b=>b.onchange=async()=>{
-    const r=row(b),k=+b.dataset.pk,c=tdChecks(r.text)[k];if(!c)return;pinJust.add(r.id+":"+k);
+  box.querySelectorAll("[data-pf]").forEach(b=>b.onclick=()=>{const id=row(b).id;stkDoneOpen.has(id)?stkDoneOpen.delete(id):stkDoneOpen.add(id);drawPins()});
+  box.querySelectorAll("input[type=checkbox]").forEach(b=>b.onchange=async()=>{      // data-pk: 할 일 메모 · data-k: 보통 메모의 체크 줄
+    const r=row(b),k=+(b.dataset.pk??b.dataset.k),c=tdChecks(r.text)[k];if(!c)return;pinJust.add(r.id+":"+k);
     try{upd(await post("/api/sticky/check",{id:r.id,k,text:c.text,done:b.checked}))}catch(err){toast("저장하지 못했어요: "+err.message,4000);await loadPins();drawPins()}});
   box.querySelectorAll("[data-pun]").forEach(x=>x.onclick=async()=>{
     const r=row(x),set=async v=>{const o=memoList.find(m=>m.id===r.id);if(o){o.pinned=v;await stkSave(o,true);if(view==="memo")drawMemo()}else await stkSave({...r,pinned:v},true);await loadPins();drawPins()};
