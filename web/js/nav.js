@@ -39,7 +39,7 @@ const todayFull=()=>V2()&&nav==="today"&&todayWide;
 /* 노트 열기 (탭: tabs.js). o.bg = 새 탭에 열고 지금 노트는 그대로 · o.newTab = 새 탭에 열고 그 탭으로 · 아니면 지금 탭에서 */
 function openNote(id,o={}){
   const ck=curKey();
-  if(o.bg&&ck!=null&&ck!==id&&all.some(n=>n.issue_id===id)){
+  if(o.bg&&ck!==id&&(ck!=null||tabs.length&&!tabs.includes(id))&&all.some(n=>n.issue_id===id)){
     const had=tabs.includes(id);tabPlace(id,true);tabSave();renderTabBar();if(!had)toast("새 탭에 열었어요 · 위쪽 탭을 누르면 가요",2200);return}
   const back=ck!==id&&tabs.includes(id);                  // 이미 열어 둔 탭으로 돌아가기: 보던 위치 그대로
   tabLeave();

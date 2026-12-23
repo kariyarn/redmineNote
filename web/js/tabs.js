@@ -7,30 +7,30 @@
 const TAB_MAX=12;                 // 넘으면 가장 왼쪽(지금 탭이 아닌 것)부터 닫는다
 /* 탭 하나 = 노트(일감 번호) 또는 화면(메뉴 이름). 화면은 하나씩만 열리고(이미 열려 있으면 그 탭으로), 오늘 · 이력은 노트 목록이라 탭이 아니다 */
 const TAB_SCREENS=["mine","summary","graph","code","memo","todo","deploy","trouble","wiki","queries","commands","vaultCode","vaultQuery","vaultCommands"];
-let tabs=[],tabAt=-1;             // 열어 둔 탭 (왼쪽부터) / 마지막으로 보던 탭 자리
+let tabs=[],tabLast=null;         // 열어 둔 탭 (왼쪽부터) / 마지막으로 보던 탭. 오늘 · 주제 사전처럼 탭이 아닌 화면에 있을 때도 이 탭을 이어 쓴다
 const tabScroll=new Map();        // 탭마다 마지막으로 보던 위치 (탭을 오갈 때 그대로)
 const tabOpt=e=>!e||!(e.ctrlKey||e.metaKey||e.button===1)?{}:e.shiftKey?{newTab:true}:{bg:true};   // 누른 방법 -> openNote 옵션
 const isScr=k=>typeof k==="string";
 const curKey=()=>view==="note"?cur:TAB_SCREENS.includes(nav)?nav:null;     // 지금 보고 있는 탭
-function tabSave(){ui.tabs=tabs.slice();ui.tabCur=cur;saveUI()}
+function tabSave(){ui.tabs=tabs.slice();ui.tabCur=cur;ui.tabLast=tabLast;saveUI()}
 function tabRestore(){            // 켤 때 (노트를 읽은 뒤): 지난번 탭을 그대로. 지운 일감의 탭은 뺀다
   const ids=new Set(all.map(n=>n.issue_id));
   tabs=(Array.isArray(ui.tabs)?ui.tabs:[]).filter((k,i,a)=>(isScr(k)?TAB_SCREENS.includes(k):ids.has(k))&&a.indexOf(k)===i).slice(0,TAB_MAX);
   if(cur==null&&tabs.includes(ui.tabCur))cur=ui.tabCur;
-  tabAt=tabs.indexOf(cur);
+  tabLast=tabs.includes(cur)?cur:tabs.includes(ui.tabLast)?ui.tabLast:tabs[tabs.length-1]??null;
 }
-function tabPlace(k,newTab){      // k 를 어느 탭에 둘지: 이미 있으면 그대로(그 탭으로). 새 탭이면 지금 탭 오른쪽에, 아니면 노트든 화면이든 지금 탭 자리를 바꾼다 (크롬과 같다)
+function tabPlace(k,newTab){      // k 를 어느 탭에 둘지: 이미 있으면 그대로(그 탭으로). 새 탭이면 지금 탭 오른쪽에, 아니면 노트든 화면이든 보던 탭 자리를 바꾼다. 새 탭은 직접 새 탭으로 열 때만 생긴다 (2.51.1)
   if(tabs.includes(k))return;
-  const ck=curKey(),i=tabs.includes(ck)?tabs.indexOf(ck):tabAt<tabs.length?tabAt:-1;
-  if(newTab||i<0||!(tabs.includes(ck)||ck===k))tabs.splice(i<0?tabs.length:i+1,0,k);      // 지금 보고 있는 탭이 없으면(이력 목록만 보는 중) 바꾸지 않고 옆에
-  else{if(!isScr(tabs[i])&&tabs[i]===cur&&isScr(k))cur=null;tabs[i]=k}      // 노트 탭이 화면으로 바뀌면 그 노트는 닫힌 것 (이력 · 오늘에서 저절로 되살아나지 않게)
+  const ck=curKey(),i=tabs.indexOf(tabs.includes(ck)?ck:tabLast);
+  if(newTab||i<0)tabs.splice(i<0?tabs.length:i+1,0,k);
+  else{if(!isScr(tabs[i])&&tabs[i]===cur&&isScr(k))cur=null;tabScroll.delete(tabs[i]);tabs[i]=k;tabLast=k}      // 노트 탭이 화면으로 바뀌면 그 노트는 닫힌 것 (이력 · 오늘에서 저절로 되살아나지 않게)
   while(tabs.length>TAB_MAX)tabs.splice(tabs.findIndex(x=>x!==k&&x!==ck),1);
 }
 function tabSync(){               // 탭이 아닌 길(메뉴 · 뒤로 가기 · 오늘 화면의 자동 열기)로 연 노트 · 화면도 탭에 둔다
   if(view==="note"&&todayFull())return;      // 새 디자인의 넓은 오늘 목록: 노트를 보고 있지 않다
   const k=curKey();
   if(k!=null&&!tabs.includes(k)&&(isScr(k)||all.some(n=>n.issue_id===k))){tabPlace(k,false);tabSave()}
-  if(tabs.includes(k))tabAt=tabs.indexOf(k);
+  if(tabs.includes(k)&&tabLast!==k){tabLast=k;tabSave()}
 }
 function tabOpenNew(k,o){        // 메뉴 화면을 휠 클릭 · Ctrl+클릭 = 새 탭 (Ctrl+Shift+클릭 = 새 탭으로 이동). 이미 열려 있으면 그 탭으로
   if(tabs.includes(k)||o.newTab||curKey()==null){tabPlace(k,true);tabActivate(k);return}
@@ -57,7 +57,7 @@ function renderTabBar(){
   wireTabs();
 }
 function tabAfterClose(gone,nx){  // 지금 탭을 닫은 뒤: 다음 탭으로, 없으면 노트는 비우고 화면은 오늘로
-  tabAt=-1;
+  tabLast=null;
   if(gone===cur)cur=null;      // 닫은 노트가 오늘 화면의 자동 열기 등으로 되살아나지 않게
   if(nx!=null){tabActivate(nx);return}
   if(isScr(gone)){tabSave();setNav("today");return}
@@ -67,13 +67,14 @@ function tabClose(k){
   const i=tabs.indexOf(k);if(i<0)return;
   const ck=curKey();
   tabs.splice(i,1);tabScroll.delete(k);
-  if(k!==ck){tabSave();if(k===cur){cur=null;tabAt=-1}renderTabBar();return}
+  if(k!==ck){if(k===cur)cur=null;if(k===tabLast)tabLast=tabs[i]??tabs[i-1]??null;tabSave();renderTabBar();return}
   tabAfterClose(k,tabs[i]??tabs[i-1]);      // 오른쪽 탭으로, 맨 끝이었으면 왼쪽 탭으로 (크롬과 같다)
 }
 function tabCloseMany(keep){
   const ck=curKey(),drop=tabs.filter(x=>!keep(x));
   tabs=tabs.filter(keep);drop.forEach(x=>tabScroll.delete(x));
   if(drop.includes(ck)){tabAfterClose(ck,tabs[0]);return}
+  if(!tabs.includes(tabLast))tabLast=tabs[tabs.length-1]??null;
   tabSave();renderTabBar();
 }
 function tabStep(d){const i=tabs.indexOf(curKey());if(tabs.length<2)return;tabActivate(tabs[((i<0?0:i)+d+tabs.length)%tabs.length])}

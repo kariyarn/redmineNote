@@ -175,6 +175,14 @@
      const r0=$('#tvDlg [data-f="who:dev:off"]');r0.click();await wait(30);
      check('today view panel changes the setting',tvWho('dev')==='off'&&!!$('#tvDlg [data-f=reset]'));
      tvClose();ui.tv=tvWas;saveUI();renderAll()}
+    {setNav('todo');openNote(all[0].issue_id);await wait(200);const w=$('#center .notewrap'),W=w.getBoundingClientRect(),m=w.querySelector('.notemain').getBoundingClientRect(),d=$('#noteside')?.getBoundingClientRect();
+     check('note without the list is centred with its side panel',!d||Math.abs((m.left-W.left)-(W.right-d.right))<=2,[m.left-W.left,d&&W.right-d.right])}
+    {const A=all.slice(0,4).map(n=>n.issue_id);tabs=[];tabLast=null;cur=null;setNav('memo');
+     for(const id of A.slice(0,3)){setNav('today');openNote(id);setNav('summary');setNav('today');setNav('memo')}
+     check('plain clicks never add tabs',tabs.length===1,tabs);
+     setNav('today');openNote(A[0]);openNote(A[1],{bg:true});setNav('memo');setNav('today');openNote(A[3],{bg:true});
+     check('new tabs open only on request',tabs.length===3&&tabs.includes(A[1])&&tabs.includes(A[3])&&nav==='today',tabs);
+     tabs=[];tabLast=null;cur=null;setNav('today')}
     // 통합 검색 (Ctrl+Shift+F): 팝업이 열리고 내 노트 · 레드마인 줄이 보이며, Esc 로 닫힌다. 목록 위 내 노트/레드마인 스위치는 없어졌다
     if($('#wdlg.show'))$('#wyes')?.click();await wait(30);     // 처음 켤 때 뜨는 패치 노트 창은 닫고 본다
     check('scope switch is gone',!$('#qscope'));

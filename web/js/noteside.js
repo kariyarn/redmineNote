@@ -73,6 +73,7 @@ if(window.ResizeObserver)new ResizeObserver(nsFit).observe($("#center"));
 function nsCenter(){   // 노트를 창 전체의 가운데에: 창 중심과 노트 칸(.notewrap) 중심의 차이를 CSS 에 넘긴다 (왼쪽 메뉴 · 목록, 오른쪽 사전 칸 폭이 달라도)
   const w=document.querySelector("#center .notewrap");if(!w)return;
   const r=w.getBoundingClientRect();if(!r.width)return;
+  w.classList.toggle("grp",!w.classList.contains("noside")&&!$("#list").offsetWidth);      // 왼쪽 목록이 없으면(할 일 · 메모 · 위키에서 연 노트) 본문 + 옆 칸을 한 덩어리로 가운데에 (2.51.1)
   w.style.setProperty("--cx",Math.round(innerWidth/2-(r.left+r.width/2))+"px");
 }
 window.addEventListener("resize",nsCenter);
@@ -86,8 +87,9 @@ function wireNs(n){
   const sp=$("#nsSplit");
   sp.addEventListener("pointerdown",e=>{
     if(e.button!==0||wrap.classList.contains("rail"))return;e.preventDefault();sp.classList.add("drag");document.body.style.userSelect="none";
-    const r=wrap.getBoundingClientRect();
-    const mv=ev=>{const w=Math.round(r.right-ev.clientX-7);ui.nsW=Math.max(220,Math.min(600,Math.min(w,r.width-420)));wrap.style.setProperty("--nsw",nsW()+"px")};
+    const r=wrap.getBoundingClientRect(),n=wrap.querySelector(".notemain").offsetWidth,w0=side.offsetWidth,x0=e.clientX,grp=wrap.classList.contains("grp");
+    const mv=ev=>{      // 가운데 덩어리일 때는 넓힌 만큼 양쪽으로 나뉘니 두 배로 (손잡이가 마우스를 따라오게), 자리가 다 차면 그대로
+      let w=w0+x0-ev.clientX;if(grp){const x=ev.clientX-r.left;w=r.width+n-2*x;if(w>r.width-n-14)w=r.width-x-7}w=Math.round(w);ui.nsW=Math.max(220,Math.min(600,Math.min(w,r.width-420)));wrap.style.setProperty("--nsw",nsW()+"px")};
     const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);sp.classList.remove("drag");document.body.style.userSelect="";saveUI()};
     document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
   });
