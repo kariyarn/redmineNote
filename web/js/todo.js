@@ -118,7 +118,7 @@ function drawTodoHub(){
   const L=[...G.values()].map(g=>({...g,rows:g.items.filter(show)})).filter(g=>g.rows.length).sort((a,b)=>ord(a)-ord(b)||upd(b).localeCompare(upd(a))),flat=L.flatMap(g=>g.rows);
   let i=0;
   const head=g=>{const d=g.items.filter(o=>o.done).length,n=g.s?null:all.find(x=>x.issue_id===g.id);
-    const t=g.s?`<button type="button" class="tdg-t" data-tdm="${g.s.day}" title="이 메모가 있는 보드로">${NAVICON.memo}<span>${tdCovers(g.s,day)?"오늘 메모":esc(dayLabel(g.s.day))+" 메모"}</span></button>`
+    const t=g.s?`<button type="button" class="tdg-t" data-tdm="${g.s.day}" title="이 메모가 있는 보드로">${NAVICON.memo}<span>${esc(g.s.kind==="todo"&&tdList(g.s.text).title||(tdCovers(g.s,day)?"오늘 메모":dayLabel(g.s.day)+" 메모"))}</span>${g.s.kind==="todo"&&tdList(g.s.text).title?`<small>${tdCovers(g.s,day)?"오늘 메모":esc(dayLabel(g.s.day))}</small>`:""}</button>`
       :`<button type="button" class="tdg-t" data-tdn="${g.id}" title="이 노트 열기" ${n?"":"disabled"}>${TD_NOTE}<span>${n?title(n.subject):"내 노트에 없는 일감"}</span><small>#${g.id}</small></button>`;
     return `<div class="tdg-h">${t}<span class="sp"></span><small>${d}/${g.items.length}</small></div>`};
   c.innerHTML=`<div class="dp-h"><h2>할 일</h2><span class="meta">포스트잇의 체크 항목과 노트의 할 일을 한곳에서 체크해요. 원래 자리에도 똑같이 반영돼요</span></div>

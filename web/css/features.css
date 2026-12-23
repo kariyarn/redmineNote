@@ -102,14 +102,7 @@
 .rmrow .ract{display:flex;gap:10px;align-items:center;margin-top:7px;flex-wrap:wrap}.rmrow .ract a{font-size:var(--fs2)}
 .rmweb{margin:12px 0 4px;text-align:center}.rmweb .meta{margin-top:4px}
 .dp-h{padding:4px 2px 12px}.dp-h h2{margin:0 0 2px}
-.dpf{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px 12px;align-items:start}.dpf>label,.dpf>.dpl{color:var(--sub);font-size:var(--fs3);padding-top:6px}
-.dpf textarea{width:100%;box-sizing:border-box;resize:vertical;font-size:var(--fs4);line-height:1.6;font-family:inherit}.dpf input[type=text]{width:min(100%,24rem);box-sizing:border-box}
-.dpis{max-height:178px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
-.dpi{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;cursor:pointer;min-width:0}.dpi:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
-.dpi .no{flex:none;color:var(--sub);font-size:var(--fs2);font-variant-numeric:tabular-nums}.dpi .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dpi small{flex:none;color:var(--sub);font-size:var(--fs1)}
-.dpmini{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 0}.dpgo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.dpgo .meta{flex:1 1 16rem;min-width:0}
 #dpKind small{font-weight:400}
-@media (max-width:700px){.dpf{grid-template-columns:minmax(0,1fr);gap:4px}}
 #center[data-vw=deploy]>*,#center[data-vw=todo]>*{max-width:900px;margin-left:auto;margin-right:auto}
 /* 할 일 모아보기 (2.48) */
 .tdbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.tdbar .sp,.tdg-h .sp{flex:1}.tdbar .seg small{font-weight:400}

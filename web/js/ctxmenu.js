@@ -13,6 +13,14 @@ const CTX_ITEMS=[      // [키, 이름, 묶음, 보일 때(c), 할 일(c), 메�
     try{const t=await navigator.clipboard.readText();c.edit.focus();if(!document.execCommand("insertText",false,t))throw 0}
     catch(e){c.edit.focus();toast("이 PC의 보안 설정 때문에 메뉴로 붙여넣지 못했어요 — Ctrl+V 로 붙여넣어 주세요",4000)}}],
   ["selectAll","모두 선택","edit",c=>!!c.edit,c=>{c.edit.focus();if(c.edit.select)c.edit.select();else document.execCommand("selectAll")}],
+  ["memoNew","새 메모","memo",c=>c.cork,c=>newSticky({from:memoDay,at:c.at})],
+  ["memoTodo","새 할 일 메모","memo",c=>c.cork,c=>newSticky({from:memoDay,at:c.at,kind:"todo"})],
+  ["memoRange","기간 정해서 새 메모…","memo",c=>c.cork,()=>$("#mNewR").click()],
+  ["memoPins","고정한 메모 보기","memo",c=>c.cork,()=>openPins()],
+  ["memoPin","고정 · 고정 풀기","memo",c=>!!c.stk,c=>c.stk.querySelector('[data-a="pin"]').click(),c=>c.stk._sn.pinned?"고정 풀기":"고정"],
+  ["memoKind","할 일 메모 · 일반 메모로 바꾸기","memo",c=>!!c.stk,c=>stkKind(c.stk._sn),c=>c.stk._sn.kind==="todo"?"일반 메모로 바꾸기":"할 일 메모로 바꾸기"],
+  ["memoColor","메모 색 바꾸기","memo",c=>!!c.stk,c=>{c.stk.classList.add("pick");const b=c.stk.querySelector('[data-a="col"]');if(b)b.focus()}],
+  ["memoDel","메모 삭제","memo",c=>!!c.stk,c=>c.stk.querySelector('[data-a="del"]').click()],
   ["find","통합 검색에서 찾기","sel",c=>c.sel&&!c.edit&&c.sel.trim().length<=60,c=>gsOpen(c.sel.trim())],
   ["noteTab","새 탭에서 열기","note",c=>!!c.note,c=>openNote(c.note,{bg:true})],
   ["noteCopy","#번호 제목 복사","note",c=>!!c.note,c=>{const n=all.find(x=>x.issue_id===c.note);copyText(n?`#${n.issue_id} ${n.subject}`:`#${c.note}`,"복사했어요")}],
@@ -35,9 +43,9 @@ const CTX_ITEMS=[      // [키, 이름, 묶음, 보일 때(c), 할 일(c), 메�
   ["downloads","다운로드 목록","app",()=>true,()=>dlOpen()],
   ["reload","새로 고침","app",()=>true,()=>{try{flushEdits()}catch(e){}location.reload()}],
 ];
-const CTX_GROUPS={edit:"글 칸",sel:"고른 글",note:"일감",link:"링크 · 파일",img:"사진",app:"앱"};
+const CTX_GROUPS={edit:"글 칸",memo:"메모 보드",sel:"고른 글",note:"일감",link:"링크 · 파일",img:"사진",app:"앱"};
 /* 메뉴 키: 메뉴가 떠 있을 때 글자 하나로 바로 고른다 (Slack 처럼, 오른쪽에 보인다). 한 메뉴 안에서 겹치지 않는다 */
-const CTX_ACCEL={undo:"Z",cut:"X",copy:"C",paste:"V",selectAll:"A",find:"F",noteTab:"T",noteCopy:"N",noteRm:"B",noteStar:"G",noteDr:"D",noteHide:"H",
+const CTX_ACCEL={memoNew:"N",memoTodo:"T",memoRange:"P",memoPins:"G",memoPin:"P",memoKind:"T",memoColor:"E",memoDel:"D",undo:"Z",cut:"X",copy:"C",paste:"V",selectAll:"A",find:"F",noteTab:"T",noteCopy:"N",noteRm:"B",noteStar:"G",noteDr:"D",noteHide:"H",
   linkOpen:"O",linkCopy:"L",fileSave:"S",imgSave:"I",imgCopy:"M",downloads:"J",reload:"R"};
 /* 기본 단축키: 원래부터 있는 키(브라우저 편집 키 · 앱 단축키). 메뉴와 설정 표에 보여 주고, 지정한 단축키가 없으면 이것이 그 항목의 단축키 */
 const CTX_DEFKEY={undo:"Ctrl+Z",cut:"Ctrl+X",copy:"Ctrl+C",paste:"Ctrl+V",selectAll:"Ctrl+A",downloads:"Ctrl+J",reload:"F5"};
@@ -93,13 +101,15 @@ function ctxContext(t){      // 그 자리(우클릭한 곳 · 단축키는 마�
   const c={t,edit:ctxEditable(t),sel:ctxSel(),link,linkLocal:local,dl:a&&isDlLink(a)?a:null,
     img:img&&img.complete&&img.naturalWidth?img:null,imgName:img?(img.getAttribute("alt")||decodeURIComponent((img.src.split("name=")[1]||"").split("&")[0])||"image.png"):"",
     note:row?+(row.dataset.id||row.dataset.open)||0:0,row:row&&row.closest("#list")?row:null};
+  c.stk=t.closest&&t.closest("#cork .stk")||null;c.cork=!!t.closest&&!!t.closest("#cork")&&!c.stk;if(c.stk)c.note=0;      // 메모 보드: 빈 곳 / 포스트잇 위
+  if(c.cork&&ctxLastPt){const r=$("#cork").getBoundingClientRect();c.at={x:ctxLastPt[0]-r.left,y:ctxLastPt[1]-r.top}}
   if(c.note&&!all.some(x=>x.issue_id===c.note))c.note=0;
   return c;
 }
 document.addEventListener("contextmenu",e=>{
   if(e.defaultPrevented||e.shiftKey||ui.ctxNative)return;      // 자기 메뉴를 띄운 곳 · Shift+우클릭 · 브라우저 기본 메뉴를 고른 경우
   e.preventDefault();
-  const c=ctxContext(e.target);
+  ctxLastPt=[e.clientX,e.clientY];const c=ctxContext(e.target);
   const items=CTX_ITEMS.filter(([k,,,when])=>ctxOn(k)&&when(c));
   if(!items.length)return;      // 쓸 항목이 없으면 메뉴 없이 (브라우저 메뉴도 막은 채)
   ctxShow(e.clientX,e.clientY,items,c);

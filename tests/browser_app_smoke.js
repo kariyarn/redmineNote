@@ -135,6 +135,22 @@
     check('integrated search finds memos',gs.list.some(x=>x.k==='memo'&&x.id===gm.id)&&$('#gs .gs-prev').textContent.includes('첫 줄')&&!$('#gs .gs-prev .gs-sn b:not(:first-child)'));
     await gsDo(gs.list.find(x=>x.k==='memo'),'');await wait(500);
     check('memo result opens its board',nav==='memo'&&memoDay==='2020-02-03'&&!!document.querySelector('#cork .stk.found[data-id="'+gm.id+'"]'));
+    // 할 일 메모 · 고정한 메모 팝업 · 메모 우클릭 (2.49)
+    const td=await post('/api/sticky',{day:'2020-02-03',kind:'todo',pinned:1,text:'# 제목\n[ ] 하나\n[x] 둘'});
+    setNav('memo');await wait(500);
+    const te=document.querySelector('#cork .stk[data-id="'+td.id+'"]');
+    check('todo sticky shows title and items',te.querySelector('.stk-tt').value==='제목'&&te.querySelectorAll('.tk').length===2&&te.querySelector('.stk-n').textContent==='1/2');
+    te.querySelector('.tk:not(.done) input').click();await stkFlush();
+    check('todo sticky check is saved',(await api('/api/sticky/pinned')).some(r=>r.id===td.id&&r.text==='# 제목\n[x] 하나\n[x] 둘'));
+    await openPins();
+    const pc=document.querySelector('#pinDlg .pincard[data-pid="'+td.id+'"]');
+    check('pinned popup lists the memo inside the box',!!pc&&$('#pinDlg .pin-box').getBoundingClientRect().right>=pc.getBoundingClientRect().right&&pc.querySelectorAll('.tk.done').length===2);
+    pinsClose();
+    const ck=$('#cork').getBoundingClientRect();
+    $('#cork').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:ck.right-20,clientY:ck.bottom-20}));
+    const ctxT=$('.ctxmenu')?$('.ctxmenu').textContent:'';await wait(50);dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    check('board right-click menu closes with Esc',!$('.ctxmenu'));
+    check('board right-click offers new memos',ctxT.includes('새 메모')&&ctxT.includes('새 할 일 메모'));
     // 통합 검색 (Ctrl+Shift+F): 팝업이 열리고 내 노트 · 레드마인 줄이 보이며, Esc 로 닫힌다. 목록 위 내 노트/레드마인 스위치는 없어졌다
     if($('#wdlg.show'))$('#wyes')?.click();await wait(30);     // 처음 켤 때 뜨는 패치 노트 창은 닫고 본다
     check('scope switch is gone',!$('#qscope'));

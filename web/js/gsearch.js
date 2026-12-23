@@ -34,7 +34,7 @@ const gsVaultFields=x=>[["목적",x.purpose],["코드",x.sql],["위치",(x.code_
 
 /* 메모 (2.48): 열 때마다 새로 읽는다. 제목이 없으니 첫 줄을 제목처럼 보이고, 첫 줄에 없는 말이면 그 줄을 보인다 */
 let gsMemos=[];
-const gsMemoLines=s=>(s.text||"").split("\n").map(l=>l.replace(/^\s*(\[[ xX]\]|[-•])\s*/,"").trim()).filter(l=>l&&!l.startsWith("```"));
+const gsMemoLines=s=>(s.text||"").split("\n").map(l=>l.replace(/^\s*(\[[ xX]\]|[-•]|#(?=\s))\s*/,"").trim()).filter(l=>l&&!l.startsWith("```"));
 const gsMemoTitle=(s,q)=>{const L=gsMemoLines(s);return (q&&L.find(l=>l.toLowerCase().includes(q)))||L[0]||"(빈 메모)"};
 async function gsMemoLoad(){try{await stkFlush();gsMemos=await api("/api/sticky/all")}catch(e){console.warn("메모 검색",e)}}
 async function gsMemoGo(s){      // 그 날 보드로 가서 그 포스트잇을 맨 위로 올려 잠깐 표시한다
