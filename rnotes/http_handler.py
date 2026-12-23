@@ -24,7 +24,7 @@ from .fonts import font_files
 from . import downloads as dl
 from .comment_format import image_path
 from .lifecycle import open_or_notify, shutdown
-from .redmine import DEPLOY_PROJECT, check_login, explain, fetch_ids, fetch_linked, my_id, rm_issue, rm_members, rm_statuses, sync
+from .redmine import check_login, explain, fetch_ids, fetch_linked, my_id, rm_issue, rm_members, rm_statuses, sync
 from .rm_deploy import deploy_issues, deploy_state, rm_peek, rm_projects, rm_search
 from .rm_write import do_write, parse_write_request, preview_write, recover_write, refresh_local, rm_attachments, write_info
 from .http_client import open_authenticated
@@ -115,7 +115,7 @@ class Handler(BaseHTTPRequestHandler):
             s = get_settings()
             self.send_json(
                 {
-                    "url": conn.url, "deployProject": DEPLOY_PROJECT,
+                    "url": conn.url,
                     "configured": configured(),
                     "noteCount": note_count(),
                     "write": write_info(),

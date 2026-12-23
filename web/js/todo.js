@@ -106,7 +106,7 @@ async function tdAdd(text,where){      // where: {s} 포스트잇 · {id} 노트
 }
 async function renderTodoHub(){tdJust=new Set();drawTodoHub();await stkFlush();await tdReload()}
 const TD_NOTE=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>`;
-const TD_ST=[["open","남은 것"],["done","끝난 것"],["all","전체"]],TD_SRC=[["all","모두"],["memo","포스트잇"],["note","노트"]];
+const TD_ST=[["open","남은 것"],["done","끝난 것"],["all","전체"]],TD_SRC=[["all","모두"],["memo","메모"],["note","노트"]];
 function drawTodoHub(){
   const c=$("#center");if(view!=="todo")return;
   const keep={y:c.scrollTop,id:document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.tdin:"",v:Object.fromEntries([...c.querySelectorAll("[data-tdin]")].map(i=>[i.dataset.tdin,i.value]))};
@@ -118,16 +118,16 @@ function drawTodoHub(){
   const L=[...G.values()].map(g=>({...g,rows:g.items.filter(show)})).filter(g=>g.rows.length).sort((a,b)=>ord(a)-ord(b)||upd(b).localeCompare(upd(a))),flat=L.flatMap(g=>g.rows);
   let i=0;
   const head=g=>{const d=g.items.filter(o=>o.done).length,n=g.s?null:all.find(x=>x.issue_id===g.id);
-    const t=g.s?`<button type="button" class="tdg-t" data-tdm="${g.s.day}" title="이 메모가 있는 보드로">${NAVICON.memo}<span>${tdCovers(g.s,day)?"오늘 메모":esc(dayLabel(g.s.day))+" 메모"}</span></button>`
+    const t=g.s?`<button type="button" class="tdg-t" data-tdm="${g.s.day}" title="이 메모가 있는 보드로"><i class="pn-c" style="background:${STK[g.s.color]||STK.yellow}"></i><span>${esc(g.s.kind==="todo"&&tdList(g.s.text).title||(tdCovers(g.s,day)?"오늘 메모":pinDay(g.s.day)+" 메모"))}</span>${g.s.kind==="todo"&&tdList(g.s.text).title?`<small>${tdCovers(g.s,day)?"오늘":esc(pinDay(g.s.day))}</small>`:""}</button>`
       :`<button type="button" class="tdg-t" data-tdn="${g.id}" title="이 노트 열기" ${n?"":"disabled"}>${TD_NOTE}<span>${n?title(n.subject):"내 노트에 없는 일감"}</span><small>#${g.id}</small></button>`;
-    return `<div class="tdg-h">${t}<span class="sp"></span><small>${d}/${g.items.length}</small></div>`};
-  c.innerHTML=`<div class="dp-h"><h2>할 일</h2><span class="meta">포스트잇의 체크 항목과 노트의 할 일을 한곳에서 체크해요. 원래 자리에도 똑같이 반영돼요</span></div>
+    return `<div class="tdg-h">${t}<button type="button" class="tdg-a" data-tda="${g.k}" title="여기에 할 일 추가" aria-label="여기에 할 일 추가">＋</button><span class="sp"></span>${d&&st!=="done"?`<small>완료 ${d}</small>`:""}</div>`};
+  c.innerHTML=`<div class="dp-h"><h2>할 일</h2><span class="meta">메모와 노트에 적은 할 일이 모두 모여요. 여기서 체크하면 원래 자리에도 반영돼요</span></div>
     <div class="tdbar"><span class="seg" role="group" aria-label="상태">${TD_ST.map(([k,l])=>`<button type="button" data-tdst="${k}" class="${k===st?"on":""}" aria-pressed="${k===st}">${l} <small>${cnt[k]}</small></button>`).join("")}</span>
       <span class="seg" role="group" aria-label="어디에 적은 것">${TD_SRC.map(([k,l])=>`<button type="button" data-tdsrc="${k}" class="${k===src?"on":""}" aria-pressed="${k===src}">${l}</button>`).join("")}</span><span class="sp"></span>
-      <button type="button" id="tdNew">할 일 포스트잇 만들기</button>${todos.some(t=>t.archived_at)?`<button type="button" id="tdArc" title="노트에서 완료해 보관한 할 일">보관함</button>`:""}</div>
-    <div class="card tdcard"><input type="text" class="tdadd" data-tdin="new" placeholder="할 일 추가 (Enter) · 오늘의 할 일 포스트잇에 적혀요" maxlength="300" aria-label="할 일 추가" autocomplete="off"></div>
-    ${L.map(g=>`<section class="card tdcard" data-tdg="${g.k}">${head(g)}${g.rows.map(o=>`<label class="tdr${o.done?" done":""}"><input type="checkbox" data-tdi="${i++}" ${o.done?"checked":""}><span>${esc(o.text)}</span></label>`).join("")}<input type="text" class="tdadd in" data-tdin="${g.k}" placeholder="여기에 추가 (Enter)" maxlength="${g.s?300:200}" aria-label="여기에 할 일 추가" autocomplete="off"></section>`).join("")
-      ||`<div class="empty tdempty">${st==="done"?"끝난 할 일이 아직 없어요.":cnt.all?"남은 할 일이 없어요.":"할 일이 아직 없어요. 위 칸에 적거나, 메모의 <b>할 일 포스트잇</b> · 노트의 <b>할 일</b>에 적으면 여기에 모여요."}</div>`}`;
+      <button type="button" id="tdNew">할 일 메모 만들기</button>${todos.some(t=>t.archived_at)?`<button type="button" id="tdArc" title="노트에서 완료해 보관한 할 일">보관함</button>`:""}</div>
+    <div class="tdnew"><span aria-hidden="true">＋</span><input type="text" class="tdadd" data-tdin="new" placeholder="오늘 할 일 추가" title="Enter 를 누르면 오늘의 할 일 메모에 적혀요" maxlength="300" aria-label="할 일 추가" autocomplete="off"></div>
+    ${L.map(g=>`<section class="tdsec" data-tdg="${g.k}">${head(g)}${g.rows.map(o=>`<label class="tdr${o.done?" done":""}"><input type="checkbox" data-tdi="${i++}" ${o.done?"checked":""}><span>${esc(o.text)}</span></label>`).join("")}<input type="text" class="tdadd in" data-tdin="${g.k}" ${keep.id===g.k||keep.v[g.k]?"":"hidden"} placeholder="할 일 추가" maxlength="${g.s?300:200}" aria-label="여기에 할 일 추가" autocomplete="off"></section>`).join("")
+      ||`<div class="empty tdempty">${st==="done"?"끝난 할 일이 아직 없어요.":cnt.all?"남은 할 일이 없어요.":"할 일이 아직 없어요. 위 칸에 적거나, 메모의 <b>할 일 메모</b> · 노트의 <b>할 일</b>에 적으면 여기에 모여요."}</div>`}`;
   c.scrollTop=keep.y;
   c.querySelectorAll("[data-tdin]").forEach(x=>{if(keep.v[x.dataset.tdin])x.value=keep.v[x.dataset.tdin];if(keep.id&&x.dataset.tdin===keep.id)x.focus({preventScroll:true})});
   c.querySelectorAll("[data-tdst]").forEach(b=>b.onclick=()=>{ui.tdSt=b.dataset.tdst;tdJust=new Set();saveUI();drawTodoHub()});
@@ -138,6 +138,8 @@ function drawTodoHub(){
   c.querySelectorAll("[data-tdin]").forEach(x=>x.onkeydown=async e=>{
     if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();const v=x.value.trim(),k=x.dataset.tdin;if(!v||x.readOnly)return;x.readOnly=true;
     try{await tdAdd(v,k==="new"?null:k[0]==="m"?{s:{id:+k.slice(1)}}:{id:+k.slice(1)});x.value="";drawTodoHub()}catch(err){toast("더하지 못했어요: "+err.message,4500)}finally{x.readOnly=false}});
+  c.querySelectorAll("[data-tda]").forEach(b=>b.onclick=()=>{const x=c.querySelector(`[data-tdin="${b.dataset.tda}"]`);x.hidden=false;x.focus()});
+  c.querySelectorAll(".tdadd.in").forEach(x=>x.onblur=()=>{if(!x.value.trim()&&!x.readOnly)x.hidden=true});
   $("#tdNew").onclick=()=>newSticky({kind:"todo"});
   if($("#tdArc"))$("#tdArc").onclick=()=>openTodoArchive();
 }

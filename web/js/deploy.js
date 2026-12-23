@@ -1,6 +1,5 @@
-/* ---------- 배포요청: 하루 한 건인 배포요청 일감을 바로 열고, 내가 쓴 배포요청(요청서 본문 · 댓글)을 모아 보고, 오늘 날짜로 초안을 만든다 ----------
-   배포요청 일감은 평소 노트와 똑같이 저장·표시되고(구분 '배포요청'), 댓글도 평소 댓글 쓰기로 쓴다.
-   만들기(2.48)는 초안까지만: 댓글 칸에 넣거나 레드마인의 새 일감 화면을 채워서 열고, 올리기 · 등록은 늘 사람이 누른다. */
+/* ---------- 배포요청: 하루 한 건인 배포요청 일감을 바로 열고, 내가 쓴 배포요청(요청서 본문 · 댓글)을 모아 본다 ----------
+   배포요청 일감은 평소 노트와 똑같이 저장·표시되고(구분 '배포요청'), 댓글도 평소 댓글 쓰기로 쓴다. */
 const deployDate=n=>((n.subject||"").match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||"";
 const isDeployNote=n=>rolesOf(n).includes("배포요청")||(/배포\s*요청/.test(n.subject||"")&&authoredByMe(n));      // 내가 쓴 배포요청서는 다른 경로로 받은 것도 모은다
 const myDeployBody=n=>authoredByMe(n)&&!!(n.desc_raw||n.description||"").trim();   // 내가 쓴 배포요청서: 본문(revision · 커밋 메시지 등)도 모음에 넣는다
@@ -15,84 +14,6 @@ function deployEntries(){
 }
 const DP_KINDS=[["all","전체"],["body","요청서 본문"],["cm","댓글"]];
 const dpKind=()=>DP_KINDS.some(([k])=>k===ui.dpKind)?ui.dpKind:"all";
-/* ---- 배포요청 만들기 (2.48): 날짜 · 일감 · 반영대상을 양식에 채운다 ---- */
-const DP_TPL="- 요청 사유: {일감}\n- 반영대상: {반영대상}";
-const dpTpl=()=>typeof ui.dpTpl==="string"&&ui.dpTpl.trim()?ui.dpTpl:DP_TPL;
-const dpMk={open:false,date:"",ids:null,target:null,text:null,tplOpen:false,found:undefined,seq:0};      // text: 직접 고친 글 (null 이면 양식대로)
-const dpTouched=(n,d)=>(n._pg||[]).some(p=>p.day===d);
-function dpCands(d){      // 고를 일감: 그날 진행 기록을 쓴 것 → 진행 중인 내 일감 (최근에 바뀐 순)
-  const L=all.filter(n=>!isDeployNote(n)&&(dpTouched(n,d)||(isMy(n)&&isActive(n)))).sort((a,b)=>dpTouched(b,d)-dpTouched(a,d)||byUpdDesc(a,b)),pick=new Set(dpMk.ids||[]);
-  const extra=[...pick].filter(i=>!L.some(n=>n.issue_id===i)).map(i=>all.find(n=>n.issue_id===i)).filter(Boolean);
-  return [...extra,...L].slice(0,40);
-}
-function dpFill(){
-  const L=(dpMk.ids||[]).map(i=>all.find(n=>n.issue_id===i)).filter(Boolean).map(n=>`#${n.issue_id} ${n.subject}`);
-  const v={"날짜":dpMk.date,"일감":L.length>1?"\n"+L.map(x=>"  "+x).join("\n"):L[0]||"","반영대상":(dpMk.target||"").trim()};
-  return dpTpl().replace(/\{(날짜|일감|반영대상)\}/g,(_,k)=>v[k]).replace(/[ \t]+$/gm,"");
-}
-const dpText=()=>dpMk.text!=null?dpMk.text:dpFill();
-function dpStart(date,text){
-  dpMk.open=true;dpMk.date=date||todayStr();dpMk.text=text!=null?text:null;dpMk.found=undefined;dpMk.tplOpen=false;
-  dpMk.target=ui.dpTarget||"";dpMk.ids=all.filter(n=>!isDeployNote(n)&&dpTouched(n,dpMk.date)).map(n=>n.issue_id).slice(0,10);
-  drawDpMake();dpLookup();
-  const c=$("#dpMake");if(c)c.scrollIntoView({block:"nearest"});
-}
-async function dpLookup(){      // 그 날 배포요청 일감이 있는지 (읽기만)
-  const my=++dpMk.seq,d=dpMk.date;dpMk.found=undefined;dpFoundPaint();
-  let r;try{const l=await api("/api/rm/deploy?date="+d);r=l.length?l[0]:null}catch(e){r={error:e.message}}
-  if(my!==dpMk.seq)return;dpMk.found=r;dpFoundPaint();
-}
-function dpFoundPaint(){
-  const m=$("#dpFound"),put=$("#dpPut"),nw=$("#dpNew");if(!m)return;const f=dpMk.found;
-  put.hidden=f===null;nw.hidden=f!==null;put.disabled=!f||!!f.error;      // 있으면 댓글로, 없으면 레드마인 새 일감 화면으로
-  m.innerHTML=f===undefined?"그 날 배포요청 일감을 찾는 중…":f===null?`<b>${esc(dpMk.date)}</b> 배포요청 일감이 아직 없어요. 새 일감 화면을 제목과 내용이 채워진 채로 열어 드려요.`
-    :f.error?`배포요청 일감을 찾지 못했어요 (${esc(f.error)}). 글은 복사해서 쓸 수 있어요.`:`<b>#${f.id}</b> ${esc(f.subject)} · 댓글 칸에 넣은 뒤 확인하고 <b>올리기</b>를 누르세요.`;
-}
-function drawDpMake(){
-  const box=$("#dpMake");if(!box)return;
-  if(!dpMk.open){box.hidden=true;box.innerHTML="";return}
-  box.hidden=false;const pick=new Set(dpMk.ids),C=dpCands(dpMk.date);
-  box.innerHTML=`<div class="fhd"><span>배포요청 만들기</span><small>초안만 만들어요 · 올리기는 직접</small><span class="sp"></span><button type="button" class="mini" id="dpX">닫기</button></div>
-    <div class="dpf"><label for="dpMD">날짜</label><div><input type="date" id="dpMD" value="${esc(dpMk.date)}"></div>
-      <span class="dpl">일감</span><div class="dpis" role="group" aria-label="배포할 일감">${C.map(n=>`<label class="dpi"><input type="checkbox" data-dpi="${n.issue_id}" ${pick.has(n.issue_id)?"checked":""}><span class="no">#${n.issue_id}</span><span class="tt">${title(n.subject)}</span>${dpTouched(n,dpMk.date)?`<small>${dpMk.date===todayStr()?"오늘":"그날"} 기록</small>`:""}</label>`).join("")||`<span class="meta">고를 일감이 없어요. 아래 글에 직접 적어 주세요.</span>`}</div>
-      <label for="dpMT">반영대상</label><div><input type="text" id="dpMT" value="${esc(dpMk.target)}" placeholder="예: B/O" autocomplete="off"></div>
-      <label for="dpTx">내용</label><div><textarea id="dpTx" rows="6" spellcheck="false">${esc(dpText())}</textarea>
-        <div class="dpmini"><button type="button" class="mini" id="dpRe" ${dpMk.text==null?"hidden":""}>양식대로 다시 채우기</button><button type="button" class="mini" id="dpTplB" aria-expanded="${dpMk.tplOpen}">양식 고치기</button></div>
-        <div id="dpTplX" ${dpMk.tplOpen?"":"hidden"}><textarea id="dpTplT" rows="4" spellcheck="false" aria-label="배포요청 양식">${esc(dpTpl())}</textarea>
-          <div class="dpmini"><button type="button" class="mini" id="dpTplS">양식 저장</button><button type="button" class="mini" id="dpTplR">처음 양식으로</button><span class="meta"><code class="ic">{날짜}</code> <code class="ic">{일감}</code> <code class="ic">{반영대상}</code> 자리에 값이 들어가요</span></div></div></div></div>
-    <div class="dpgo"><button type="button" class="primary" id="dpPut">댓글 칸에 넣기</button><button type="button" class="primary" id="dpNew" hidden>레드마인 새 일감 화면 열기 ↗</button><button type="button" id="dpCp">글 복사</button><span class="meta" id="dpFound" aria-live="polite"></span></div>`;
-  dpFoundPaint();
-  const tx=$("#dpTx"),refill=()=>{if(dpMk.text==null)tx.value=dpFill()};
-  const edited=()=>{$("#dpRe").hidden=dpMk.text==null};
-  $("#dpX").onclick=()=>{dpMk.open=false;drawDpMake()};
-  $("#dpMD").onchange=e=>{if(!e.target.value)return;dpMk.date=e.target.value;if(dpMk.text==null)dpMk.ids=all.filter(n=>!isDeployNote(n)&&dpTouched(n,dpMk.date)).map(n=>n.issue_id).slice(0,10);drawDpMake();dpLookup()};
-  box.querySelectorAll("[data-dpi]").forEach(c=>c.onchange=()=>{const id=+c.dataset.dpi;dpMk.ids=c.checked?[...dpMk.ids,id]:dpMk.ids.filter(x=>x!==id);refill();if(dpMk.text!=null)toast("직접 고친 글이라 그대로 두었어요 — ‘양식대로 다시 채우기’를 누르면 바뀌어요",3500)});
-  $("#dpMT").oninput=e=>{dpMk.target=e.target.value;refill()};
-  $("#dpMT").onchange=()=>{ui.dpTarget=dpMk.target.trim();saveUI()};
-  tx.oninput=()=>{dpMk.text=tx.value;edited()};
-  $("#dpRe").onclick=()=>{dpMk.text=null;tx.value=dpFill();edited()};
-  $("#dpTplB").onclick=()=>{dpMk.tplOpen=!dpMk.tplOpen;$("#dpTplX").hidden=!dpMk.tplOpen;$("#dpTplB").setAttribute("aria-expanded",dpMk.tplOpen)};
-  const setTpl=v=>{ui.dpTpl=v;saveUI();dpMk.text=null;tx.value=dpFill();$("#dpTplT").value=dpTpl();edited();toast("양식을 바꿨어요 ✓",1800)};
-  $("#dpTplS").onclick=()=>setTpl($("#dpTplT").value);$("#dpTplR").onclick=()=>setTpl("");
-  $("#dpCp").onclick=()=>copyText(dpText(),"배포요청 글을 복사했어요");
-  $("#dpPut").onclick=()=>dpPutDraft();
-  $("#dpNew").onclick=()=>{
-    const q=new URLSearchParams({"issue[subject]":`[운영서버 배포요청 / ${dpMk.date}]`,"issue[description]":commentTextHTML(dpText())});
-    openExternal(`${cfg.url}/projects/${cfg.deployProject||"request-2021"}/issues/new?${q}`);
-  };
-}
-async function dpPutDraft(){      // 그 날 배포요청을 열고 댓글 초안에 넣는다 (올리지는 않는다). 쓰던 초안이 있으면 그 아래에 붙인다
-  const f=dpMk.found,b=$("#dpPut"),text=dpText();if(!f||f.error)return;
-  if(!text.trim()){toast("넣을 내용이 없어요",2200);return}
-  b.disabled=true;b.textContent="여는 중…";
-  try{
-    const r=await post("/api/fetch",{ids:[f.id],role:"배포요청"});await loadAll();
-    if(!r.got.includes(f.id))throw new Error((r.failed[0]||{}).reason||"가져오지 못했어요");
-    const html=cmFormatOf(f.id)==="html",old=draftOf(f.id),add=html?commentTextHTML(text):text;
-    setDraft(f.id,old.trim()?old+(html?"":"\n\n")+add:add);dpMk.open=false;dpMk.text=null;
-    openNote(f.id);toggleCm(true);toast(old.trim()?"쓰던 댓글 아래에 넣었어요 — 확인하고 올리기를 누르세요":"댓글 칸에 넣었어요 — 확인하고 올리기를 누르세요",4500);
-  }catch(e){toast("넣지 못했어요: "+e.message,6000);if($("#dpPut")){$("#dpPut").textContent="댓글 칸에 넣기";dpFoundPaint()}}
-}
 /* 오늘 배포요청 알림: 오늘 날짜의 배포요청 일감이 있으면 메뉴에 로켓. 설정에서 끔 / 켬 / 자동.
    켬 = 앱을 켤 때와 창으로 돌아올 때 확인, 자동 = 거기에 더해 10분마다 확인하고 바뀌면 알려 줌. (읽기만 하고 아무것도 쓰지 않는다)
    모양은 댓글 흐름으로 정한다 (실제 이력: '상태 완료'는 요청이 없는 날에도 찍히고, 완료 뒤에도 요청이 계속 와서 상태로는 알 수 없다):
@@ -133,7 +54,7 @@ async function openDeploy(date){
   const msg=$("#dpMsg");if(msg)msg.textContent="찾는 중…";
   try{
     const list=await api("/api/rm/deploy?date="+date);
-    if(!list.length){if(msg)msg.innerHTML=`<b>${date}</b> 배포요청이 아직 없어요. <b>배포요청 만들기</b>로 초안을 만들 수 있어요.`;else toast(`${date} 배포요청이 아직 없어요`,3000);return}
+    if(!list.length){if(msg)msg.innerHTML=`<b>${date}</b> 배포요청이 아직 없어요. (이 앱은 배포요청 일감을 새로 만들지 않아요)`;else toast(`${date} 배포요청이 아직 없어요`,3000);return}
     const id=list[0].id;
     const r=await post("/api/fetch",{ids:[id],role:"배포요청"});await loadAll();
     if(r.got.includes(id)){toast(`${date} 배포요청(#${id})을 열었어요`,2200);openNote(id)}else if(msg)msg.textContent="가져오지 못했어요: "+((r.failed[0]||{}).reason||"알 수 없음");
@@ -143,19 +64,15 @@ async function renderDeploy(){
   const c=$("#center"),t=todayStr(),ents=deployEntries(),have=new Set(all.map(n=>n.issue_id)),k=dpKind(),cnt={all:ents.length,body:ents.filter(e=>e.body).length};cnt.cm=cnt.all-cnt.body;
   const L=k==="all"?ents:ents.filter(e=>!!e.body===(k==="body"));
   c.innerHTML=`<div class="dp-h"><h2>배포요청</h2><span class="meta">하루에 한 건인 배포요청 일감을 열고, 내가 쓴 요청서와 댓글을 모아 봅니다</span></div>
-   <div class="card dpcard"><div class="row" style="margin:0"><button type="button" class="primary" id="dpMk">오늘 배포요청 만들기</button><button type="button" id="dpToday">오늘 배포요청 열기</button><span class="meta">다른 날</span><input type="date" id="dpDate" value="${t}" aria-label="열어 볼 날짜"><button type="button" id="dpGo">이 날 열기</button></div>
+   <div class="card dpcard"><div class="row" style="margin:0"><button type="button" class="primary" id="dpToday">오늘 배포요청 열기</button><span class="meta">다른 날</span><input type="date" id="dpDate" value="${t}" aria-label="열어 볼 날짜"><button type="button" id="dpGo">이 날 열기</button></div>
      <div class="meta" id="dpMsg" style="margin-top:8px">열면 내 노트로 저장되고 댓글을 쓸 수 있어요. 댓글에 적은 <b>#번호</b> 중 내 노트에 있는 일감에는 진행 기록이 자동으로 남아요.</div></div>
-   <div class="card dpmake" id="dpMake" hidden></div>
    <div class="card"><div class="fhd"><span>내가 쓴 배포요청</span><small>날짜순</small><span class="seg" id="dpKind" role="group" aria-label="보여 줄 것">${DP_KINDS.map(([v,l])=>`<button type="button" data-dpk="${v}" class="${v===k?"on":""}" aria-pressed="${v===k}">${l} <small>${cnt[v]}</small></button>`).join("")}</span><span class="sp"></span><button type="button" class="mini" id="dpBack" title="최근 30일의 배포요청 일감을 한꺼번에 가져와서 내가 쓴 요청서와 댓글을 모읍니다">지난 30일 가져오기</button></div>
-     ${L.map((e,i)=>{const nums=[...new Set([...remoteText(e.j.raw!=null?e.j.raw:e.j.notes).matchAll(/#(\d{3,8})/g)].map(m=>+m[1]))];
-       return `<div class="dpent"><div class="dph"><b>${esc(e.date||"?")}</b><span class="tag${e.body?" 담당자":""}">${e.body?"요청서 본문":"댓글"}</span><span class="meta">${e.body?"":dTime(e.j.created_on)+" · "}${title(e.n.subject).replace(/<[^>]+>/g,"")} (#${e.n.issue_id})</span><span class="sp"></span><button type="button" class="mini" data-dpre="${i}" title="이 글을 오늘 배포요청 초안으로 가져와요">이 글로 만들기</button><button type="button" class="mini" data-dpopen="${e.n.issue_id}">열기</button></div>
+     ${L.map(e=>{const nums=[...new Set([...remoteText(e.j.raw!=null?e.j.raw:e.j.notes).matchAll(/#(\d{3,8})/g)].map(m=>+m[1]))];
+       return `<div class="dpent"><div class="dph"><b>${esc(e.date||"?")}</b><span class="tag${e.body?" 담당자":""}">${e.body?"요청서 본문":"댓글"}</span><span class="meta">${e.body?"":dTime(e.j.created_on)+" · "}${title(e.n.subject).replace(/<[^>]+>/g,"")} (#${e.n.issue_id})</span><span class="sp"></span><button type="button" class="mini" data-dpopen="${e.n.issue_id}">열기</button></div>
          <div class="bubble dpb">${cmBody(e.j)}</div>
          ${nums.length?`<div class="chips">${nums.map(x=>have.has(x)?`<span class="chip" data-dpn="${x}" title="내 노트 열기">#${x}</span>`:`<span class="chip ghost" data-dpadd="${x}" title="가져오기">#${x} ＋</span>`).join("")}</div>`:""}</div>`}).join("")
-       ||`<div class="meta" style="padding:8px 0">${ents.length?`${DP_KINDS.find(x=>x[0]===k)[1]}은 아직 없어요.`:`아직 내가 쓴 배포요청이 없어요. 위에서 만들거나, <b>지난 30일 가져오기</b>를 눌러 보세요.`}</div>`}</div>`;
-  drawDpMake();if(dpMk.open&&dpMk.found===undefined)dpLookup();
-  $("#dpMk").onclick=()=>dpStart(todayStr());
+       ||`<div class="meta" style="padding:8px 0">${ents.length?`${DP_KINDS.find(x=>x[0]===k)[1]}은 아직 없어요.`:`아직 내가 쓴 배포요청이 없어요. <b>지난 30일 가져오기</b>를 눌러 보세요.`}</div>`}</div>`;
   c.querySelectorAll("[data-dpk]").forEach(b=>b.onclick=()=>{ui.dpKind=b.dataset.dpk;saveUI();const y=c.scrollTop;renderDeploy();c.scrollTop=y});
-  c.querySelectorAll("[data-dpre]").forEach(b=>b.onclick=()=>{const e=L[+b.dataset.dpre],old=e.date;dpStart(todayStr(),remoteText(e.j.raw!=null?e.j.raw:e.j.notes).split(old||"\0").join(todayStr()));toast("지난 글을 가져왔어요 — 일감 번호와 내용을 오늘 것으로 고쳐 주세요",3500)});
   $("#dpToday").onclick=()=>openDeploy(todayStr());
   $("#dpGo").onclick=()=>{const d=$("#dpDate").value;if(d)openDeploy(d)};
   $("#dpBack").onclick=async()=>{
