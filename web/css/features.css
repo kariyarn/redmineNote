@@ -189,3 +189,13 @@
 :root .tv-m{display:flex;align-items:center;gap:6px;margin:18px 0 6px;padding:2px 0;border:0;background:none;box-shadow:none;color:var(--sub);font-size:var(--fs3)}:root .tv-m:hover{color:var(--text);background:none}
 .tv-f{flex:none;display:flex;align-items:center;min-height:32px;padding:8px 12px 8px 20px;border-top:1px solid var(--line);font-size:var(--fs3);color:var(--sub)}.tv-f b{color:var(--text)}.tv-f .sp{flex:1}
 :root .ls-head .ls-tv{display:grid;place-items:center;padding:0}.ls-head .ls-tv+.ls-btn{margin-left:0}
+
+/* 끌어서 순서 바꾸기 (2.51): 올리면 왼쪽 여백에 점 손잡이, 끄는 줄은 옅게 칠한다 */
+.tks .tk:not(:only-child),.tdr,.todo-list .todo-i,.tdg-h{position:relative}
+.tks .tk:not(:only-child)::before,.tdr::before,.todo-list .todo-i:not(:only-child)::before,.tdsec:not(:only-child)>.tdg-h::before{content:"";position:absolute;left:-11px;top:0;bottom:0;width:6px;margin:auto 0;height:11px;opacity:0;background:radial-gradient(circle,currentColor 1px,transparent 1.2px) 0 0/3px 4px;cursor:grab}
+.tdr::before,.tdg-h::before{left:-14px!important}.tdr:only-of-type::before{display:none}.todo-list .todo-i:not(:only-child)::before{left:-5px}
+.tks .tk:hover::before,.tdr:hover::before,.todo-list .todo-i:hover::before,.tdsec>.tdg-h:hover::before{opacity:.5}
+.sorting-on,.sorting-on *{cursor:grabbing!important;user-select:none!important}
+.sorting{background:color-mix(in srgb,currentColor 9%,transparent)!important;border-radius:6px}.tdsec.sorting{box-shadow:0 0 0 6px color-mix(in srgb,currentColor 9%,transparent)}
+.tdr{cursor:default}.tdr>span{flex:1;cursor:text}:root .tdr-x{flex:none;border:0;background:none;box-shadow:none;padding:0 6px;min-height:0;line-height:1.5;color:var(--sub);opacity:0;cursor:pointer}.tdr:hover .tdr-x,:root .tdr-x:focus-visible{opacity:1}:root .tdr-x:hover{color:var(--text);background:none}@media (hover:none){:root .tdr-x{opacity:1}}
+:root .tdr .td-e{flex:1;min-width:0;height:auto;margin:-1px 0;padding:0 6px;font-size:var(--fs4);line-height:1.5;border-radius:4px}

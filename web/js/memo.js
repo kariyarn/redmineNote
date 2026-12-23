@@ -233,6 +233,8 @@ function mkSticky(sn){
     tt.oninput=()=>{const L=tdList(sn.text);L.title=tdOne(tt.value);sn.text=tdText(L);stkLater(sn)};
     tt.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();el.querySelector(".stk-add").focus()}};
   }
+  if(todo)dragSort(vw,{sel:".tks .tk",skip:"input,button",again:()=>vw.querySelectorAll(".tks .tk"),drop:(r,rows)=>{      // 남은 할 일의 순서 (2.51)
+    const L=tdList(sn.text),ord=sortMerge(L.items.map(x=>x.i),rows.map(x=>+x.dataset.i));L.items=ord.map(i=>L.items[i]);putTodo(L)}});
   const showView=()=>{   // 체크 줄이 있으면, 편집 중이 아닐 때 체크박스로 보여 준다
     if(todo){drawTodo();return}
     if(hasChk(sn.text)){vw.innerHTML=chkHtml(sn.text);vw.hidden=false;ed.hidden=true}else{vw.hidden=true;ed.hidden=false}
@@ -252,7 +254,7 @@ function mkSticky(sn){
     if(cb){sn.text=toggleChk(sn.text,+cb.dataset.k);edInit(ed,sn.text);showView();stkLater(sn);return}
     if(e.target.closest(".cbw"))return;e.preventDefault();showEdit();      // 글자를 누르면 고치기만 (체크는 네모를 눌러야 바뀐다)
   });
-  el.addEventListener("focusout",e=>{if(!el.contains(e.relatedTarget))setTimeout(()=>{showView();if(todo&&el.isConnected)el._grow()},0)});
+  el.addEventListener("focusout",e=>{if(!el.contains(e.relatedTarget))setTimeout(()=>{if(todo&&el.contains(document.activeElement))return;showView();if(todo&&el.isConnected)el._grow()},0)});
   const grow=()=>{   // 글 양에 맞춰 높이를 늘리고 줄인다: 처음 크기(또는 직접 바꾼 크기) ~ STK_GROW 사이에서만 (사진이 있는 메모는 그대로)
     if((ed.hidden&&!todo)||el.classList.contains("hasimg"))return;
     if(sn._base==null)sn._base=sn.h;
@@ -293,7 +295,7 @@ function mkSticky(sn){
   };
   drag(el.querySelector(".stk-h"),(o,dx,dy)=>{sn.x=o.x+dx;sn.y=o.y+dy;clampSn(sn)},true);   // 보드 밖으로는 못 나간다 (포인터만 달력으로 나갈 수 있다)
   el.addEventListener("pointerdown",e=>{   // 편집 중이 아닌 포스트잇은 어디를 잡아도 끌어서 옮긴다 (끌지 않고 그냥 누르면 예전처럼 편집이 시작된다)
-    if(e.button!==0||e.target.closest(".stk-h,.stk-rs,.stk-ad,button,i,input,a"))return;
+    if(e.button!==0||e.target.closest(".stk-h,.stk-rs,.stk-ad,.tks .tk:not(:only-child),button,i,input,a"))return;
     if(ed.contains(document.activeElement))return;        // 편집 중에는 글자 선택·커서 이동을 방해하지 않는다
     const intoEd=!!e.target.closest(".stk-t");
     e.preventDefault();
@@ -512,7 +514,7 @@ async function openPins(){
   pinsClose();pinQ="";pinJust=new Set();await stkFlush();await loadPins();pinsClose();
   const d=document.createElement("div");d.id="pinDlg";d.className="gs-back show";
   d.innerHTML=`<div class="pn-box" role="dialog" aria-modal="true" aria-label="고정한 메모"><div class="pn-top"><b>고정한 메모</b><small id="pinCnt"></small><span class="sp"></span><input id="pinQ" placeholder="찾기" autocomplete="off" spellcheck="false" aria-label="고정한 메모에서 찾기"><button type="button" class="icon pn-x" title="닫기 (Esc)" aria-label="닫기">✕</button></div><div class="pn-g" id="pinG"></div></div>`;
-  d.querySelector(".pn-box").style.setProperty("--n",Math.max(2,Math.min(4,memoPins.length)));      // 장수에 맞춘 너비: 두 장이면 좁게, 넷부터 한 줄에 네 장
+  d.querySelector(".pn-box").style.setProperty("--n",Math.max(3,Math.min(4,memoPins.length)));      // 너비: 적어도 세 장 자리, 넷부터 한 줄에 네 장까지만. 높이는 CSS 의 min/max
   document.body.appendChild(d);d.onmousedown=e=>{if(e.target===d){e.preventDefault();pinsClose()}};
   d.querySelector(".pn-x").onclick=pinsClose;const q=d.querySelector("#pinQ");q.oninput=()=>{pinQ=q.value.trim().toLowerCase();drawPins()};
   addEventListener("keydown",pinsKey,true);drawPins();q.focus({preventScroll:true});

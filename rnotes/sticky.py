@@ -129,7 +129,7 @@ def sticky_todos():
 
 
 def sticky_check(d):
-    """할 일 화면에서 한 줄만 바꾼다: 체크({k, text, done}) 또는 추가({add}). 그 사이 글이 바뀌었으면 거절한다."""
+    """할 일 화면에서 한 줄만 바꾼다: 체크({k, text, done}) · 추가({add}) · 고치기({k, text, set}) · 지우기({k, text, del}) · 순서({order: 지금 번호를 새 순서로, was: 지금 글}) · 지운 것 되돌리기({restore: 예전 글, was: 지금 글}). 그 사이 글이 바뀌었으면 거절한다."""
     now = datetime.datetime.now().isoformat(timespec="seconds")
     with db() as c:
         r = c.execute("SELECT * FROM sticky WHERE id=?", (d.get("id"),)).fetchone()
@@ -141,13 +141,34 @@ def sticky_check(d):
             if not item:
                 raise ValueError("내용이 비어 있어요")
             text = (text.rstrip("\n") + "\n" if text.strip() else "") + "[ ] " + item
+        elif "restore" in d:
+            if d.get("was") != text or not isinstance(d["restore"], str):
+                raise ValueError("그 사이 메모가 바뀌어서 되돌리지 못했어요")
+            text = d["restore"]
+        elif "order" in d:       # 체크 줄끼리만 자리를 바꾼다 (제목 · 보통 글 · 코드 상자는 그 줄에 그대로)
+            items, order = check_lines(text), d.get("order")
+            if d.get("was") != text or not isinstance(order, list) or any(type(x) is not int for x in order) or sorted(order) != list(range(len(items))):
+                raise ValueError("그 사이 메모가 바뀌었어요. 다시 불러왔어요")
+            lines = text.split("\n")
+            old = [lines[x[0]] for x in items]
+            for x, k in zip(items, order):
+                lines[x[0]] = old[k]
+            text = "\n".join(lines)
         else:
             items, k = check_lines(text), d.get("k")
             if not isinstance(k, int) or not 0 <= k < len(items) or items[k][3] != d.get("text"):
                 raise ValueError("그 사이 메모가 바뀌었어요. 다시 불러왔어요")
-            no, ind, _, body = items[k]
+            no, ind, was_done, body = items[k]
             lines = text.split("\n")
-            lines[no] = f"{ind}[{'x' if d.get('done') else ' '}] {body}"
+            if d.get("del"):
+                del lines[no]
+            elif "set" in d:
+                body = " ".join(str(d.get("set") or "").split())[:500]
+                if not body:
+                    raise ValueError("내용이 비어 있어요")
+                lines[no] = f"{ind}[{'x' if was_done else ' '}] {body}"
+            else:
+                lines[no] = f"{ind}[{'x' if d.get('done') else ' '}] {body}"
             text = "\n".join(lines)
         if len(text) > 20000:
             raise ValueError("메모가 너무 길어요")

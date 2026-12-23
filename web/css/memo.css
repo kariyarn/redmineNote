@@ -176,9 +176,9 @@ html[data-design=v2] .memo-h #mCalBtn .cal-l{display:none}
 .tk-fold i{flex:none;width:16px;height:16px;display:grid;place-content:center}.tk-fold i::before{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}.tk-fold[aria-expanded=true] i::before{transform:rotate(45deg)}
 .pn-c{flex:none;width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}   /* 할 일 화면의 메모 색 */
 /* 고정한 메모 팝업: 포스트잇을 그대로 펼쳐 놓는다. 높이는 내용만큼 */
-.pn-box{display:flex;flex-direction:column;width:min(calc(var(--n)*232px + 40px),94vw);min-width:min(480px,94vw);max-height:86vh;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,.24);overflow:hidden}
+.pn-box{display:flex;flex-direction:column;width:min(calc(var(--n)*232px + 40px),94vw);min-height:min(480px,86vh);max-height:min(720px,86vh);background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,.24);overflow:hidden}
 .pn-top{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px 4px 20px}.pn-top b{font-size:var(--fs5)}.pn-top small{color:var(--sub);font-size:var(--fs3)}.pn-top .sp{flex:1}:root .pn-top input{width:150px;font-size:var(--fs3)}
-.pn-g{overflow:auto;padding:12px 20px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.pn-g{flex:1;min-height:0;align-content:start;overflow:auto;padding:12px 20px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .pn{--cb:#5d543c;--cbk:var(--sc);--sub:#655b41;display:flex;flex-direction:column;min-width:0;min-height:130px;background:var(--sc);color:#2b2618;border:1px solid rgba(0,0,0,.09);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer}
 .pn:hover{border-color:rgba(0,0,0,.28)}:root .pn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pn-b{flex:1;padding:12px 14px 4px;max-height:300px;overflow:auto;font-size:var(--fs4);line-height:1.55;overflow-wrap:anywhere;word-break:keep-all}.pn.memo .pn-b{white-space:pre-wrap}.pn-b p{margin:0}
