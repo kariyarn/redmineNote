@@ -691,6 +691,10 @@ class Handler(BaseHTTPRequestHandler):
                         cur = c.execute("UPDATE todos SET archived_at=? WHERE issue_id=? AND done=1 AND archived_at IS NULL",
                                         (now, d["issue_id"]))
                         return self.send_json({"ok": True, "n": cur.rowcount, "archived_at": now})
+                    if isinstance(d.get("order"), list):  # 끌어서 바꾼 순서: 이 노트의 항목만
+                        for i, tid in enumerate(d["order"]):
+                            c.execute("UPDATE todos SET pos=? WHERE id=? AND issue_id=?", (i + 1, tid, d.get("issue_id")))
+                        return self.send_json({"ok": True})
                     if d.get("clear_done"):  # (예전 방식) 완료한 항목 영구 삭제 — 화면에서는 더 쓰지 않는다
                         c.execute("DELETE FROM todos WHERE issue_id=? AND done=1", (d["issue_id"],))
                         return self.send_json({"ok": True})

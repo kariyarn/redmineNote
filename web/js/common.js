@@ -1,4 +1,38 @@
 /* ---------- 공용 부품 (같은 일은 어디서나 똑같이) ---------- */
+/* 줄을 잡고 위아래로 끌어 순서 바꾸기 (2.51). 같은 부모 안의 형제끼리만. 5px 넘게 움직여야 끌기라서 누르기(체크 · 고치기 · 열기)는 그대로다.
+   sel 줄 · handle 잡는 곳(없으면 줄 전체) · skip 잡으면 안 되는 곳 · drop(줄, 새 순서의 줄들) · again() 다시 그린 뒤의 줄들(키보드로 옮긴 뒤 포커스를 돌려준다)
+   마우스 · 펜만 (손가락은 스크롤). 키보드는 줄 안에 포커스를 두고 Alt+↑ ↓. 끄는 중 Esc = 취소 */
+function dragSort(root,{sel,handle,skip="input,textarea",drop,again}){
+  const rowsOf=r=>[...r.parentElement.children].filter(x=>x.matches(sel));
+  const near=(r,d)=>{const l=rowsOf(r);return l[l.indexOf(r)+d]};
+  root.addEventListener("pointerdown",e=>{
+    if(e.button!==0||e.pointerType==="touch"||e.target.closest(skip))return;
+    const r=e.target.closest(sel);if(!r||!root.contains(r)||(handle&&!e.target.closest(handle))||rowsOf(r).length<2)return;
+    const was=rowsOf(r),after=was.map(x=>x.nextSibling),y0=e.clientY;let on=false,y=y0,raf=0;
+    let sc=r.parentElement;while(sc&&!(sc.scrollHeight>sc.clientHeight+1&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;
+    const place=()=>{let p,n;
+      while((p=near(r,-1))&&y<p.getBoundingClientRect().top+p.offsetHeight/2)p.before(r);
+      while((n=near(r,1))&&y>n.getBoundingClientRect().top+n.offsetHeight/2)n.after(r)};
+    const tick=()=>{raf=0;if(!on||!sc)return;const b=sc.getBoundingClientRect(),d=y<b.top+36?-8:y>b.bottom-36?8:0;if(d){const t=sc.scrollTop;sc.scrollTop+=d;if(sc.scrollTop!==t){place();raf=requestAnimationFrame(tick)}}};
+    const mv=ev=>{
+      if(!r.isConnected){end();return}
+      y=ev.clientY;if(!on){if(Math.abs(y-y0)<5)return;on=true;r.classList.add("sorting");document.body.classList.add("sorting-on");getSelection().removeAllRanges()}
+      ev.preventDefault();place();if(!raf)raf=requestAnimationFrame(tick)};
+    const end=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",cancel);removeEventListener("keydown",key,true);if(raf)cancelAnimationFrame(raf);r.classList.remove("sorting");document.body.classList.remove("sorting-on");
+      if(on){const no=ev=>{ev.preventDefault();ev.stopPropagation()};addEventListener("click",no,{capture:true,once:true});setTimeout(()=>removeEventListener("click",no,true),0)}};      // 놓을 때 따라오는 클릭은 버린다
+    const up=()=>{const moved=on&&r.isConnected&&rowsOf(r).some((x,i)=>x!==was[i]);end();if(moved)drop(r,rowsOf(r))};
+    const cancel=()=>{const back=on&&r.isConnected;end();if(back)for(let i=was.length-1;i>=0;i--)was[i].parentElement.insertBefore(was[i],after[i])};
+    const key=ev=>{if(on&&ev.key==="Escape"){ev.preventDefault();ev.stopPropagation();cancel()}};
+    addEventListener("pointermove",mv,{passive:false});addEventListener("pointerup",up);addEventListener("pointercancel",cancel);addEventListener("keydown",key,true);
+  });
+  root.addEventListener("keydown",e=>{
+    if(!e.altKey||e.ctrlKey||e.shiftKey||(e.key!=="ArrowUp"&&e.key!=="ArrowDown"))return;
+    const r=e.target.closest(sel);if(!r||!root.contains(r)||(handle&&!e.target.closest(handle)))return;e.preventDefault();e.stopPropagation();
+    const up=e.key==="ArrowUp",o=near(r,up?-1:1);if(!o)return;up?o.before(r):o.after(r);const l=rowsOf(r),i=l.indexOf(r);
+    Promise.resolve(drop(r,l)).then(()=>{const x=again&&again(r)[i],f=x&&(x.querySelector("input,button")||x);if(f)f.focus({preventScroll:true})});
+  });
+}
+const sortMerge=(full,vis)=>{const s=new Set(vis),q=[...vis];return full.map(x=>s.has(x)?q.shift():x)};      // 보이는 것만 새 순서로, 숨은 것(완료 · 다른 묶음)은 제자리
 const CHEV_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 const chev=open=>`<span class="chev ${open?"open":""}">${CHEV_SVG}</span>`;                           // 펼침 화살표: 모든 접는 곳이 같은 모양
 /* 레드마인 API 의 시각은 UTC(…Z)로 온다. 보여 줄 때는 항상 내 PC 시간대(한국)로 바꾼다. 저장 원본은 그대로 둔다. 날짜만 있는 값(2026-10-06)은 바꾸지 않는다. */

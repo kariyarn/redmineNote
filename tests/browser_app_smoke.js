@@ -100,10 +100,18 @@
     const tdId=all[0].issue_id,tdName='할 일 '+ui.design;
     const tdNote=await post('/api/todo',{issue_id:tdId,text:tdName+' 노트'}),tdMemo=await post('/api/sticky',{day:todayStr(),kind:'todo',text:'[ ] '+tdName+' 메모'});
     await loadAll();setNav('todo');await wait(300);
-    const tdBox=t=>[...document.querySelectorAll('#center .tdr')].find(r=>r.textContent.trim()===t)?.querySelector('input');
+    const tdBox=t=>[...document.querySelectorAll('#center .tdr')].find(r=>r.querySelector('span').textContent.trim()===t)?.querySelector('input');
     check('todo hub gathers memo and note items',!!tdBox(tdName+' 노트')&&!!tdBox(tdName+' 메모'));
     tdBox(tdName+' 메모').click();await wait(250);tdBox(tdName+' 노트').click();await wait(250);
     check('todo hub writes back to the memo',(await api('/api/sticky?day='+todayStr())).find(x=>x.id===tdMemo.id)?.text==='[x] '+tdName+' 메모');
+    {const row=t=>[...document.querySelectorAll('#center .tdr')].find(r=>r.querySelector('span')?.textContent.trim()===t),memoTx=async()=>(await api('/api/sticky?day='+todayStr())).find(x=>x.id===tdMemo.id)?.text;
+     await post('/api/sticky/check',{id:tdMemo.id,add:tdName+' 둘'});await tdReload();
+     row(tdName+' 둘').querySelector('span').click();const e=$('#center .td-e');e.value=tdName+' 고침';e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await wait(200);
+     check('todo hub edits an item in place',(await memoTx())?.endsWith('\n[ ] '+tdName+' 고침')&&!!row(tdName+' 고침'));
+     row(tdName+' 고침').querySelector('input').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true}));await wait(200);
+     check('todo hub reorders and saves',(await memoTx())?.startsWith('[ ] '+tdName+' 고침\n'));
+     row(tdName+' 고침').querySelector('.tdr-x').click();await wait(200);const gone=await memoTx();$('.tundo')?.click();await wait(250);
+     check('todo hub deletes with undo',gone==='[x] '+tdName+' 메모'&&(await memoTx())?.startsWith('[ ] '+tdName+' 고침\n'))}
     check('todo hub writes back to the note',(await api('/api/todos')).find(x=>x.id===tdNote.id)?.done===1);
     check('checked items stay visible until leaving',tdBox(tdName+' 메모')?.checked===true);
     // 메모 보드는 화면보다 커지지 않는다 (탭 줄이 있어도)
