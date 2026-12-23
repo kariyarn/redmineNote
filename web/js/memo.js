@@ -166,6 +166,7 @@ function tdList(text){
   return out;
 }
 const tdText=L=>(L.title?[`# ${L.title}`]:[]).concat(L.items.map(x=>`[${x.done?"x":" "}] ${x.text}`)).join("\n");
+const stkDoneOpen=new Set();      // ‘완료’를 펼쳐 둔 메모
 function stkKind(sn){      // 일반 메모 ↔ 할 일 메모
   if(sn.kind==="todo"){sn.kind="";sn.text=sn.text.replace(/^# /,"")}
   else{
@@ -199,13 +200,13 @@ function mkSticky(sn){
   const place=()=>{const p=inBoard(sn);
     el.style.left=p.x+"px";el.style.top=p.y+"px";el.style.width=p.w+"px";el.style.height=p.h+"px";
     el.style.zIndex=(sn.pinned?100000:0)+(sn.z||1);el.style.setProperty("--sc",STK[sn.color]||STK.yellow)};
-  el.innerHTML=`<div class="stk-h"><span class="stk-grab" title="잡고 끌어서 옮기기">⠿</span>${sn.kind==="todo"?`<input type="text" class="stk-tt" placeholder="할 일" maxlength="60" aria-label="할 일 메모 제목" title="눌러서 제목 쓰기 · 왼쪽 메뉴의 ‘할 일’에서 모아 볼 수 있어요" autocomplete="off" spellcheck="false"><small class="stk-n"></small>`:""}${sn.until?`<span class="stk-until" title="노출 기간 ${sn.day} ~ ${sn.until} (📅 로 바꿀 수 있어요)">${sn.day.slice(5)}~${sn.until.slice(5)}</span>`:""}${sn.remind_time?`<span class="stk-until stk-bell" data-a="alarm" title="${sn.until?(sn.alarm_dates&&sn.alarm_dates.length?`고른 ${sn.alarm_dates.length}일에만 `:"기간의 평일 "):""}${sn.remind_time} 에 알려요 (눌러서 바꾸기)">🔔${sn.remind_time}${sn.alarm_dates&&sn.alarm_dates.length?`<small>·${sn.alarm_dates.length}일</small>`:""}</span>`:""}
+  el.innerHTML=`<div class="stk-h"><span class="stk-grab" title="잡고 끌어서 옮기기">⠿</span>${sn.kind==="todo"?`<input type="text" class="stk-tt" placeholder="할 일" maxlength="60" aria-label="할 일 메모 제목" title="눌러서 제목 쓰기 · 왼쪽 메뉴의 ‘할 일’에서 모아 볼 수 있어요" autocomplete="off" spellcheck="false">`:""}${sn.until?`<span class="stk-until" title="노출 기간 ${sn.day} ~ ${sn.until} (📅 로 바꿀 수 있어요)">${sn.day.slice(5)}~${sn.until.slice(5)}</span>`:""}${sn.remind_time?`<span class="stk-until stk-bell" data-a="alarm" title="${sn.until?(sn.alarm_dates&&sn.alarm_dates.length?`고른 ${sn.alarm_dates.length}일에만 `:"기간의 평일 "):""}${sn.remind_time} 에 알려요 (눌러서 바꾸기)">🔔${sn.remind_time}${sn.alarm_dates&&sn.alarm_dates.length?`<small>·${sn.alarm_dates.length}일</small>`:""}</span>`:""}
       <span class="stk-colors">${Object.keys(STK).map(k=>`<i data-c="${k}" style="background:${STK[k]}" title="색 바꾸기"></i>`).join("")}</span><span class="sp"></span>
       <button type="button" data-a="col" class="colb" title="색 바꾸기 (누르면 이 줄에서 색을 골라요)">🎨</button>
       <button type="button" data-a="chk" ${sn.kind==="todo"?"hidden":""} title="체크 항목 추가 (줄 처음에 [ ] 를 쳐도 바로 체크박스가 돼요 · Enter = 다음 항목)">☑</button><button type="button" data-a="bl" class="blb" ${sn.kind==="todo"?"hidden":""} title="불릿 추가 (줄 처음에 - 를 쳐도 돼요 · Enter = 다음 항목)">•</button>
       <button type="button" data-a="pin" class="pinb" title="고정 (맨 위에 두고, 자동 배치에서 움직이지 않아요)">📌</button>
       <button type="button" data-a="range" title="노출 기간 정하기: 시작일~종료일의 매일 보드에 계속 보여요">📅</button><button type="button" data-a="alarm" title="알림 설정: 정한 날짜(기간이면 매일) 그 시각에 알려요 · 메모를 사이드바 달력으로 끌어다 놓아도 돼요">🔔</button>${sn.day!==todayStr()&&!(sn.until&&sn.until>=todayStr()&&sn.day<=todayStr())?`<button type="button" data-a="today" title="오늘 보드로 옮기기">→오늘</button>`:""}<button type="button" data-a="del" title="삭제 (바로 되돌릴 수 있어요)">✕</button></div>
-    ${sn.kind==="todo"?`<div class="stk-pg"><i></i></div>`:""}<div class="stk-imgs"></div><div class="stk-v" hidden></div><div class="rte stk-t" data-ph="메모 (스샷은 Ctrl+V 로 붙여요)"></div>${sn.kind==="todo"?`<label class="stk-ad"><span aria-hidden="true">＋</span><input type="text" class="stk-add" placeholder="할 일 추가" maxlength="300" aria-label="할 일 추가 (Enter)" autocomplete="off"></label>`:""}<div class="stk-rs" title="끌어서 크기 바꾸기"></div>`;
+    <div class="stk-imgs"></div><div class="stk-v" hidden></div><div class="rte stk-t" data-ph="메모 (스샷은 Ctrl+V 로 붙여요)"></div>${sn.kind==="todo"?`<label class="stk-ad"><span aria-hidden="true">＋</span><input type="text" class="stk-add" placeholder="할 일 추가" maxlength="300" aria-label="할 일 추가 (Enter)" autocomplete="off"></label>`:""}<div class="stk-rs" title="끌어서 크기 바꾸기"></div>`;
   place();el._sn=sn;el._place=place;
   stkImgs(sn,el);
   el.addEventListener("paste",e=>{const f=clipImg(e.clipboardData);if(!f)return;e.preventDefault();e.stopPropagation();stkAddImg(sn,f,el)},true);   // 사진이 든 붙여넣기만 가로챈다 (글은 편집기가 그대로)
@@ -214,20 +215,20 @@ function mkSticky(sn){
   const ed=el.querySelector(".stk-t"),vw=el.querySelector(".stk-v");edInit(ed,sn.text);
   const todo=sn.kind==="todo";
   /* 할 일 메모 (2.49): 글 편집기를 쓰지 않는다. 한 줄씩 체크 · 고치기 · 지우기. 끝난 것은 아래로 모은다 (저장된 순서는 그대로) */
-  const drawTodo=()=>{
-    const L=tdList(sn.text),d=L.items.filter(x=>x.done),o=L.items.filter(x=>!x.done),tt=el.querySelector(".stk-tt"),row=x=>`<div class="tk${x.done?" done":""}" data-i="${x.i}"><input type="checkbox" ${x.done?"checked":""} aria-label="${esc(x.text)}"><span class="tk-t" title="눌러서 고치기">${esc(x.text)}</span><button type="button" class="tk-x" title="이 줄 지우기" aria-label="지우기">✕</button></div>`;
+  const drawTodo=()=>{      // 남은 것 → 추가 칸 → 완료(접어 둔다. 펼친 메모는 앱을 켠 동안 기억)
+    const L=tdList(sn.text),d=L.items.filter(x=>x.done),o=L.items.filter(x=>!x.done),tt=el.querySelector(".stk-tt"),row=x=>`<div class="tk${x.done?" done":""}" data-i="${x.i}"><input type="checkbox" ${x.done?"checked":""} aria-label="${esc(x.text)}"><span class="tk-t" title="눌러서 고치기">${esc(x.text)}</span><button type="button" class="tk-x" title="이 줄 지우기" aria-label="지우기">✕</button></div>`,open=stkDoneOpen.has(sn.id);
     if(document.activeElement!==tt)tt.value=L.title;
-    el.querySelector(".stk-n").textContent=L.items.length?`${d.length}/${L.items.length}`:"";
-    el.querySelector(".stk-pg i").style.width=L.items.length?d.length/L.items.length*100+"%":"0";
-    ed.hidden=true;vw.hidden=false;const y=vw.scrollTop;vw.innerHTML=o.map(row).join("")+(d.length&&o.length?`<div class="tk-sep">끝난 것 ${d.length}</div>`:"")+d.map(row).join("");vw.scrollTop=y;
+    ed.hidden=true;vw.hidden=false;const y=vw.scrollTop;vw.querySelector(".tks").innerHTML=o.map(row).join("");
+    vw.querySelector(".tkd").innerHTML=d.length?`<button type="button" class="tk-fold" aria-expanded="${open}"><i></i>완료 ${d.length}</button>${open?d.map(row).join(""):""}`:"";vw.scrollTop=y;
   };
-  const putTodo=(L,o={})=>{sn.text=tdText(L);drawTodo();grow();stkLater(sn);if(o.end)vw.scrollTop=vw.scrollHeight};
+  const putTodo=L=>{sn.text=tdText(L);drawTodo();grow();stkLater(sn)};
   const editTodo=t=>{      // 그 줄만 입력칸으로: Enter · 다른 곳 누르기 = 저장, Esc = 그대로, 비우면 지우기
     const i=+t.parentElement.dataset.i,was=tdList(sn.text).items[i].text,inp=document.createElement("input");inp.type="text";inp.className="tk-e";inp.maxLength=300;inp.value=was;t.replaceWith(inp);inp.focus();
     let fin=false;const end=save=>{if(fin)return;fin=true;const L=tdList(sn.text),v=tdOne(inp.value);if(save&&L.items[i]&&v!==was){if(v)L.items[i].text=v;else L.items.splice(i,1);putTodo(L)}else drawTodo()};
     inp.onblur=()=>end(true);inp.onkeydown=e=>{if(e.isComposing)return;if(e.key==="Enter"){e.preventDefault();e.stopPropagation();end(true)}else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();end(false)}};
   };
   if(todo){
+    vw.innerHTML='<div class="tks"></div><div class="tkd"></div>';vw.insertBefore(el.querySelector(".stk-ad"),vw.lastChild);
     const tt=el.querySelector(".stk-tt");
     tt.oninput=()=>{const L=tdList(sn.text);L.title=tdOne(tt.value);sn.text=tdText(L);stkLater(sn)};
     tt.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();el.querySelector(".stk-add").focus()}};
@@ -240,6 +241,7 @@ function mkSticky(sn){
   showView();
   vw.addEventListener("click",e=>{
     if(todo){
+      if(e.target.closest(".tk-fold")){stkDoneOpen.has(sn.id)?stkDoneOpen.delete(sn.id):stkDoneOpen.add(sn.id);drawTodo();grow();return}
       const r=e.target.closest(".tk");if(!r){if(!e.target.closest("input"))el.querySelector(".stk-add").focus();return}
       const L=tdList(sn.text),i=+r.dataset.i;if(!L.items[i])return;
       if(e.target.matches("input[type=checkbox]")){L.items[i].done=e.target.checked;putTodo(L)}
@@ -272,7 +274,7 @@ function mkSticky(sn){
   },true);
   const add=el.querySelector(".stk-add");
   if(add){
-    const put=t=>{const L=tdList(sn.text),n=tdList(t).items;if(!n.length)return;L.items.push(...n);add.value="";putTodo(L);const last=[...vw.querySelectorAll(".tk:not(.done)")].pop();if(last)last.scrollIntoView({block:"nearest"})};
+    const put=t=>{const L=tdList(sn.text),n=tdList(t).items;if(!n.length)return;L.items.push(...n);add.value="";putTodo(L);add.scrollIntoView({block:"nearest"})};
     add.onkeydown=e=>{if(e.key!=="Enter"||e.isComposing||e.ctrlKey||e.metaKey)return;e.preventDefault();put(add.value)};
     add.onblur=()=>{if(add.value.trim())put(add.value)};      // Enter 를 안 누르고 다른 곳을 눌러도 잃지 않는다
     add.addEventListener("paste",e=>{const t=e.clipboardData&&e.clipboardData.getData("text/plain")||"";if(/\n./.test(t.trim())){e.preventDefault();put((add.value+t))}});      // 여러 줄 붙여넣기 = 할 일 여러 개
@@ -501,34 +503,43 @@ function drawCal(){
     drawCal()});
   box.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>gotoMemo(b.dataset.cd));
 }
-/* ---- 📌 고정 모아보기 (2.49 부터 팝업): 날짜와 상관없이 고정한 포스트잇을 보드를 떠나지 않고 본다. 카드를 누르면 그 날 보드의 그 메모로, 체크는 여기서 바로 ---- */
-let memoPins=[],pinQ="";
+/* ---- 📌 고정한 메모 (2.49): 단추 아래에 뜨는 목록. 보드를 가리지 않고 날짜와 상관없이 훑어본다. 줄을 누르면 그 날 보드의 그 메모로, 체크는 여기서 바로 ---- */
+let memoPins=[],pinQ="",pinJust=new Set();      // pinJust: 방금 여기서 체크한 것 (목록을 닫을 때까지는 자리에 남긴다)
 async function loadPins(){try{memoPins=await api("/api/sticky/pinned")}catch(e){}const n=$("#mPinN"),n2=$("#mPinN2");if(n)n.textContent=memoPins.length;if(n2)n2.textContent=memoPins.length}
-function pinsClose(){const d=$("#pinDlg");if(d)d.remove();removeEventListener("keydown",pinsKey,true)}
+const pinBtn=()=>[$("#mPinBtn2"),$("#mPinBtn")].find(b=>b&&b.offsetParent);
+function pinsClose(){const d=$("#pinDlg");if(!d)return;d.remove();const b=pinBtn();if(b)b.classList.remove("on");removeEventListener("keydown",pinsKey,true);document.removeEventListener("mousedown",pinsOut,true);removeEventListener("resize",pinsClose)}
 function pinsKey(e){if(e.key==="Escape"&&!e.isComposing&&!$("#wdlg.show")){e.preventDefault();e.stopPropagation();pinsClose()}}
+function pinsOut(e){const b=pinBtn();if(!e.target.closest("#pinDlg,#toast")&&!(b&&b.contains(e.target)))pinsClose()}
 async function openPins(){
-  pinsClose();pinQ="";await stkFlush();await loadPins();
-  const d=document.createElement("div");d.id="pinDlg";d.className="gs-back show";
-  d.innerHTML=`<div class="gs-box pin-box" role="dialog" aria-modal="true" aria-label="고정한 메모"><div class="gs-top"><b>고정한 메모</b><small id="pinCnt"></small><input id="pinQ" placeholder="고정한 메모에서 찾기" autocomplete="off" spellcheck="false" aria-label="고정한 메모에서 찾기"><button type="button" class="icon gs-x" title="닫기 (Esc)" aria-label="닫기">✕</button></div><div class="pin-g" id="pinG"></div></div>`;
-  document.body.appendChild(d);d.onmousedown=e=>{if(e.target===d){e.preventDefault();pinsClose()}};
-  d.querySelector(".gs-x").onclick=pinsClose;const q=d.querySelector("#pinQ");q.oninput=()=>{pinQ=q.value.trim().toLowerCase();drawPins()};
-  addEventListener("keydown",pinsKey,true);drawPins();q.focus();
+  if($("#pinDlg")){pinsClose();return}
+  pinQ="";pinJust=new Set();await stkFlush();await loadPins();if($("#pinDlg"))return;
+  const d=document.createElement("div"),b=pinBtn(),r=b?b.getBoundingClientRect():{left:innerWidth,bottom:60},w=Math.min(380,innerWidth-24);d.id="pinDlg";d.setAttribute("role","dialog");d.setAttribute("aria-label","고정한 메모");
+  d.innerHTML=`<div class="pn-q"><input id="pinQ" placeholder="고정한 메모에서 찾기" autocomplete="off" spellcheck="false" aria-label="고정한 메모에서 찾기"></div><div class="pn-l" id="pinG"></div>`;
+  d.style.cssText=`width:${w}px;left:${Math.max(12,Math.min(r.left,innerWidth-w-12))}px;top:${r.bottom+6}px;max-height:${Math.max(220,Math.min(600,innerHeight-r.bottom-22))}px`;
+  document.body.appendChild(d);if(b)b.classList.add("on");
+  const q=d.querySelector("#pinQ");q.oninput=()=>{pinQ=q.value.trim().toLowerCase();drawPins()};
+  addEventListener("keydown",pinsKey,true);document.addEventListener("mousedown",pinsOut,true);addEventListener("resize",pinsClose);drawPins();q.focus({preventScroll:true});
+}
+function pinDay(day){      // 오늘 · 어제 · 12월 21일 · 2025년 12월 21일
+  const t=todayStr();if(day===t)return "오늘";const [y,m,d]=day.split("-").map(Number),n=Math.round((new Date(t+"T00:00")-new Date(day+"T00:00"))/864e5);
+  return n===1?"어제":n===-1?"내일":`${y===+t.slice(0,4)?"":y+"년 "}${m}월 ${d}일`;
 }
 function drawPins(){
-  const box=$("#pinG");if(!box)return;const L=memoPins.filter(r=>!pinQ||(r.text||"").toLowerCase().includes(pinQ)),y=box.scrollTop;
-  $("#pinCnt").textContent=pinQ?`${L.length} / ${memoPins.length}`:memoPins.length||"";
-  const chk=r=>tdChecks(r.text).map(c=>`<label class="tk${c.done?" done":""}"><input type="checkbox" data-pk="${c.k}" ${c.done?"checked":""}><span class="tk-t">${esc(c.text)}</span></label>`).join("");
-  const body=r=>{const t=(r.text||"").trim();if(!t)return (r.imgs||[]).length?"":`<span class="meta">(빈 메모)</span>`;if(r.kind==="todo")return chk(r);return hasChk(t)?chkHtml(r.text):renderMd(t)};
-  box.innerHTML=L.map(r=>{const tt=r.kind==="todo"?tdList(r.text).title||"할 일":"",cs=r.kind==="todo"?tdChecks(r.text):[];return `<div class="pincard${r.kind==="todo"?" tdc":""}" style="--sc:${STK[r.color]||STK.yellow}" data-pid="${r.id}" tabindex="0" role="button" title="누르면 그 날 보드에서 열어요"><div class="pc-h">${tt?`<b>${esc(tt)}</b>`:""}<span class="pc-d">${esc(dayLabel(r.day))}${r.until?` ~ ${esc(r.until.slice(5))}`:""}${cs.length?` · ${cs.filter(c=>c.done).length}/${cs.length}`:""}</span><span class="sp"></span><button type="button" data-pun="${r.id}" title="고정 풀기 (메모는 그대로)" aria-label="고정 풀기">📌</button></div>
-      ${(r.imgs||[]).length?`<div class="pc-imgs">${r.imgs.slice(0,3).map(n=>`<img src="/api/memo/img/${n}" alt="" loading="lazy">`).join("")}</div>`:""}<div class="pc-b">${body(r)}</div></div>`}).join("")
-    ||`<div class="pin-empty">${memoPins.length?"찾는 메모가 없어요":"고정한 메모가 없어요.<br>메모 위쪽의 고정 단추나 우클릭 메뉴의 <b>고정</b>을 누르면 여기에 모여요."}</div>`;
+  const box=$("#pinG");if(!box)return;const L=memoPins.filter(r=>!pinQ||(r.text||"").toLowerCase().includes(pinQ)),y=box.scrollTop,MAX=5;
+  box.innerHTML=L.map(r=>{
+    const isCk=l=>/^\s*\[[ xX]\]/.test(l),T=(r.text||"").split("\n").filter(l=>l.trim()&&!isCk(l)&&!/^\s*```/.test(l)).map(l=>l.trim()),cs=tdChecks(r.text),op=cs.filter(c=>!c.done||pinJust.has(r.id+":"+c.k)),dn=cs.length-op.length;
+    const tt=(T.shift()||"").replace(/^(#{1,3}|[-•])\s+/,"")||(cs.length?"할 일":(r.imgs||[]).length?"사진":"빈 메모"),more=[op.length>MAX?`남은 것 ${op.length-MAX}개 더`:"",dn?`완료 ${dn}`:""].filter(Boolean).join(" · ");
+    return `<div class="pn" data-pid="${r.id}" tabindex="0" role="button" title="누르면 그 날 보드에서 열어요"><i class="pn-c" style="background:${STK[r.color]||STK.yellow}"></i><div class="pn-m"><div class="pn-h"><b>${pinQ?gsHl(tt,pinQ):esc(tt)}</b><small>${esc(pinDay(r.day))}</small><button type="button" data-pun="${r.id}" title="고정 풀기 (메모는 그대로)">고정 풀기</button></div>
+      ${T.length?`<div class="pn-t">${pinQ?gsHl(T.join("\n"),pinQ):esc(T.join("\n"))}</div>`:""}${op.slice(0,MAX).map(c=>`<label class="tk${c.done?" done":""}"><input type="checkbox" data-pk="${c.k}" ${c.done?"checked":""}><span class="tk-t">${esc(c.text)}</span></label>`).join("")}${more?`<div class="pn-n">${more}</div>`:""}
+      ${(r.imgs||[]).length?`<div class="pn-i">${r.imgs.slice(0,4).map(n=>`<img src="/api/memo/img/${n}" alt="" loading="lazy">`).join("")}</div>`:""}</div></div>`}).join("")
+    ||`<div class="pn-e">${memoPins.length?"찾는 메모가 없어요":"고정한 메모가 없어요.<br>메모를 우클릭해 <b>고정</b>을 누르면 여기에 모여요."}</div>`;
   box.scrollTop=y;
   const row=e=>memoPins.find(r=>r.id===+e.closest("[data-pid]").dataset.pid);
-  box.querySelectorAll(".pincard").forEach(c=>{const go=()=>{const r=row(c);pinsClose();gsMemoGo(r)};
-    c.onclick=e=>{if(!e.target.closest("button,input,label,a")&&!String(getSelection()))go()};c.onkeydown=e=>{if(e.key==="Enter"&&e.target===c){e.preventDefault();go()}}});
-  const upd=async r=>{Object.assign(memoPins.find(x=>x.id===r.id)||{},r);tdPut(r);renderNav();if(view==="memo"&&memoList.some(m=>m.id===r.id))drawMemo();drawPins()};
-  box.querySelectorAll("input[type=checkbox]").forEach(b=>b.onclick=async e=>{      // data-pk: 할 일 메모 · data-k: 일반 메모의 체크 줄
-    e.stopPropagation();const r=row(b),k=+(b.dataset.pk??b.dataset.k),c=tdChecks(r.text)[k];if(!c)return;
+  box.querySelectorAll(".pn").forEach(c=>{const go=()=>{const r=row(c);pinsClose();gsMemoGo(r)};
+    c.onclick=e=>{if(!e.target.closest("button,input,label")&&!String(getSelection()))go()};c.onkeydown=e=>{if(e.key==="Enter"&&e.target===c){e.preventDefault();go()}}});
+  const upd=r=>{Object.assign(memoPins.find(x=>x.id===r.id)||{},r);tdPut(r);renderNav();if(view==="memo"&&memoList.some(m=>m.id===r.id))drawMemo();drawPins()};
+  box.querySelectorAll("[data-pk]").forEach(b=>b.onchange=async()=>{
+    const r=row(b),k=+b.dataset.pk,c=tdChecks(r.text)[k];if(!c)return;pinJust.add(r.id+":"+k);
     try{upd(await post("/api/sticky/check",{id:r.id,k,text:c.text,done:b.checked}))}catch(err){toast("저장하지 못했어요: "+err.message,4000);await loadPins();drawPins()}});
   box.querySelectorAll("[data-pun]").forEach(x=>x.onclick=async()=>{
     const r=row(x),set=async v=>{const o=memoList.find(m=>m.id===r.id);if(o){o.pinned=v;await stkSave(o,true);if(view==="memo")drawMemo()}else await stkSave({...r,pinned:v},true);await loadPins();drawPins()};

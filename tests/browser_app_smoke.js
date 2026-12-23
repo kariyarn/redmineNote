@@ -139,12 +139,12 @@
     const td=await post('/api/sticky',{day:'2020-02-03',kind:'todo',pinned:1,text:'# 제목\n[ ] 하나\n[x] 둘'});
     setNav('memo');await wait(500);
     const te=document.querySelector('#cork .stk[data-id="'+td.id+'"]');
-    check('todo sticky shows title and items',te.querySelector('.stk-tt').value==='제목'&&te.querySelectorAll('.tk').length===2&&te.querySelector('.stk-n').textContent==='1/2');
+    check('todo sticky shows title and items',te.querySelector('.stk-tt').value==='제목'&&te.querySelectorAll('.tk').length===1&&te.querySelector('.tk-fold').textContent==='완료 1');
     te.querySelector('.tk:not(.done) input').click();await stkFlush();
     check('todo sticky check is saved',(await api('/api/sticky/pinned')).some(r=>r.id===td.id&&r.text==='# 제목\n[x] 하나\n[x] 둘'));
     await openPins();
-    const pc=document.querySelector('#pinDlg .pincard[data-pid="'+td.id+'"]');
-    check('pinned popup lists the memo inside the box',!!pc&&$('#pinDlg .pin-box').getBoundingClientRect().right>=pc.getBoundingClientRect().right&&pc.querySelectorAll('.tk.done').length===2);
+    const pc=document.querySelector('#pinDlg .pn[data-pid="'+td.id+'"]');
+    check('pinned list shows the memo with done items folded',!!pc&&$('#pinDlg').getBoundingClientRect().right<=innerWidth&&pc.textContent.includes('완료 2')&&!pc.querySelector('.tk'));
     pinsClose();
     const ck=$('#cork').getBoundingClientRect();
     $('#cork').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:ck.right-20,clientY:ck.bottom-20}));
