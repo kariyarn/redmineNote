@@ -221,6 +221,7 @@
     check('key conflicts are refused',!!keyCheck('Ctrl+K','app:save').block&&!!keyCheck('Ctrl+Q','ctx:copy').block&&!!keyCheck('A','app:gsearch').block&&!keyCheck('Ctrl+J','app:save').block);
     {const id=all[0].issue_id;pieSave(null);setNav('history');openNote(id);await wait(60);const on=()=>[...document.querySelectorAll(`[data-piemark="${id}"]`)].filter(e=>!e.hidden).length;const none=on();await pieToggle({t:'note',k:id});const some=on();await pieToggle({t:'note',k:id});
     check('notes in the panel are marked while they are in it',none===0&&some>0&&on()===0)}
+    setNav('memo');openNote(all[0].issue_id);await wait(60);gotoMemo(todayStr());await memoReady;check('going to a memo day leaves the note opened on the memo screen',memoOn()&&!!$('#cork'));
     ui.pieHold=holdWas;ui.pieMouse=miceWas;ui.pie=pieWas;ui.pieKeep=keepWas;ui.keys=keysWas;saveUI();setNav('today');await wait(50)}
     check('no uncaught full-page script errors',window.__smokeErrors.length===0);
     result.textContent=JSON.stringify({ok:true,checks:checks.length});

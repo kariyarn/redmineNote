@@ -133,9 +133,10 @@ async function renderMemoInner(){
     document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);
   });
 }
-function gotoMemo(d){memoDay=d;memoCal.open=false;renderMemo()}
+const memoOn=()=>nav==="memo"&&view==="memo";      // 메모 보드가 보이는 중 (메모에서 노트를 열면 nav 는 그대로 memo 이고 보드는 없다)
+function gotoMemo(d){memoDay=d;memoCal.open=false;if(memoOn())renderMemo();else setNav("memo",{keepDay:true})}
 function drawMemo(){
-  const cork=$("#cork");cork.querySelectorAll(".stk").forEach(e=>e.remove());
+  const cork=$("#cork");if(!cork)return;cork.querySelectorAll(".stk").forEach(e=>e.remove());      // 저장을 기다리는 사이 다른 화면으로 갔으면 그리지 않는다
   memoList.forEach(sn=>{const el=mkSticky(sn);cork.appendChild(el);if(sn.kind==="todo")el._grow()});
   $("#corkEmpty").hidden=memoList.length>0;
   $("#mDay").textContent=`${WD2[new Date(memoDay+"T00:00:00").getDay()]}요일${memoDay===todayStr()?" · 오늘":""} · ${memoList.length}개`;
@@ -410,7 +411,7 @@ async function pickRange(init,title){
 }
 async function newSticky(opts={}){
   const target=opts.from||todayStr();
-  if(nav!=="memo"){memoDay=target;setNav("memo",{keepDay:true});await memoReady}      // 어느 화면에서든: 메모 화면의 오늘(또는 시작일) 보드로 이동한 뒤 만든다
+  if(!memoOn()){memoDay=target;setNav("memo",{keepDay:true});await memoReady}      // 어느 화면에서든: 메모 화면의 오늘(또는 시작일) 보드로 이동한 뒤 만든다
   else if(memoDay!==target){memoDay=target;await renderMemo()}
   const rc=opts.rect,W=rc?Math.max(STK_MIN.w,Math.round(rc.w)):Math.min(230,viewW()-24),H=rc?Math.max(STK_MIN.h,Math.round(rc.h)):Math.min(200,viewH()-24),cols=Object.keys(STK),
     pos=rc?{x:rc.x,y:rc.y,free:true}:opts.at?{x:opts.at.x-W/2,y:opts.at.y-18,free:true}:freeSpot(W,H,memoList);   // 끌어서 그린 자리 / 더블클릭한 자리 / 보드 어디든 무작위, 가능하면 겹치지 않는 자리
@@ -419,7 +420,7 @@ async function newSticky(opts={}){
   memoList.push(sn);if(!pos.free)toast("보드가 가득 찼어요 — 겹쳐서 붙였어요. 정리(정렬)하거나 안 쓰는 메모를 지워 주세요",4200);
   await stkSave(sn,true);                     // 먼저 만들어 id 를 받는다 (빈 칸으로 새로 고침해도 남는다)
   memoDays=await api("/api/sticky/days").catch(()=>memoDays);drawMemo();
-  const el=$("#cork").querySelector(`.stk[data-id="${sn.id}"]`)||[...document.querySelectorAll("#cork .stk")].pop();
+  const el=document.querySelector(`#cork .stk[data-id="${sn.id}"]`)||[...document.querySelectorAll("#cork .stk")].pop();
   const tb=el&&(el.querySelector(".stk-add")||el.querySelector(".tb"));if(tb){tb.focus();el.scrollIntoView({block:"nearest",behavior:"smooth"})}
   return sn;
 }
