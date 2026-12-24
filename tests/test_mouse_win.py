@@ -70,7 +70,8 @@ try:
         E = p.evaluate
         p.goto(url)
         p.wait_for_function("typeof all!=='undefined'&&all.length>0&&uiSynced")
-        time.sleep(1.2)
+        E("()=>{S.patchnote_seen=cfg.appVersion;return saveS('patchnote_seen',cfg.appVersion)}")      # 새 버전 안내가 시험 중에 뜨지 않게
+        time.sleep(1.5)
         E("""()=>{const w=document.querySelector('#wdlg.show #wyes');if(w)w.click();delete ui.pieHold;delete ui.pieMouse;ui.pieKeep=[];ui.keys={};setNav('history');openNote(all[0].issue_id);
           const f=document.createElement('div');f.style.height='4000px';document.querySelector('.notemain').appendChild(f);
           window.L=[];const T=()=>Math.round(performance.now()%100000),log=(...a)=>L.push(a.join(':')+'@'+T());
@@ -107,7 +108,7 @@ try:
 
         for name, dx in (("제자리에서 떼기", 0), ("조금 움직여 떼기", 8), ("칸 위에서 떼기", 100)):
             reset()
-            E("pie.ran=0;window._run=window._run||pieRun;pieRun=()=>{pie.ran=1}")
+            E("()=>{pie.ran=0;pieRun=()=>{pie.ran=1}}")
             down("wheel")
             time.sleep(.6)
             ck(f"꾹({name}): 열린다", opened(), E("L.join(' ')"))
@@ -138,7 +139,7 @@ try:
             ck(f"{name}: 설정에서 눌러 넣기", E(f"pieMice().includes('{code}')&&!ctxRec"), E("L.join(' ')"))
         E("closeSettings()")
         for name in ("back", "fwd"):
-            E("setNav('today');setNav('history');openNote(all[0].issue_id);L.length=0")
+            E("()=>{setNav('today');setNav('history');openNote(all[0].issue_id);pie.ran=0}")
             reset()
             down(name)
             time.sleep(.15)
