@@ -84,6 +84,10 @@ try:
         top = lambda: E("Math.round($('#center').scrollTop)")
         opened = lambda: E("!!pie.el")
 
+        def state(when):
+            print("INFO", when, E('''()=>JSON.stringify({busy:appBusy(),rec:ctxRec,wdlg:$('#wdlg.show')?.textContent.slice(0,80),modal:$('#modal').className+'|'+$('#modal').textContent.trim().slice(0,60),view,
+              at:(e=>e&&e.tagName+'#'+e.id+'.'+e.className+' '+getComputedStyle(e).cursor)(document.elementFromPoint(542,410)),mice:pieMice(),keep:ui.pieKeep,focus:document.hasFocus()})'''), flush=True)
+
         def reset():
             E("$('#center').scrollTop=1500;L.length=0")
             move(X, Y - 60)
@@ -122,9 +126,11 @@ try:
             move(X, Y + 90)
             time.sleep(.4)
             ck(f"꾹({name}): 스크롤 · 커서가 남지 않는다", top() == 1500 and cursor() == base, f"{top()} {cursor() == base} {E('L.join(" ")')}")
+            state(name)
             down("left"), up("left")
             time.sleep(.1)
 
+        state("설정 열기 전")
         E("pieClose();ui.setTab='pie';openSettings()")
         p.wait_for_selector("[data-pmadd]")
         for name, code in (("back", "M3"), ("fwd", "M4")):
@@ -137,6 +143,7 @@ try:
             down(name), time.sleep(.08), up(name)
             time.sleep(.4)
             ck(f"{name}: 설정에서 눌러 넣기", E(f"pieMice().includes('{code}')&&!ctxRec"), E("L.join(' ')"))
+        state("설정")
         E("closeSettings()")
         for name in ("back", "fwd"):
             E("()=>{setNav('today');setNav('history');openNote(all[0].issue_id);pie.ran=0}")
