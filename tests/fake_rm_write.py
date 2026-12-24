@@ -21,7 +21,7 @@ STATUS = {5: "완료", 11: "작업중", 15: "최종확인요청", 33: "접수"}
 def mk(i):
     return {"id": i, "subject": f"시험 일감 {i}", "project": {"id": 20, "name": "[BC]"}, "tracker": {"name": "작업"},
             "status": {"id": 33, "name": "접수"}, "author": {"id": 55, "name": "요청자"}, "assigned_to": {"id": 7, "name": "나"},
-            "updated_on": "2026-10-06T01:00:00Z", "description": "본문", "journals": [], "relations": [],
+            "created_on": "2026-10-01T01:00:00Z", "updated_on": "2026-10-06T01:00:00Z", "description": "본문", "journals": [], "relations": [],
             "custom_fields": [{"id": 18, "name": "개발담당자", "value": "7"}],
             "attachments": [{"id": 77, "filename": "테스트 문서.txt", "filesize": 11, "content_type": "text/plain", "description": "", "author": {"id": 60, "name": "김철수"}, "created_on": "2026-10-05T01:00:00Z", "content_url": "x"}],
             "journals_extra": 1}
@@ -196,6 +196,7 @@ class H(BaseHTTPRequestHandler):
             items = []
             for k, v in DB.items():
                 if kw and kw not in v["subject"]: continue
+                if q.get("issue_id") and str(k) not in q["issue_id"][0].split(","): continue
                 if (q.get("assigned_to_id") or [""])[0] == "me" and v["assigned_to"]["id"] != 7: continue
                 if (q.get("cf_18") or [""])[0] == "me" and v["custom_fields"][0]["value"] != "7": continue
                 if (q.get("watcher_id") or [""])[0] == "me": continue
@@ -205,7 +206,7 @@ class H(BaseHTTPRequestHandler):
                 if pid and str(v["project"]["id"]) != pid: continue
                 upd = (q.get("updated_on") or [""])[0]
                 if upd.startswith(">=") and v["updated_on"][:10] < upd[2:]: continue
-                items.append({kk: v[kk] for kk in ("id", "subject", "project", "tracker", "status", "author", "assigned_to", "updated_on")})
+                items.append({kk: v[kk] for kk in ("id", "subject", "project", "tracker", "status", "author", "assigned_to", "created_on", "updated_on")})
             lim = int((q.get("limit") or ["25"])[0]); off = int((q.get("offset") or ["0"])[0])
             return self.send(200, {"issues": items[off:off + lim], "total_count": len(items), "offset": off, "limit": lim})
         if u.path == "/users/current.json":

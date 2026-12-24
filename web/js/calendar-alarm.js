@@ -4,10 +4,14 @@ const sbcRoom=()=>{const ni=document.getElementById("navitems");return innerHeig
 const sbcOpen=()=>sbc.tmp||(ui.calOpen===undefined?innerHeight>=900&&sbcRoom():!!ui.calOpen);
 async function sbcLoad(){
   const n=new Date();if(!sbc.y){sbc.y=n.getFullYear();sbc.m=n.getMonth()}
-  try{sbc.items=await api(`/api/sticky/calendar?month=${sbc.y}-${z(sbc.m+1)}`)}catch(e){sbc.items=[]}
+  const my=sbc.seq=(sbc.seq||0)+1,y=sbc.y;let items=[];
+  try{items=await api(`/api/sticky/calendar?month=${sbc.y}-${z(sbc.m+1)}`)}catch(e){}
+  if(my!==sbc.seq)return;      // 달을 빨리 넘기면 늦게 온 예전 달의 답은 버린다
+  sbc.items=items;
   if(!sbc.hol)sbc.hol={};
-  if(!sbc.hol[sbc.y]){try{sbc.hol[sbc.y]=new Set(await api("/api/holidays?year="+sbc.y))}catch(e){sbc.hol[sbc.y]=new Set()}}
-  sbcDraw();
+  if(!sbc.hol[y]){try{sbc.hol[y]=new Set(await api("/api/holidays?year="+y))}catch(e){sbc.hol[y]=new Set()}}
+  if(my!==sbc.seq)return;
+  sbcDraw();if(view==="cal")calDraw(true);      // 큰 달력(calview.js)도 같은 달 · 같은 메모를 쓴다
 }
 const isOffDay=ds=>{const d=new Date(ds+"T00:00:00").getDay();return d===0||d===6||!!(sbc.hol&&sbc.hol[+ds.slice(0,4)]&&sbc.hol[+ds.slice(0,4)].has(ds))};      // 토 · 일 · 공휴일
 const isHoliday=ds=>!!(sbc.hol&&sbc.hol[+ds.slice(0,4)]&&sbc.hol[+ds.slice(0,4)].has(ds));
@@ -25,22 +29,23 @@ function sbcGo(ds){memoDay=ds;if(memoOn())gotoMemo(ds);else setNav("memo",{keepD
 function sbcDraw(){
   const box=$("#sbCal");if(!box||!sbc.y)return;
   const open=sbcOpen(),t=todayStr(),mp=sbcMap();
-  let h=`<div class="sbc-h"><button type="button" data-sc="tog" title="달력 접기/펴기">${chev(open)}</button><b>${sbc.y}.${z(sbc.m+1)}</b>${open?`<button type="button" data-sc="-1" title="이전 달">◀</button><button type="button" data-sc="0" title="이번 달">●</button><button type="button" data-sc="1" title="다음 달">▶</button>`:""}</div>`;
+  let h=`<div class="sbc-h"><button type="button" data-sc="tog" title="달력 접기/펴기">${chev(open)}</button><button type="button" class="sbc-t" data-sc="big" title="달력을 크게 열어요 — 날짜마다 받은 일감 · 메모 · 기록을 볼 수 있어요">${sbc.y}.${z(sbc.m+1)}</button>${open?`<button type="button" data-sc="-1" title="이전 달">◀</button><button type="button" data-sc="0" title="이번 달">●</button><button type="button" data-sc="1" title="다음 달">▶</button>`:""}</div>`;
   if(open){
     const first=new Date(sbc.y,sbc.m,1).getDay(),last=new Date(sbc.y,sbc.m+1,0).getDate(),cells=[];
     for(let i=0;i<first;i++)cells.push("<i></i>");
     for(let d=1;d<=last;d++){const ds=`${sbc.y}-${z(sbc.m+1)}-${z(d)}`,e=mp.get(ds);
-      cells.push(`<button type="button" class="sbc-d ${e?"has":""} ${e&&e.bell?"bell":""} ${ds===t?"today":""} ${nav==="memo"&&ds===memoDay?"sel":""} ${isHoliday(ds)||(first+d-1)%7===0?"off":(first+d-1)%7===6?"sat":""}" data-cd="${ds}" title="${e?esc(e.tip.join("\n")):"메모 없음 — 메모를 여기로 끌어다 놓으면 알림이 걸려요"}">${d}</button>`)}
+      cells.push(`<button type="button" class="sbc-d ${e?"has":""} ${e&&e.bell?"bell":""} ${ds===t?"today":""} ${nav==="memo"&&ds===memoDay||view==="cal"&&ds===calDay?"sel":""} ${isHoliday(ds)||(first+d-1)%7===0?"off":(first+d-1)%7===6?"sat":""}" data-cd="${ds}" title="${e?esc(e.tip.join("\n")):"누르면 이 날 있었던 일을 봐요 · 메모를 여기로 끌어다 놓으면 알림이 걸려요"}">${d}</button>`)}
     h+=`<div class="sbc-w">${WD2.map(w=>`<span>${w}</span>`).join("")}</div><div class="sbc-g">${cells.join("")}</div>`;
   }
   box.innerHTML=h;
   box.querySelectorAll("[data-sc]").forEach(b=>b.onclick=()=>{
     const k=b.dataset.sc;
     if(k==="tog"){ui.calOpen=!sbcOpen();saveUI();sbcDraw();return}
+    if(k==="big"){const t=todayStr(),mo=`${sbc.y}-${z(sbc.m+1)}`;calGo(calDay&&calDay.startsWith(mo)?calDay:t.startsWith(mo)?t:mo+"-01");return}
     if(k==="0"){const n=new Date();sbc.y=n.getFullYear();sbc.m=n.getMonth()}
     else{const d=new Date(sbc.y,sbc.m+ +k,1);sbc.y=d.getFullYear();sbc.m=d.getMonth()}
     sbcLoad()});
-  box.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>sbcGo(b.dataset.cd));
+  box.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>calGo(b.dataset.cd));      // 날짜 = 큰 달력의 그 날 (메모 보드는 거기서)
 }
 window.addEventListener("resize",()=>{if(ui.calOpen===undefined)sbcDraw()});
 /* ---- 메모를 달력으로 끌기: 보드 밖으로 나가면 고스트가 따라다니고, 놓을 수 있는 날짜가 강조된다 ---- */

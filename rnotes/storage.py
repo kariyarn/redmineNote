@@ -260,6 +260,8 @@ def init_db():
             c.execute("ALTER TABLE notes ADD COLUMN changes TEXT DEFAULT '[]'")
         if "author_id" not in cols:  # 2.16.1: 작성자 레드마인 ID (0 = 아직 모름 → 다음 가져오기에서 다시 받아 채운다)
             c.execute("ALTER TABLE notes ADD COLUMN author_id INTEGER DEFAULT 0")
+        if "created_on" not in cols:  # 2.54: 레드마인에 등록된 시각 (달력의 '받은 일감'). 예전에 받은 일감은 다음 가져오기에서 목록만 읽어 채운다
+            c.execute("ALTER TABLE notes ADD COLUMN created_on TEXT DEFAULT ''")
         if "starred" not in cols:  # 즐겨찾기(상단 고정)
             c.execute("ALTER TABLE notes ADD COLUMN starred INTEGER DEFAULT 0")
         if "rec_mode" not in cols:
