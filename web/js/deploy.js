@@ -98,16 +98,16 @@ async function autoDeployProgress(n,text){   // 배포요청 댓글을 올리면
   if(k){await loadProgress();all.forEach(prep);buildTokens();const c=$("#center"),y=c.scrollTop;renderAll();c.scrollTop=y;toast(`진행 기록 ${k}건을 남겼어요 (배포 요청)`,3000)}
 }
 /* 종료: Ctrl+Q 또는 설정의 '프로그램 종료'. 창·서버·트레이를 모두 닫는다. 닫기 전에 한 번 묻는다. */
-async function confirmQuit(){
+async function confirmQuit(left=[]){      // left: 저장되지 않은 것의 이름 (바로 닫기에서 넘어온 경우)
   if($("#wdlg.show"))return;
   try{flushEdits()}catch(e){}                                         // 저장 안 한 노트 변경이 있으면 먼저 저장
   let drafts=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("rncm:")&&(localStorage.getItem(k)||"").trim())drafts++}}catch(e){}
   const ok=await wdlg({title:"프로그램을 종료할까요?",ok:"종료",cancel:"취소",focusNo:true,
-    body:`창과 서버, 알림 영역 아이콘까지 <b>모두 닫힙니다.</b><br>쓰던 노트는 저장되어 있고, 다시 실행하면 이어서 쓸 수 있어요.${drafts?`<br><b>아직 올리지 않은 댓글 ${drafts}개</b>는 이 PC에 남아 있다가 다음에 다시 보여요.`:""}`});
+    body:`${left.length?`<b>${left.map(esc).join(" · ")}</b>이(가) 남아 있어요. 종료하면 사라져요.<br>`:""}창과 서버, 알림 영역 아이콘까지 <b>모두 닫힙니다.</b><br>쓰던 노트는 저장되어 있고, 다시 실행하면 이어서 쓸 수 있어요.${drafts?`<br><b>아직 올리지 않은 댓글 ${drafts}개</b>는 이 PC에 남아 있다가 다음에 다시 보여요.`:""}`});
   if(ok)quitApp();
 }
 document.addEventListener("keydown",e=>{
-  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.code==="KeyQ"||(e.key||"").toLowerCase()==="q")){e.preventDefault();confirmQuit()}
+  if(keyHit("quit",e)){e.preventDefault();confirmQuit()}
 });
 async function quitApp(){
   try{await post("/api/quit",{})}catch(e){}

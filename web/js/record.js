@@ -35,7 +35,7 @@ function flushEdits(){
   const n=edNote,tgt=all.find(x=>x.issue_id===n.issue_id)||n,prev=edBase;
   Object.assign(tgt,v);if(tgt!==n)Object.assign(n,v);prep(tgt);   // 화면을 다시 그려도 방금 쓴 내용이 그대로 보이도록 먼저 반영
   edBase={...v};
-  persistNote(tgt,v,true,prev);                                       // 서버 저장은 뒤에서 진행 (실패하면 알림)
+  return persistNote(tgt,v,true,prev);                                       // 서버 저장은 뒤에서 진행 (실패하면 알림)
 }
 /* 새 디자인: 정리 기록은 입력을 멈추고 잠시 뒤 자동 저장한다 (저장 버튼 없이). 기존 디자인은 예전처럼 버튼 · Ctrl+S · 이동 전 자동 저장 */
 let noteTypedAt=0;
@@ -53,7 +53,7 @@ setInterval(()=>{   // 저장 줄에 '저장되지 않은 변경'을 실시간�
     return;
   }
   sv.className=dirty?"dirty":"meta";
-  sv.textContent=dirty?"● 저장되지 않은 변경이 있습니다 — Ctrl+S 로 저장 (다른 곳으로 이동하면 자동 저장됩니다)":`✓ ${edSavedAt?edSavedAt+" 저장됨":"저장된 상태"} · Ctrl+S 로 저장 · 내 기록은 이 PC에만 저장됩니다`;
+  sv.textContent=dirty?`● 저장되지 않은 변경이 있습니다${keyText("save")?` — ${keyText("save")} 로 저장`:""} (다른 곳으로 이동하면 자동 저장됩니다)`:`✓ ${edSavedAt?edSavedAt+" 저장됨":"저장된 상태"}${keyText("save")?` · ${keyText("save")} 로 저장`:""} · 내 기록은 이 PC에만 저장됩니다`;
 },600);
 window.addEventListener("pagehide",()=>{   // 탭을 닫거나 새로고침할 때, 저장 안 한 내용이 있으면 저장을 시도한다
   if(!edNote||!$("#ac"))return;
@@ -61,7 +61,7 @@ window.addEventListener("pagehide",()=>{   // 탭을 닫거나 새로고침할 �
   try{navigator.sendBeacon("/api/note",new Blob([JSON.stringify({issue_id:edNote.issue_id,...v})],{type:"application/json"}))}catch(_){}
 });
 document.addEventListener("keydown",e=>{   // Ctrl+S: 지금 편집 중인 곳을 저장 (한글 입력 상태에서도 동작하도록 물리 키(KeyS)로 판단)
-  if(!((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.code==="KeyS"||(e.key||"").toLowerCase()==="s")))return;
+  if(!keyHit("save",e))return;
   e.preventDefault();
   if($("#modal").classList.contains("show"))return;
   const ae=document.activeElement,inside=sel=>ae&&ae.closest&&ae.closest(sel);

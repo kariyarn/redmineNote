@@ -293,7 +293,7 @@ function gsOpen(pre){
     d.innerHTML=`<div class="gs-box" role="dialog" aria-modal="true" aria-label="통합 검색">
       <div class="gs-top"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         <input id="gsQ" placeholder="통합 검색 — 일감 제목 · 번호 · 본문 · 댓글 · 메모 · 위키 · 보관함 · 트러블슈팅" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="gsList">
-        <kbd class="gs-kbd">Ctrl+Shift+F</kbd><button type="button" class="icon gs-x" title="닫기 (Esc)" aria-label="닫기">✕</button></div>
+        <kbd class="gs-kbd">${esc(keyText("gsearch"))}</kbd><button type="button" class="icon gs-x" title="닫기 (Esc)" aria-label="닫기">✕</button></div>
       <div class="gs-tabs" role="tablist"></div><div class="gs-fil" hidden></div>
       <div class="gs-main"><div class="gs-list" id="gsList" role="listbox"></div><div class="gs-prev"></div></div>
       <div class="gs-foot"></div></div>`;
@@ -327,7 +327,7 @@ function gsClose(){
 const gsSelText=()=>{const t=String(ctxSel()||"").trim();return t&&t.length<=60&&!t.includes("\n")?t:""};
 addEventListener("keydown",e=>{      // Ctrl+Shift+F: 어디서든 (설정의 단축키 지정 중에는 빼고)
   if(e.repeat||(typeof ctxRec!=="undefined"&&ctxRec))return;
-  if(!((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.code==="KeyF"))return;
+  if(!keyHit("gsearch",e))return;
   e.preventDefault();e.stopPropagation();
   if(gs.open){const sel=gsSelText();if(sel){$("#gsQ").value=gs.q=sel;gs.sel=0;gsDraw()}$("#gsQ").focus();$("#gsQ").select();return}
   gsOpen(gsSelText());

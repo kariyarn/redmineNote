@@ -63,12 +63,12 @@ async function renderMemoInner(){
         <b class="mday" id="mDay"></b>
         <span class="sp"></span>
         <input type="search" id="mQ" class="mq" placeholder="모든 날짜에서 검색" title="모든 날짜의 메모에서 찾아요">
-        ${V2()?`<div class="mh-g v2mm"><button type="button" id="mArrM" title="정렬 · 스프레드 · 랜덤 (Alt+T · Alt+S · Alt+R)">정리 ▾</button><button type="button" id="mViewM" title="보드 무늬 · 색상 · 내보내기">보기 ▾</button><button type="button" id="mPinBtn2" title="📌 고정한 포스트잇을 날짜와 상관없이 한눈에 모아 봐요">📌 고정한 메모 <small id="mPinN2">0</small></button>
+        ${V2()?`<div class="mh-g v2mm"><button type="button" id="mArrM" title="정렬${keyTip("memoGrid")} · 스프레드${keyTip("memoSpread")} · 랜덤${keyTip("memoRandom")}">정리 ▾</button><button type="button" id="mViewM" title="보드 무늬 · 색상 · 내보내기">보기 ▾</button><button type="button" id="mPinBtn2" title="📌 고정한 포스트잇을 날짜와 상관없이 한눈에 모아 봐요">📌 고정한 메모 <small id="mPinN2">0</small></button>
           <button type="button" id="mNewT2" title="체크리스트 전용 포스트잇 · 왼쪽 메뉴의 ‘할 일’에서 노트의 할 일과 함께 모아 봐요">☑ 할 일</button>
-          <button type="button" class="primary" id="mNew2" title="새 포스트잇 (Ctrl+N 또는 Alt+N · 빈 보드를 더블클릭해도 돼요)">＋ 새 메모</button><button type="button" id="mNewM" title="할 일 포스트잇 · 기간을 정해서 추가" aria-label="다른 종류의 메모">▾</button></div>`:""}
+          <button type="button" class="primary" id="mNew2" title="새 포스트잇${keyTip("memoNew")} · 빈 보드를 더블클릭해도 돼요">＋ 새 메모</button><button type="button" id="mNewM" title="할 일 포스트잇 · 기간을 정해서 추가" aria-label="다른 종류의 메모">▾</button></div>`:""}
       </div>
       <div class="mh-row mh-tools">
-        <div class="mh-g"><span class="mh-l">배치</span><div class="seg" id="mArr" title="포스트잇이 많을 때 한 번에 배치를 바꿉니다 (겹치지 않게, 📌 고정한 것은 그대로)"><button type="button" data-arr="grid" title="만든 순서대로 왼쪽 위부터 차례로 (Alt+T)">정렬</button><button type="button" data-arr="spread" title="보드 전체에 고르게 펼치기 (Alt+S 또는 Alt+D)">스프레드</button><button type="button" data-arr="random" title="무작위로 흩뿌리기 (Alt+R)">랜덤</button></div></div>
+        <div class="mh-g"><span class="mh-l">배치</span><div class="seg" id="mArr" title="포스트잇이 많을 때 한 번에 배치를 바꿉니다 (겹치지 않게, 📌 고정한 것은 그대로)"><button type="button" data-arr="grid" title="만든 순서대로 왼쪽 위부터 차례로${keyTip("memoGrid")}">정렬</button><button type="button" data-arr="spread" title="보드 전체에 고르게 펼치기${keyTip("memoSpread")}">스프레드</button><button type="button" data-arr="random" title="무작위로 흩뿌리기${keyTip("memoRandom")}">랜덤</button></div></div>
         <div class="mh-g"><span class="mh-l">보드</span><div class="seg" id="mBoard" title="보드 배경"><button type="button" data-bd="dot" class="${memoBoard()==="dot"?"on":""}">도트</button><button type="button" data-bd="grid" class="${memoBoard()==="grid"?"on":""}">격자</button><button type="button" data-bd="plain" class="${memoBoard()==="plain"?"on":""}" title="무늬 없이 바탕색만 (🎨 색상을 따라요)">민무늬</button><button type="button" data-bd="cork" class="${memoBoard()==="cork"?"on":""}">코르크</button></div>
           <button type="button" id="mColor" title="보드 색을 직접 고르기">🎨 색상</button></div>
         <div class="mh-g"><button type="button" id="mPinBtn" title="📌 고정한 포스트잇을 날짜와 상관없이 한눈에 모아 봐요">📌 고정한 메모 <small id="mPinN">0</small></button></div>
@@ -76,7 +76,7 @@ async function renderMemoInner(){
         <div class="mh-g"><button type="button" id="mExp" title="날짜 범위를 파일(마크다운/텍스트)로 저장">내보내기</button>
           <button type="button" id="mNewT" title="체크리스트 전용 포스트잇 · 왼쪽 메뉴의 ‘할 일’에서 노트의 할 일과 함께 모아 봐요">☑ 할 일</button>
           <button type="button" id="mNewR" title="기간을 정해서 추가: 그 기간의 매일 보드에 계속 보여요">📅 기간 정해서</button>
-          <button type="button" class="primary" id="mNew" title="새 포스트잇 (Ctrl+N 또는 Alt+N · 빈 보드를 더블클릭해도 돼요)">＋ 새 포스트잇</button></div>
+          <button type="button" class="primary" id="mNew" title="새 포스트잇${keyTip("memoNew")} · 빈 보드를 더블클릭해도 돼요">＋ 새 포스트잇</button></div>
       </div>
       <div class="memo-cal" id="mCal"></div><div class="mcolor" id="mColorPop"></div>
     </div>
@@ -97,7 +97,7 @@ async function renderMemoInner(){
   applyBoardColor();watchCork();
   if(V2()){   // 새 디자인: 아래 도구줄은 숨기고, 같은 버튼을 메뉴에서 대신 누른다 (동작 · 단축키는 그대로)
     const press=s=>()=>{const b=$(s);if(b)b.click()},on=k=>memoBoard()===k?"✓ ":"   ";
-    $("#mArrM").onclick=e=>{e.stopPropagation();popMenu(e.currentTarget,[["정렬  (Alt+T)",press('#mArr [data-arr="grid"]')],["스프레드  (Alt+S)",press('#mArr [data-arr="spread"]')],["랜덤  (Alt+R)",press('#mArr [data-arr="random"]')]])};
+    $("#mArrM").onclick=e=>{e.stopPropagation();popMenu(e.currentTarget,[["정렬 "+keyTip("memoGrid"),press('#mArr [data-arr="grid"]')],["스프레드 "+keyTip("memoSpread"),press('#mArr [data-arr="spread"]')],["랜덤 "+keyTip("memoRandom"),press('#mArr [data-arr="random"]')]])};
     $("#mViewM").onclick=e=>{e.stopPropagation();popMenu(e.currentTarget,[[on("dot")+"도트",press('#mBoard [data-bd="dot"]')],[on("grid")+"격자",press('#mBoard [data-bd="grid"]')],[on("plain")+"민무늬",press('#mBoard [data-bd="plain"]')],[on("cork")+"코르크",press('#mBoard [data-bd="cork"]')],
       ["보드 색상…",()=>setTimeout(()=>$("#mColor").click(),0)],["내보내기…",press("#mExp")]])};
     $("#mPinBtn2").onclick=press("#mPinBtn");     // 자주 써서 메뉴에 숨기지 않고 도구줄에 둔다
@@ -580,11 +580,9 @@ async function exportMemo(){
 }
 window.addEventListener("keydown",e=>{   // window 의 '캡처' 단계: 편집기·입력칸이 키를 먼저 가져가도 새 포스트잇 단축키는 놓치지 않는다
   if($("#wdlg.show")||$("#modal").classList.contains("show")||$("#setup.show"))return;
-  const code=e.code==="KeyN"||(e.key||"").toLowerCase()==="n";
-  const ctrlN=code&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey,altN=e.code==="KeyN"&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey;
-  if(ctrlN||altN){e.preventDefault();e.stopPropagation();newSticky();return}
-  if(nav==="memo"&&view==="memo"&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){      // 메모 배치 단축키 (글을 쓰는 중에도)
-    const m={KeyR:"random",KeyS:"spread",KeyD:"spread",KeyT:"grid"}[e.code];      // Alt+S 를 다른 프로그램이 가로채는 PC 를 위해 Alt+D 도 스프레드
+  if(keyHit("memoNew",e)){e.preventDefault();e.stopPropagation();newSticky();return}
+  if(nav==="memo"&&view==="memo"){      // 메모 배치 단축키 (글을 쓰는 중에도)
+    const m=keyHit("memoRandom",e)?"random":keyHit("memoSpread",e)?"spread":keyHit("memoGrid",e)?"grid":"";      // Alt+S 를 다른 프로그램이 가로채는 PC 를 위해 Alt+D 도 스프레드 (기본값, keys.js)
     if(m){e.preventDefault();e.stopPropagation();arrangeMemo(m);return}
   }
   if(nav==="memo"&&e.key==="Escape"&&memoCal.open){memoCal.open=false;drawCal();return}

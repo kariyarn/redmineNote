@@ -440,7 +440,7 @@ function renderCenter(){
    ${P.main}
    <div class="nl-hidden" hidden>${P.hidden}</div>
    </div>
-   <div class="savebar"><button class="primary" id="save">저장</button><span class="meta" id="sv">✓ 저장된 상태 · Ctrl+S 로 저장 · 내 기록은 이 PC에만 저장됩니다</span></div>
+   <div class="savebar"><button class="primary" id="save">저장</button><span class="meta" id="sv">✓ 저장된 상태${keyText("save")?` · ${keyText("save")} 로 저장`:""} · 내 기록은 이 PC에만 저장됩니다</span></div>
    </div>${nsHtml(n,P.side,B)}</div>`;
   document.querySelectorAll("[data-open]").forEach(e=>{e.onclick=ev=>openNote(+e.dataset.open,tabOpt(ev));e.onauxclick=ev=>{if(ev.button===1){ev.preventDefault();openNote(+e.dataset.open,{bg:true})}}});
   document.querySelectorAll("[data-fetch]").forEach(e=>e.onclick=async()=>{

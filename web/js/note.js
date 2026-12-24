@@ -103,7 +103,7 @@ const jumpEl=k=>{const el=$("#sec-"+k);return el&&!el.closest(".nl-hidden")?el:n
 function jumpHtml(n,nb){
   const c={cm:n.journals.length,rel:nb.length,todo:nsCnt(n,"todo"),pg:(n._pg||[]).length};   // 할 일 · 진행 기록도 본문으로 옮기면 이동 바에 나온다
   JUMPS=nlJumps();
-  return `<div id="jumpbar" role="navigation" aria-label="이 일감 안에서 이동">${peeking()?`<button type="button" id="jback" class="jback" title="${NAVLABEL[nav]} 화면으로 돌아가요 (Alt+←)">← 돌아가기 · ${NAVLABEL[nav]}</button>`:""}${JUMPS.map(([k,l,ic],i)=>`<button type="button" data-jump="${k}" title="${l} 로 이동 (Alt+${i+1})"><span class="ji">${ic}</span>${l}${c[k]?`<i>${c[k]}</i>`:""}</button>`).join("")}<span class="sp"></span><button type="button" id="jlay" class="jmax" title="블록 배치 · 숨기기 · 기본 접기를 바꿔요 (모든 노트에 같이 적용)">🧩 배치</button>${maxBtnHtml()}</div>`;
+  return `<div id="jumpbar" role="navigation" aria-label="이 일감 안에서 이동">${peeking()?`<button type="button" id="jback" class="jback" title="${NAVLABEL[nav]} 화면으로 돌아가요${keyTip("back")}">← 돌아가기 · ${NAVLABEL[nav]}</button>`:""}${JUMPS.map(([k,l,ic],i)=>`<button type="button" data-jump="${k}" title="${l} 로 이동 (Alt+${i+1})"><span class="ji">${ic}</span>${l}${c[k]?`<i>${c[k]}</i>`:""}</button>`).join("")}<span class="sp"></span><button type="button" id="jlay" class="jmax" title="블록 배치 · 숨기기 · 기본 접기를 바꿔요 (모든 노트에 같이 적용)">🧩 배치</button>${maxBtnHtml()}</div>`;
 }
 function jumpTo(n,k){
   const el=jumpEl(k);if(!el)return;

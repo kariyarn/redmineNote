@@ -102,8 +102,8 @@ async function dlFolderDialog(){
   catch(e){toast("폴더를 바꾸지 못했어요: "+e.message,6000)}
 }
 /* 왼쪽 아래(설정 옆) ⬇ 단추 · Ctrl+J (크롬의 다운로드 단축키) · Esc 로 닫기 */
-(()=>{const f=document.querySelector("#nav .nv-foot");if(f&&!$("#btnDl")){const b=document.createElement("button");b.id="btnDl";b.className="icon";b.title="다운로드 목록 (Ctrl+J)";b.innerHTML=DL_IC;b.onclick=()=>$("#dlpanel.show")?dlClose():dlOpen();f.appendChild(b)}})();
+(()=>{const f=document.querySelector("#nav .nv-foot");if(f&&!$("#btnDl")){const b=document.createElement("button");b.id="btnDl";b.className="icon";b.innerHTML=DL_IC;b.onclick=()=>$("#dlpanel.show")?dlClose():dlOpen();f.appendChild(b)}keyTitles()})();
 document.addEventListener("keydown",e=>{
-  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key||"").toLowerCase()==="j"){e.preventDefault();$("#dlpanel.show")?dlClose():dlOpen()}
+  if(keyHit("downloads",e)){e.preventDefault();$("#dlpanel.show")?dlClose():dlOpen()}
   else if(e.key==="Escape"&&$("#dlpanel.show")){dlClose()}
 });

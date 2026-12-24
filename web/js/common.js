@@ -195,7 +195,7 @@ document.addEventListener("pointerdown",e=>{   // 팝업 바깥(노트 원문 �
 document.addEventListener("keydown",e=>{
   if($("#wdlg.show")||$("#modal").classList.contains("show")||$("#setup.show"))return;
   if(e.key==="Escape"&&cmOpen){e.preventDefault();toggleCm(false);return}
-  if(e.code==="KeyC"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!isTyping()&&view==="note"&&curNote()){e.preventDefault();toggleCm(true)}
+  if(keyHit("comment",e)&&(e.ctrlKey||e.altKey||!isTyping())&&view==="note"&&curNote()){e.preventDefault();toggleCm(true)}
 });
 
 /* ---------- 2.1 : 코드 이름에 마우스를 올리면 '나와의 관계' 말풍선 ---------- */

@@ -202,6 +202,21 @@
       check('restore puts the row back on today',!todayHid(all.find(x=>x.issue_id===hideId))&&!!$(`#list [data-thide="${hideId}"][data-back=""]`));
     }
     todayWide=wideWas;ui.listFull=fullWas;renderAll();
+    // 바로가기 패널 · 단축키 (2.52): 휠을 누르는 동안만 열리고, 칸 위에서 떼야 실행된다
+    {const pieWas=ui.pie,keepWas=ui.pieKeep,keysWas=ui.keys,ev=(t,x,y,btn=1,buttons=4)=>{const e=new MouseEvent(t,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:btn,buttons});(document.elementFromPoint(x,y)||document.body).dispatchEvent(e);return e};
+    delete ui.pie;ui.pieKeep=[];ui.keys={};setNav('memo');await wait(100);const cx=innerWidth/2,cy=innerHeight/2;
+    ev('mousedown',cx,cy);check('wheel press opens the panel',!!$('#pie')&&document.querySelectorAll('#pie .pie-it').length===6);
+    ev('mousemove',cx,cy-30);check('panel center is not selectable',pie.sel===-1);ev('mouseup',cx,cy-30,1,0);await wait(150);
+    check('release in the center only closes',!$('#pie')&&nav==='memo');
+    ev('mousedown',cx,cy);ev('mousemove',cx,cy-110);check('slice under the cursor is highlighted',document.querySelectorAll('#pie .pie-it.on').length===1&&$('#pie .pie-it.on').dataset.pi==='0');
+    ev('mouseup',cx,cy-110,1,0);await wait(250);check('release on a slice runs it',!$('#pie')&&nav==='today');
+    ui.pieKeep=['blank'];const kept=ev('mousedown',cx,cy);check('kept zones stay with the browser',!kept.defaultPrevented&&!$('#pie'));
+    const kd=(code,o={})=>{const e=new KeyboardEvent('keydown',{code,key:code.replace('Key','').toLowerCase(),bubbles:true,cancelable:true,...o});document.body.dispatchEvent(e);return e};
+    ui.keys={downloads:['Ctrl+K'],'go:todo':['F2','Alt+U'],tabClose:[]};
+    check('freed browser keys stay blocked',kd('KeyJ',{ctrlKey:true}).defaultPrevented&&!$('#dlpanel.show')&&kd('KeyW',{ctrlKey:true}).defaultPrevented);
+    kd('F2',{key:'F2'});check('a screen can have its own key',nav==='todo');setNav('memo');kd('KeyU',{altKey:true});check('a feature can have several keys',nav==='todo');
+    check('key conflicts are refused',!!keyCheck('Ctrl+K','app:save').block&&!!keyCheck('Ctrl+Q','ctx:copy').block&&!!keyCheck('A','app:gsearch').block&&!keyCheck('Ctrl+J','app:save').block);
+    ui.pie=pieWas;ui.pieKeep=keepWas;ui.keys=keysWas;saveUI();setNav('today');await wait(50)}
     check('no uncaught full-page script errors',window.__smokeErrors.length===0);
     result.textContent=JSON.stringify({ok:true,checks:checks.length});
   }catch(error){result.textContent=JSON.stringify({ok:false,checks:checks.length,error:String(error.stack||error),scriptErrors:window.__smokeErrors})}
