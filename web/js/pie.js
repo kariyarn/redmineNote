@@ -3,7 +3,7 @@
    단축키(기본 Alt+Q)로 열면 떠 있고, 누르기 · 숫자 1~8 · 방향키+Enter 로 고른다. Esc 는 언제나 닫기.
    칸은 2~8개 (ui.pie=[{t:"nav"|"act"|"note", k, l}], l 은 직접 지은 이름). 휠 클릭이 원래 하던 일(새 탭 · 탭 닫기 · 자동 스크롤)은 자리마다 고르고(ui.pieKeep),
    Ctrl · Shift · Alt 를 누른 채 휠 클릭하면 언제나 원래 동작이다. */
-const PIE_MIN=2,PIE_MAX=8,PIE_IN=54,PIE_OUT=164,PIE_MOVE=10;
+const PIE_MIN=2,PIE_MAX=8,PIE_IN=54,PIE_OUT=164,PIE_R=112,PIE_MOVE=10;
 const PIE_DEF=[{t:"nav",k:"today"},{t:"act",k:"gsearch"},{t:"nav",k:"todo"},{t:"act",k:"quitNow"},{t:"nav",k:"memo"},{t:"act",k:"reload"}];
 const PIE_ZONES=[["tab","위쪽 탭","탭 닫기",".ntab"],["nav","왼쪽 메뉴","새 탭으로 열기","#nav [data-nav]"],["note","노트 목록 · 노트 링크","새 탭으로 열기",".nrow,.ls-row,[data-open]"],["link","바깥 링크","새 창으로 열기","a[href]"],["blank","그 밖의 모든 곳","자동 스크롤",""]];
 const pieKeeps=z=>(ui.pieKeep||[]).includes(z);
@@ -15,19 +15,18 @@ const pieBase=x=>x.t==="nav"?APP_SCREENS.find(([k])=>k===x.k)[1]:x.t==="act"?app
 const pieLabel=x=>x.l||(x.t==="act"&&x.k==="quit"?"프로그램 종료":x.t==="act"&&x.k==="dict"?"주제 사전":pieBase(x));
 const pieIcon=x=>x.t==="nav"?NAVICON[x.k]:x.t==="act"?actIc(appAct(x.k)[2]):actIc('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>');
 
-/* 고리 그리기: 칸 하나 = 부채꼴 하나. 0번이 맨 위, 시계 방향 */
+/* 둥근 단추를 고리 모양으로 놓는다. 0번이 맨 위, 시계 방향. 고르는 범위는 단추를 가운데에 둔 부채꼴이라 대충 그쪽으로 옮겨도 된다(pieAt) */
+const pieShort=x=>x.l||(x.t==="note"?`#${x.k}`:x.t==="act"&&PIE_SHORT[x.k]||pieLabel(x).replace("보관함 · ",""));      // 단추 안의 짧은 이름 (전체 이름은 가운데에)
+const PIE_SHORT={quitNow:"바로 닫기",quit:"종료",sync:"가져오기",downloads:"다운로드",memoTodo:"새 할 일",tabClose:"탭 닫기",pins:"고정 메모"};
 function pieHtml(list){
-  const n=list.length,step=2*Math.PI/n,C=PIE_OUT+8,p=(r,a)=>`${(C+r*Math.sin(a)).toFixed(2)} ${(C-r*Math.cos(a)).toFixed(2)}`;
-  const wed=list.map((x,i)=>{const a=(i-.5)*step,b=(i+.5)*step;
-    return `<path data-pw="${i}" d="M${p(PIE_OUT,a)}A${PIE_OUT} ${PIE_OUT} 0 0 1 ${p(PIE_OUT,b)}L${p(PIE_IN,b)}A${PIE_IN} ${PIE_IN} 0 0 0 ${p(PIE_IN,a)}Z"/>`}).join("");
-  const mid=(PIE_IN+PIE_OUT)/2;
-  return `<svg class="pie-svg" width="${C*2}" height="${C*2}" viewBox="0 0 ${C*2} ${C*2}" aria-hidden="true">${wed}</svg>`
-    +list.map((x,i)=>`<div class="pie-it" role="menuitem" data-pi="${i}" aria-label="${esc(pieLabel(x))}" style="left:${(C+mid*Math.sin(i*step)).toFixed(1)}px;top:${(C-mid*Math.cos(i*step)).toFixed(1)}px">${pieIcon(x)}<span>${esc(pieLabel(x))}</span><i>${i+1}</i></div>`).join("")
-    +`<div class="pie-c" style="left:${C}px;top:${C}px"><span></span></div>`;
+  const n=list.length,step=2*Math.PI/n,C=PIE_OUT+8;
+  return `<div class="pie-bg"></div>`
+    +list.map((x,i)=>`<div class="pie-it" role="menuitem" data-pi="${i}" aria-label="${esc(pieLabel(x))}" style="--x:${(PIE_R*Math.sin(i*step)).toFixed(1)}px;--y:${(-PIE_R*Math.cos(i*step)).toFixed(1)}px;--d:${i*16}ms"><div class="pie-o">${pieIcon(x)}<span>${esc(pieShort(x))}</span></div></div>`).join("")
+    +`<div class="pie-dir"></div><div class="pie-c"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg><span></span></div>`;
 }
-const pie={el:null,list:[],hold:false,sel:-1,cx:0,cy:0,x0:0,y0:0,moved:false,eat:false};
+const pie={el:null,list:[],hold:false,sel:-1,deg:0,cx:0,cy:0,x0:0,y0:0,moved:false,eat:false};
 function pieShow(x,y,hold){
-  pieClose();
+  pieClose();document.querySelectorAll("#pie").forEach(x=>x.remove());
   pie.list=pieList();Object.assign(pie,{hold,sel:-1,x0:x,y0:y,moved:!hold});
   const R=PIE_OUT+12,fit=(v,max)=>max<R*2?max/2:Math.max(R,Math.min(max-R,v));
   pie.cx=fit(x,innerWidth);pie.cy=fit(y,innerHeight);      // 창 가장자리에서는 잘리지 않게 안쪽으로
@@ -35,17 +34,17 @@ function pieShow(x,y,hold){
   el.innerHTML=`<div class="pie-r" style="left:${pie.cx-PIE_OUT-8}px;top:${pie.cy-PIE_OUT-8}px">${pieHtml(pie.list)}</div>`;
   document.body.appendChild(el);pieMark(-1);
 }
-function pieClose(){if(pie.el)pie.el.remove();pie.el=null;pie.sel=-1}
+function pieClose(){const el=pie.el;pie.el=null;pie.sel=-1;if(el){el.classList.add("out");setTimeout(()=>el.remove(),130)}}      // 가운데로 모이며 사라진다
 function pieAt(x,y){      // 그 자리의 칸 번호. 가운데와 바깥은 -1
   const dx=x-pie.cx,dy=y-pie.cy,r=Math.hypot(dx,dy);if(r<PIE_IN||r>PIE_OUT)return -1;
   const n=pie.list.length,s=2*Math.PI/n;return Math.floor(((Math.atan2(dx,-dy)+s/2+2*Math.PI)%(2*Math.PI))/s)%n;
 }
 function pieMark(i){
   pie.sel=i;const el=pie.el;if(!el)return;
-  el.querySelectorAll("[data-pw]").forEach((w,j)=>w.classList.toggle("on",j===i));
   el.querySelectorAll("[data-pi]").forEach((w,j)=>w.classList.toggle("on",j===i));
-  const c=el.querySelector(".pie-c");c.classList.toggle("has",i>=0);
-  c.firstElementChild.textContent=i>=0?pieLabel(pie.list[i]):pie.hold?"여기서 떼면 닫기":"닫기";
+  const c=el.querySelector(".pie-c"),r=el.querySelector(".pie-dir");c.classList.toggle("has",i>=0);r.classList.toggle("has",i>=0);
+  c.querySelector("span").textContent=i>=0?pieLabel(pie.list[i]):"";
+  if(i>=0){const to=i*360/pie.list.length;pie.deg+=((to-pie.deg)%360+540)%360-180;r.style.setProperty("--a",pie.deg+"deg")}      // 가운데 고리의 표시가 가까운 쪽으로 돌아간다
 }
 function pieMove(x,y){
   if(!pie.moved&&Math.hypot(x-pie.x0,y-pie.y0)<PIE_MOVE)return;      // 가장자리에서 열면 처음부터 칸 위일 수 있다: 움직이기 전에는 고르지 않는다
@@ -53,7 +52,7 @@ function pieMove(x,y){
 }
 function piePick(i){      // 고른 칸을 잠깐 반짝인 뒤 실행한다
   const x=pie.list[i],el=pie.el;if(!x||!el)return;
-  pie.el=null;pie.sel=-1;el.classList.add("go");setTimeout(()=>el.remove(),170);
+  pie.el=null;pie.sel=-1;el.classList.add("go");setTimeout(()=>el.remove(),240);
   setTimeout(()=>Promise.resolve(pieRun(x)).catch(e=>toast("실행하지 못했어요: "+e.message,4000)),110);
 }
 async function pieRun(x){
@@ -123,7 +122,7 @@ function pieSetPaint(){
   const l=pieList(),save=v=>{ui.pie=v;saveUI();pieSetPaint()},full=l.length>=PIE_MAX;
   box.innerHTML=l.map((x,i)=>`<div class="pie-row" data-pr="${i}"><button type="button" class="pie-h" title="끌어서 순서 바꾸기 (Alt+↑ ↓)" aria-label="${esc(pieLabel(x))} 순서 바꾸기">⠿</button><b>${i+1}</b>${pieIcon(x)}<span class="pie-b" title="${esc(pieBase(x))}">${esc(pieBase(x))}</span><input type="text" data-pl="${i}" maxlength="20" value="${esc(x.l||"")}" placeholder="이름 바꾸기" aria-label="${esc(pieBase(x))} 보일 이름"><button type="button" class="icon" data-px="${i}" title="${l.length<=PIE_MIN?`${PIE_MIN}개보다 적게 둘 수 없어요`:"빼기"}" aria-label="${esc(pieLabel(x))} 빼기" ${l.length<=PIE_MIN?"disabled":""}>✕</button></div>`).join("");
   $("#pieN").textContent=`${l.length}개 · ${PIE_MIN}~${PIE_MAX}개까지`;
-  $("#piePrev").innerHTML=pieHtml(l);$("#piePrev .pie-c span").textContent="미리 보기";
+  $("#piePrev").innerHTML=pieHtml(l);
   $("#pieAdd").disabled=$("#pieQ").disabled=full;$("#pieQ").placeholder=full?`${PIE_MAX}개를 다 채웠어요`:"＋ 노트 추가: 일감 번호 · 제목";
   box.querySelectorAll("[data-px]").forEach(b=>b.onclick=()=>save(l.filter((_,j)=>j!==+b.dataset.px)));
   box.querySelectorAll("[data-pl]").forEach(b=>b.onchange=()=>{const v=b.value.trim(),j=+b.dataset.pl;save(l.map((x,k)=>{if(k!==j)return x;const y={...x};if(v)y.l=v;else delete y.l;return y}))});

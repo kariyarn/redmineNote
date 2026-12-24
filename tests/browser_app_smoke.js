@@ -208,7 +208,7 @@
     ev('mousedown',cx,cy);check('wheel press opens the panel',!!$('#pie')&&document.querySelectorAll('#pie .pie-it').length===6);
     ev('mousemove',cx,cy-30);check('panel center is not selectable',pie.sel===-1);ev('mouseup',cx,cy-30,1,0);await wait(150);
     check('release in the center only closes',!$('#pie')&&nav==='memo');
-    ev('mousedown',cx,cy);ev('mousemove',cx,cy-110);check('slice under the cursor is highlighted',$('#pie path.on')?.dataset.pw==='0'&&$('#pie .pie-it.on')?.dataset.pi==='0');
+    ev('mousedown',cx,cy);ev('mousemove',cx,cy-110);check('slice under the cursor is highlighted',document.querySelectorAll('#pie .pie-it.on').length===1&&$('#pie .pie-it.on').dataset.pi==='0');
     ev('mouseup',cx,cy-110,1,0);await wait(250);check('release on a slice runs it',!$('#pie')&&nav==='today');
     ui.pieKeep=['blank'];const kept=ev('mousedown',cx,cy);check('kept zones stay with the browser',!kept.defaultPrevented&&!$('#pie'));
     const kd=(code,o={})=>{const e=new KeyboardEvent('keydown',{code,key:code.replace('Key','').toLowerCase(),bubbles:true,cancelable:true,...o});document.body.dispatchEvent(e);return e};
