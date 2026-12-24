@@ -207,12 +207,15 @@
     delete ui.pie;delete ui.pieMouse;ui.pieHold=200;ui.pieKeep=[];ui.keys={};setNav('memo');await wait(100);const cx=innerWidth/2,cy=innerHeight/2;
     ev('mousedown',cx,cy);const early=!!$('#pie');await wait(60);ev('mouseup',cx,cy,1,0);await wait(260);check('short wheel click does not open the panel',!early&&!$('#pie'));
     ev('mousedown',cx,cy);await wait(260);check('holding the wheel opens the panel',!!$('#pie')&&pie.hold);ev('mouseup',cx,cy,1,0);await wait(150);
-    ui.pieHold=0;ui.pieMouse=['Ctrl+M3'];ev('mousedown',cx,cy);check('only the chosen mouse button opens it',!$('#pie'));delete ui.pieMouse;
-    ev('mousedown',cx,cy);check('wheel press opens the panel',!!$('#pie')&&document.querySelectorAll('#pie .pie-it').length===6);
+    ui.pieMouse=['Ctrl+M3'];ev('mousedown',cx,cy);await wait(260);check('only the chosen mouse button opens it',!$('#pie'));delete ui.pieMouse;
+    ev('mousedown',cx,cy);await wait(260);check('wheel press opens the panel',!!$('#pie')&&document.querySelectorAll('#pie .pie-it').length===6);
     ev('mousemove',cx,cy-30);check('panel center is not selectable',pie.sel===-1);ev('mouseup',cx,cy-30,1,0);await wait(150);
     check('release in the center only closes',!$('#pie')&&nav==='memo');
-    ev('mousedown',cx,cy);ev('mousemove',cx,cy-110);check('slice under the cursor is highlighted',document.querySelectorAll('#pie .pie-it.on').length===1&&$('#pie .pie-it.on').dataset.pi==='0');
+    ev('mousedown',cx,cy);await wait(260);ev('mousemove',cx,cy-110);check('slice under the cursor is highlighted',document.querySelectorAll('#pie .pie-it.on').length===1&&$('#pie .pie-it.on').dataset.pi==='0');
     ev('mouseup',cx,cy-110,1,0);await wait(250);check('release on a slice runs it',!$('#pie')&&nav==='today');
+    setNav('memo');ui.pieHold=0;ev('mousedown',cx,cy);const now=!!$('#pie');ev('mouseup',cx,cy,1,0);await wait(150);check('instant mode opens at once and stays open after release',now&&!!pie.el);
+    ev('mousemove',cx,cy-110,0,0);ev('mousedown',cx,cy-110,0,1);ev('mouseup',cx,cy-110,0,0);await wait(250);check('instant mode runs the clicked item',!pie.el&&nav==='today');
+    ev('mousedown',cx,cy);ev('mouseup',cx,cy,1,0);ev('mousedown',cx,cy);ev('mouseup',cx,cy,1,0);await wait(150);check('pressing the wheel again closes it',!pie.el&&nav==='today');
     ui.pieKeep=['blank'];const kept=ev('mousedown',cx,cy);check('kept zones stay with the browser',!kept.defaultPrevented&&!$('#pie'));
     const kd=(code,o={})=>{const e=new KeyboardEvent('keydown',{code,key:code.replace('Key','').toLowerCase(),bubbles:true,cancelable:true,...o});document.body.dispatchEvent(e);return e};
     ui.keys={downloads:['Ctrl+K'],'go:todo':['F2','Alt+U'],tabClose:[]};
