@@ -286,12 +286,13 @@ def upsert_issue(c, iid, role_text, exists):
         json.dumps(journals, ensure_ascii=False),
         role_text,
         int(full.get("author", {}).get("id") or 0),
+        full.get("created_on") or "",
     )
     if not exists:
         c.execute(
             "INSERT INTO notes (subject,project,tracker,rm_status,author,"
-            "assignee,updated_on,description,journals,roles,author_id,issue_id,"
-            "requirement,desc_raw,changes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "assignee,updated_on,description,journals,roles,author_id,created_on,issue_id,"
+            "requirement,desc_raw,changes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             fields + (iid, make_draft(description), desc_raw, changes_json),
         )
     else:
@@ -305,7 +306,7 @@ def upsert_issue(c, iid, role_text, exists):
         c.execute(
             "UPDATE notes SET subject=?,project=?,tracker=?,rm_status=?,"
             "author=?,assignee=?,updated_on=?,description=?,journals=?,"
-            "roles=?,author_id=?,desc_raw=?,changes=? WHERE issue_id=?",
+            "roles=?,author_id=?,created_on=?,desc_raw=?,changes=? WHERE issue_id=?",
             fields + (desc_raw, changes_json, iid),
         )
     c.execute("DELETE FROM links WHERE src=?", (iid,))
@@ -373,6 +374,19 @@ def sync(date_from, date_to):
         return _sync(date_from, date_to)
 
 
+def fill_created(limit=20):
+    """등록 시각(created_on)이 없는, 2.54 전에 받은 일감을 100건씩 목록으로만 읽어 채운다 (상세를 다시 받지 않는다).
+    권한이 없거나 지워져서 목록에 없는 일감은 '-' 로 두어 다시 묻지 않는다."""
+    with db() as c:
+        ids = [r[0] for r in c.execute("SELECT issue_id FROM notes WHERE COALESCE(created_on,'')='' ORDER BY issue_id DESC LIMIT ?", (limit * 100,))]
+    for i in range(0, len(ids), 100):
+        part = ids[i:i + 100]
+        got = {x["id"]: x.get("created_on") or "" for x in
+               rm_get("/issues.json", {"issue_id": ",".join(map(str, part)), "status_id": "*", "limit": 100})["issues"]}
+        with db() as c:
+            c.executemany("UPDATE notes SET created_on=? WHERE issue_id=?", [(got.get(x) or "-", x) for x in part])
+
+
 def _sync(date_from, date_to):
     try:
         ensure_daily_backup()  # 가져오기 전에 하루 한 번 자동 백업
@@ -425,6 +439,11 @@ def _sync(date_from, date_to):
                 if consec >= 3:
                     aborted = failed[-1]["reason"]
                     break
+    if not aborted:
+        try:
+            fill_created()
+        except Exception:
+            pass   # 달력에만 쓰는 값이라 못 채워도 가져오기는 성공이다 (다음에 다시)
     bad = [f for f in failed if not f["skip"]]       # 확인이 필요한 실패
     skipped = [f for f in failed if f["skip"]]       # 정상적으로 건너뛴 것 (권한 없음·삭제됨)
     result = {

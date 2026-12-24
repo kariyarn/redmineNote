@@ -1,0 +1,36 @@
+/* 2.54 큰 달력: 왼쪽 한 달 · 오른쪽 고른 날에 있었던 일 */
+.sbc-h .sbc-t{flex:1;text-align:center;font-weight:700;color:var(--text)}
+.calw{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:24px;align-items:start}
+.calh{display:flex;align-items:center;gap:6px;margin-bottom:12px}.calh h2{flex:1;margin:0;font-size:var(--fs6)}
+.calf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.calf button{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;font-size:var(--fs3);color:var(--sub);background:none;opacity:.7;text-decoration:line-through}
+.calf button.on{color:var(--text);background:var(--surface);opacity:1;text-decoration:none}
+.calf small{color:var(--sub);font-size:var(--fs2)}
+.cv-recv{--k:var(--accent)}.cv-memo{--k:#e0a100}.cv-rec{--k:var(--ok)}.cv-todo{--k:#0c9fb0}.cv-cm{--k:var(--dev)}.cv-st{--k:var(--ext)}
+[class*="cv-"]>i{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k)}
+.calwd,.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calwd span{text-align:center;color:var(--sub);font-size:var(--fs2);padding-bottom:4px}
+.calg .calc{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;min-width:0;min-height:112px;margin:0;padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);text-align:left;font-weight:400;overflow:hidden}
+.calg .calc:hover{border-color:var(--accent)}
+.calg .calc.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.calc>b{align-self:flex-start;font-size:var(--fs3);font-variant-numeric:tabular-nums;line-height:20px}
+.calc.off>b,.calwd span:first-child{color:color-mix(in srgb,#d9482b 62%,var(--text))}.calc.sat>b,.calwd span:last-child{color:color-mix(in srgb,#3b79d9 62%,var(--text))}
+.calg .calc.today>b{background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:0 7px}
+.calc-l{display:flex;flex-direction:column;gap:1px}
+.calc-l>span{display:flex;align-items:center;gap:5px;font-size:var(--fs1);line-height:1.35;white-space:nowrap}
+.calc-l em{font-style:normal;color:var(--sub);overflow:hidden;text-overflow:ellipsis}
+.cald{position:sticky;top:0;max-height:calc(100vh - 90px);overflow:auto;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.cald-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cald-h h3{flex:1;margin:0;font-size:var(--fs5);white-space:nowrap}.cald-h>span{display:flex;gap:6px}.cald-h h3 small{color:var(--sub);font-size:var(--fs3);font-weight:400}
+.cald section{margin-top:16px}.cald h4{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:var(--fs3)}.cald h4 small{color:var(--sub);font-weight:400}
+.cald .cale{display:flex;align-items:flex-start;gap:8px;width:100%;margin:0;padding:6px 8px;border:0;border-radius:6px;background:none;box-shadow:none;color:var(--text);text-align:left;font-weight:400}
+.cald .cale:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.cale time{flex:none;width:2.9em;color:var(--sub);font-size:var(--fs2);line-height:1.6;font-variant-numeric:tabular-nums}
+.cale-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cale .h{font-size:var(--fs3);overflow-wrap:anywhere}
+.cale .x{color:var(--sub);font-size:var(--fs2);line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.cald .cale.m{border-left:4px solid var(--sc);border-radius:0 6px 6px 0;margin:4px 0}
+.cale.m .x{color:var(--text);font-size:var(--fs3);white-space:pre-wrap;-webkit-line-clamp:8}
+.cale .meta{font-size:var(--fs2)}
+.cal-hit{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
+@media (max-width:1240px){.calc-l em{display:none}.calc-l{flex-flow:row wrap;gap:2px 7px}.calg .calc{min-height:84px}.calw{grid-template-columns:minmax(0,1fr) 300px;gap:16px}}
+@media (max-width:900px){.calw{grid-template-columns:minmax(0,1fr)}.cald{position:static;max-height:none}}

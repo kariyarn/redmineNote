@@ -10,7 +10,7 @@ function keyCombo(e){      // 눌린 키 → "Ctrl+Alt+Shift+K" (자판 배열 �
   return [e.ctrlKey||e.metaKey?"Ctrl":"",e.altKey?"Alt":"",e.shiftKey?"Shift":"",k].filter(Boolean).join("+");
 }
 /* 화면으로 가기 · 앱 기능: 단축키와 바로가기 패널(pie.js)이 같이 쓴다. [이름, 보일 이름, 아이콘, 할 일] */
-const APP_SCREENS=[["today","오늘"],["history","이력"],["mine","내 기록"],["todo","할 일"],["memo","메모"],["deploy","배포요청"],["trouble","트러블슈팅"],["wiki","업무 위키"],["summary","요약"],["graph","그래프"],["code","코드 이력"],["vaultCode","보관함 · 코드"],["vaultQuery","보관함 · 쿼리"],["vaultCommands","보관함 · 명령어"]];
+const APP_SCREENS=[["today","오늘"],["history","이력"],["mine","내 기록"],["todo","할 일"],["memo","메모"],["cal","달력"],["deploy","배포요청"],["trouble","트러블슈팅"],["wiki","업무 위키"],["summary","요약"],["graph","그래프"],["code","코드 이력"],["vaultCode","보관함 · 코드"],["vaultQuery","보관함 · 쿼리"],["vaultCommands","보관함 · 명령어"]];
 const actIc=d=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const APP_ACTS=[
   ["reload","새로 고침",'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',()=>appReload()],

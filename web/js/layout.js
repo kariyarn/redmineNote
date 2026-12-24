@@ -20,13 +20,13 @@ function toggleNoteMax(){
 function applyUI(){
   const vault=nav.startsWith("vault"),max=noteMax();
   $("#nav").style.display=max||(typeof wkFullOn==="function"&&wkFullOn())?"none":"";$("#nav").classList.toggle("nav-collapsed",!!ui.navCollapsed);$("#center").classList.toggle("nmax",max);     // 업무 위키 전체 화면도 왼쪽 메뉴를 숨긴다
-  const hideL=max||ui.hl||nav==="mine"||nav==="code"||nav==="memo"||nav==="todo"||nav==="deploy"||nav==="trouble"||nav==="wiki"||nav==="queries"||nav==="commands"||vault;      // 내 기록·보관함은 가운데 화면만 넓게 쓴다
-  const col=!max&&!isNarrow()&&!ui.hr&&nav!=="memo"&&nav!=="todo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault;      // 넓은 창: 사전을 오른쪽 칸으로. 좁은 창: 칸을 만들지 않고 필요할 때만 겹쳐서 연다
+  const hideL=max||ui.hl||nav==="mine"||nav==="code"||nav==="memo"||nav==="cal"||nav==="todo"||nav==="deploy"||nav==="trouble"||nav==="wiki"||nav==="queries"||nav==="commands"||vault;      // 내 기록·보관함은 가운데 화면만 넓게 쓴다
+  const col=!max&&!isNarrow()&&!ui.hr&&nav!=="memo"&&nav!=="cal"&&nav!=="todo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault;      // 넓은 창: 사전을 오른쪽 칸으로. 좁은 창: 칸을 만들지 않고 필요할 때만 겹쳐서 연다
   const strip=!hideL&&listStrip();     // 노트를 연 동안 목록은 좁은 목록으로 (노트 폭을 지킨다)
   $("#main").style.gridTemplateColumns=`${hideL?0:strip?lstripW():ui.lw}px ${hideL?0:6}px minmax(0,1fr) ${col?6:0}px ${col?ui.rw:0}px`;
   $("#listpane").style.display=hideL?"none":"";$("#s1").style.display=hideL?"none":"";$("#s1").title=strip?"끌어서 좁은 목록 폭 조절 · 두 번 누르면 기본 폭":"";     // 좁은 목록도 경계를 끌어 폭을 바꾼다 (예전엔 손잡이만 보이고 반응이 없었다)
   $("#listpane").classList.toggle("strip",strip);
-  $("#dict").style.display=!max&&dictVisible()&&nav!=="memo"&&nav!=="todo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault?"":"none";$("#s2").style.display=col?"":"none";
+  $("#dict").style.display=!max&&dictVisible()&&nav!=="memo"&&nav!=="cal"&&nav!=="todo"&&nav!=="deploy"&&nav!=="trouble"&&nav!=="wiki"&&nav!=="queries"&&nav!=="commands"&&!vault?"":"none";$("#s2").style.display=col?"":"none";
   $("#dict").classList.toggle("ov",isNarrow()&&dictOv);
   const wide=todayFull();   // 새 디자인의 오늘: 목록만 넓게 (노트 · 사전 칸은 일감을 고르면 보인다)
   $("#listpane").classList.toggle("v2wide",wide);
@@ -57,6 +57,7 @@ const NAVICON={
   code:IC('<circle cx="12" cy="12" r="3.2"/><path d="M3 12h5.8M15.2 12H21"/>'),     // 코드 이력: 커밋 모양 (보관함 · 코드의 <> 와 겹치지 않게)
   dict:IC('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>'),
   memo:IC('<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6"/>'),
+  cal:IC('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
   todo:IC('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>'),
   deploy:IC('<path d="M12 15l-3-3a15 15 0 0 1 9-8.5 2 2 0 0 1 1.5 1.5A15 15 0 0 1 12 15z"/><path d="M9 12H5l2-4h4M12 15v4l4-2v-4"/><path d="M5.5 16.5c-1 1-1.5 3-1.5 3.5.5 0 2.5-.5 3.5-1.5"/>'),     // 배포요청: 로켓 (내 기록의 연필과 겹치지 않게)
   queries:IC('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'),
