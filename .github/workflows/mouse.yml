@@ -1,0 +1,19 @@
+# 바로가기 패널의 마우스 버튼 시험: 실제 윈도우의 크롬에서 휠 · 뒤로 · 앞으로 버튼을 눌러 본다 (패널 · 시험 파일이 바뀐 작업 브랜치에서만)
+name: mouse
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["web/js/pie.js", "rnotes/mouse.py", "tests/test_mouse_win.py", ".github/workflows/mouse.yml"]
+permissions:
+  contents: read
+jobs:
+  mouse:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install playwright
+      - run: python tests/test_mouse_win.py
