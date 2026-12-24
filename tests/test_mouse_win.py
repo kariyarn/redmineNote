@@ -73,7 +73,10 @@ try:
         time.sleep(1.2)
         E("""()=>{const w=document.querySelector('#wdlg.show #wyes');if(w)w.click();delete ui.pieHold;delete ui.pieMouse;ui.pieKeep=[];ui.keys={};setNav('history');openNote(all[0].issue_id);
           const f=document.createElement('div');f.style.height='4000px';document.querySelector('.notemain').appendChild(f);
-          window.L=[];for(const t of ['mousedown','mouseup','keydown'])addEventListener(t,e=>L.push(t+':'+(e.code||e.button)+':'+(e.buttons??'')),true);addEventListener('popstate',()=>L.push('popstate'),true)}""")
+          window.L=[];const T=()=>Math.round(performance.now()%100000),log=(...a)=>L.push(a.join(':')+'@'+T());
+          for(const t of ['mousedown','mouseup','mousemove','keydown','pointercancel','auxclick'])document.addEventListener(t,e=>0),addEventListener(t,e=>log(t,e.code||e.button,e.buttons??'',e.clientX??'',e.clientY??''),true);
+          for(const t of ['blur','focus','popstate','resize'])addEventListener(t,()=>log(t));
+          const s0=pieShow,c0=pieClose;window.pieShow=(...a)=>{log('OPEN');return s0(...a)};window.pieClose=()=>{if(pie.el)log('CLOSE');return c0()}}""")
         r = E("[screenX+(outerWidth-innerWidth)/2,screenY+outerHeight-innerHeight,innerWidth,innerHeight,devicePixelRatio]")
         k = r[4]
         X, Y = (r[0] + r[2] * .55) * k, (r[1] + r[3] * .5) * k
@@ -107,21 +110,22 @@ try:
             E("pie.ran=0;window._run=window._run||pieRun;pieRun=()=>{pie.ran=1}")
             down("wheel")
             time.sleep(.6)
-            ck(f"꾹({name}): 열린다", opened())
+            ck(f"꾹({name}): 열린다", opened(), E("L.join(' ')"))
             ck(f"꾹({name}): 여는 순간 커서가 원래대로", cursor() == base)
             if dx:
                 move(X, Y - dx)
             time.sleep(.2)
             up("wheel")
             time.sleep(.4)
-            ck(f"꾹({name}): 닫힌다", not opened() and E("pie.ran") == (1 if dx == 100 else 0))
+            ck(f"꾹({name}): 닫힌다", not opened() and E("pie.ran") == (1 if dx == 100 else 0), E("pie.ran+' '+L.join(' ')"))
             move(X, Y + 90)
             time.sleep(.4)
             ck(f"꾹({name}): 스크롤 · 커서가 남지 않는다", top() == 1500 and cursor() == base, f"{top()} {cursor() == base} {E('L.join(" ")')}")
             down("left"), up("left")
             time.sleep(.1)
 
-        E("ui.setTab='pie';openSettings()")
+        E("pieClose();ui.setTab='pie';openSettings()")
+        p.wait_for_selector("[data-pmadd]")
         for name, code in (("back", "M3"), ("fwd", "M4")):
             q = E("(()=>{const e=$('[data-pmadd]');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return [r.left+8,r.top+8]})()")
             move((r[0] + q[0]) * k, (r[1] + q[1]) * k)
