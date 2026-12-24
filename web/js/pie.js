@@ -68,7 +68,9 @@ async function pieRun(x){
 }
 function pieOpenKey(){if(pie.el){pieClose();return}const p=ctxLastPt||[innerWidth/2,innerHeight/2];pieShow(p[0],p[1],false)}
 
-/* 마우스 버튼: 창의 '캡처' 단계에서 먼저 받아, 패널이 열리면 그 자리의 원래 동작이 같이 일어나지 않게 한다 */
+/* 마우스 버튼: 창의 '캡처' 단계에서 먼저 받는다. 누르는 순간에는 아무것도 막지 않아 원래 동작(윈도우 자동 스크롤 등)이 평소처럼 시작되고,
+   꾹 누른 것이 확인되면 그때 자동 스크롤을 끄고 패널로 바꾼다. 그 전에 떼거나 끌기 시작하면(끌어서 스크롤) 패널은 뜨지 않는다 */
+const PIE_DRAG=15;      // 브라우저의 자동 스크롤이 움직이기 시작하는 거리
 const PIE_BTN={M1:"휠 버튼",M2:"오른쪽 버튼",M3:"뒤로 버튼",M4:"앞으로 버튼"},PIE_BIT={1:4,2:2,3:8,4:16};
 const PIE_HOLD=300,PIE_HOLDS=[[0,"누르자마자"],[200,"짧게 (0.2초)"],[300,"보통 (0.3초)"],[500,"길게 (0.5초)"]];
 const pieMice=()=>Array.isArray(ui.pieMouse)?ui.pieMouse:["M1"];
@@ -77,39 +79,46 @@ const pieHoldOf=c=>c==="M2"?pieHold()||PIE_HOLD:pieHold();      // 오른쪽 버
 const pieCombo=e=>e.metaKey||!PIE_BTN["M"+e.button]?"":(e.ctrlKey?"Ctrl+":"")+(e.altKey?"Alt+":"")+(e.shiftKey?"Shift+":"")+"M"+e.button;
 const pieStop=e=>{e.preventDefault();e.stopImmediatePropagation()};
 const pieMine=e=>{const c=pieCombo(e);return !!c&&pieMice().includes(c)&&!appBusy()&&!ctxRec&&!(e.button===1&&pieKeeps(pieZone(e.target)))};
+function pieNoScroll(t){      // 이미 시작된 브라우저 자동 스크롤 끄기: 끄는 명령이 따로 없어, 스크롤되는 칸의 배치를 한 번 새로 만들게 한다 (스크롤 위치 · 글은 그대로, 화면도 깜빡이지 않는다)
+  let box=null;for(let e=t&&t.closest?t:t&&t.parentElement;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement){
+    const s=getComputedStyle(e);if(/auto|scroll/.test(s.overflowY+s.overflowX)&&(e.scrollHeight>e.clientHeight||e.scrollWidth>e.clientWidth))box=e}
+  if(!box)return;
+  const was=box.style.display;box.style.display=getComputedStyle(box).display==="flow-root"?"block":"flow-root";void box.offsetWidth;box.style.display=was;void box.offsetWidth;
+}
+function pieFocus(){      // 휠 버튼을 누르면 브라우저가 글 칸의 포커스를 푼다: 패널로 바뀌면 쓰던 자리로 돌려놓는다
+  const a=document.activeElement,s=getSelection(),r=a&&a.isContentEditable&&s.rangeCount?s.getRangeAt(0).cloneRange():null;
+  return ()=>{if(!a||a===document.body||!a.isConnected||document.activeElement===a)return;a.focus({preventScroll:true});if(r){s.removeAllRanges();s.addRange(r)}};
+}
 const pieUnwait=()=>{if(pie.wait){clearTimeout(pie.wait);pie.wait=null}};
-addEventListener("pointerdown",e=>{if(pie.el||asc.el||(e.pointerType==="mouse"&&pieMine(e)))e.stopImmediatePropagation()},true);      // 바깥을 누르면 닫히는 창(댓글 팝업 등)이 닫히지 않게
+addEventListener("pointerdown",e=>{if(pie.el||(e.pointerType==="mouse"&&!pieHoldOf(pieCombo(e))&&pieMine(e)))e.stopImmediatePropagation()},true);      // 바깥을 누르면 닫히는 창(댓글 팝업 등)이 닫히지 않게
 addEventListener("mousedown",e=>{
   pie.eat=false;pieUnwait();
-  if(asc.el){pieStop(e);pie.eat=true;ascStop();return}      // 자동 스크롤 중 누르기 = 멈추기만
   if(pie.el){      // 이미 떠 있을 때(단축키로 연 것, 또는 버튼을 누른 채 다른 버튼)
     pieStop(e);pie.eat=true;
     if(pie.hold||e.button!==0){pieClose();return}
     const i=pieAt(e.clientX,e.clientY);i>=0?piePick(i):pieClose();return;
   }
   if(!pieMine(e))return;
-  pieStop(e);pie.btn=e.button;pie.at=[e.clientX,e.clientY];
-  const ms=pieHoldOf(pieCombo(e)),show=()=>{pie.wait=null;if(appBusy())return;pie.eat=true;document.querySelectorAll(".popmenu").forEach(m=>m.remove());pieShow(pie.at[0],pie.at[1],true)};
-  if(ms)pie.wait=setTimeout(show,ms);else show();
+  pie.btn=e.button;pie.at=pie.from=[e.clientX,e.clientY];
+  const ms=pieHoldOf(pieCombo(e)),back=pieFocus(),t=e.target,show=()=>{pie.wait=null;if(appBusy())return;pie.eat=true;if(ms){if(pie.btn===1)pieNoScroll(t);back()}document.querySelectorAll(".popmenu").forEach(m=>m.remove());pieShow(pie.at[0],pie.at[1],true)};
+  if(ms)pie.wait=setTimeout(show,ms);else{pieStop(e);show()}
 },true);
 addEventListener("mousemove",e=>{
-  if(asc.el){asc.cx=e.clientX;asc.cy=e.clientY;return}
   const off=!(e.buttons&PIE_BIT[pie.btn]);
-  if(pie.wait){pie.at=[e.clientX,e.clientY];if(off)pieUnwait();return}
+  if(pie.wait){pie.at=[e.clientX,e.clientY];if(off||pie.btn===1&&Math.hypot(pie.at[0]-pie.from[0],pie.at[1]-pie.from[1])>PIE_DRAG)pieUnwait();return}
   if(!pie.el)return;
   if(pie.hold&&off){pieClose();return}      // 창 밖에서 떼어 놓친 경우: 실행하지 않고 닫는다
   pieMove(e.clientX,e.clientY);
 },true);
 addEventListener("mouseup",e=>{
-  pie.short=!!pie.wait&&e.button===pie.btn;
-  if(pie.short)pieUnwait();      // 열리기 전에 뗐다 = 짧은 클릭: 그대로 흘려보내 원래 동작을 하게 한다
+  if(e.button===pie.btn)pieUnwait();      // 열리기 전에 뗐다 = 짧은 클릭: 그대로 흘려보내 원래 동작을 하게 한다
   if(pie.eat)pieStop(e);
   if(!pie.el||!pie.hold||e.button!==pie.btn)return;
   pieMove(e.clientX,e.clientY);pie.sel>=0?piePick(pie.sel):pieClose();
 },true);
 ["click","auxclick","contextmenu"].forEach(t=>addEventListener(t,e=>{if(pie.eat&&(e.detail!==0||e.button===2)||pie.el)pieStop(e)},true));      // 떼면서 따라오는 클릭은 버린다 (키보드로 누른 클릭은 detail 0)
-addEventListener("wheel",e=>{if(asc.el)ascStop();if(pie.el)pieStop(e)},{capture:true,passive:false});
-["blur","resize"].forEach(t=>addEventListener(t,()=>{pieUnwait();ascStop();pieClose()}));
+addEventListener("wheel",e=>{if(pie.el)pieStop(e)},{capture:true,passive:false});
+["blur","resize"].forEach(t=>addEventListener(t,()=>{pieUnwait();pieClose()}));
 addEventListener("keydown",e=>{
   if(!pie.el)return;
   if(["Control","Shift","Alt","Meta"].includes(e.key))return;
@@ -122,36 +131,6 @@ addEventListener("keydown",e=>{
   else if(e.key==="ArrowLeft"||e.key==="ArrowUp")pieMark((pie.sel<0?n:pie.sel)-1);
   else if((e.key==="Enter"||e.key===" ")&&pie.sel>=0)piePick(pie.sel);
 },true);
-
-/* ---------- 자동 스크롤: 휠 버튼을 짧게 누르면 그 자리에 표시가 뜨고, 마우스를 멀리 옮길수록 빨리 스크롤된다. 아무 버튼 · 키 · 휠로 멈춘다 ----------
-   브라우저의 자동 스크롤은 버튼을 '누르는 순간' 시작해서, 꾹 누르기와 구별할 수 없다. 그래서 떼는 순간 시작하는 것을 따로 둔다 (빠르기는 크롬과 비슷하게) */
-const asc={el:null,mark:null,x:0,y:0,cx:0,cy:0,rx:0,ry:0,t:0};
-function ascBox(t){      // 그 자리에서 가장 가까운, 스크롤되는 칸
-  for(let e=t&&t.closest?t:t&&t.parentElement;e;e=e.parentElement){
-    const s=getComputedStyle(e),root=e===document.scrollingElement,ok=v=>/auto|scroll/.test(v)||root&&v==="visible";
-    const v=ok(s.overflowY)&&e.scrollHeight>e.clientHeight+1,h=ok(s.overflowX)&&e.scrollWidth>e.clientWidth+1;
-    if(v||h)return {e,v,h};
-  }
-  return null;
-}
-function ascStart(x,y,t){
-  ascStop();const b=ascBox(t);if(!b)return;
-  const m=asc.mark=document.createElement("div");m.id="asc";m.innerHTML=`<i style="left:${x}px;top:${y}px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b.v?'<path d="M9 6l3-3 3 3M9 18l3 3 3-3"/>':""}${b.h?'<path d="M6 9l-3 3 3 3M18 9l3 3-3 3"/>':""}<circle cx="12" cy="12" r="1"/></svg></i>`;
-  document.body.appendChild(m);
-  Object.assign(asc,{el:b.e,v:b.v,h:b.h,x,y,cx:x,cy:y,rx:0,ry:0,t:performance.now()});requestAnimationFrame(ascStep);
-}
-const ascV=d=>Math.abs(d)<=15?0:Math.sign(d)*Math.pow(Math.abs(d),2.2)*8e-6;      // 1ms 에 움직일 픽셀
-function ascStep(now){
-  if(!asc.el)return;if(!asc.el.isConnected){ascStop();return}
-  const dt=Math.max(0,Math.min(50,now-asc.t));asc.t=now;
-  if(asc.v)asc.ry+=ascV(asc.cy-asc.y)*dt;if(asc.h)asc.rx+=ascV(asc.cx-asc.x)*dt;
-  const dx=Math.trunc(asc.rx),dy=Math.trunc(asc.ry);asc.rx-=dx;asc.ry-=dy;      // 1픽셀이 안 되는 만큼은 모아 둔다
-  if(dx||dy)asc.el.scrollBy({left:dx,top:dy,behavior:"instant"});
-  requestAnimationFrame(ascStep);
-}
-function ascStop(){asc.el=null;if(asc.mark){asc.mark.remove();asc.mark=null}}
-addEventListener("auxclick",e=>{if(e.button===1&&!e.defaultPrevented&&!pie.eat&&pie.btn===1&&pie.short&&pieZone(e.target)==="blank")ascStart(e.clientX,e.clientY,e.target);pie.short=false});
-addEventListener("keydown",e=>{if(asc.el&&!["Control","Shift","Alt","Meta"].includes(e.key)){ascStop();if(e.key==="Escape")pieStop(e)}},true);
 
 /* ---------- 설정 → 바로가기 패널 ---------- */
 const pieSetHtml=()=>`<div class="pie-set"><div class="pie-ed">
@@ -193,7 +172,7 @@ function pieMousePaint(){      // 마우스로 열기: 단축키 목록과 같�
   el.querySelectorAll("[data-pmx]").forEach(b=>b.onclick=()=>put(l.filter(c=>c!==b.dataset.pmx)));
   const back=el.querySelector("[data-pmback]");if(back)back.onclick=()=>put(["M1"]);
   el.querySelector("[data-pmadd]").onclick=e=>pieMouseRecord(e.currentTarget,c=>{if(l.includes(c))toast("이미 있는 버튼이에요",2000);else put([...l,c])},pieMousePaint);
-  const h=$("#pieHoldSel"),tip=()=>{$("#pieHoldTip").textContent=pieHold()?"더 짧게 눌렀다 떼면 원래 동작을 해요 (휠 버튼 = 자동 스크롤 · 새 탭 · 탭 닫기)":"버튼의 원래 동작(자동 스크롤 등)은 Ctrl 을 누른 채로만 돼요"};
+  const h=$("#pieHoldSel"),tip=()=>{$("#pieHoldTip").textContent=pieHold()?"더 짧게 누르거나 누른 채 끌면 원래 동작이에요 (자동 스크롤 · 새 탭 · 탭 닫기)":"버튼의 원래 동작(자동 스크롤 등)은 Ctrl 을 누른 채로만 돼요"};
   h.onchange=()=>{ui.pieHold=+h.value;saveUI();tip()};tip();
 }
 function pieMouseRecord(btn,save,after){      // 다음에 누르는 마우스 버튼을 받는다. Esc 나 왼쪽 버튼 = 취소
