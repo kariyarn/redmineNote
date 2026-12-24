@@ -73,7 +73,7 @@ try:
         E("()=>{S.patchnote_seen=cfg.appVersion;return saveS('patchnote_seen',cfg.appVersion)}")      # 새 버전 안내가 시험 중에 뜨지 않게
         time.sleep(1.5)
         E("""()=>{const w=document.querySelector('#wdlg.show #wyes');if(w)w.click();delete ui.pieHold;delete ui.pieMouse;ui.pieKeep=[];ui.keys={};setNav('history');openNote(all[0].issue_id);
-          const f=document.createElement('div');f.style.height='4000px';document.querySelector('.notemain').appendChild(f);
+          const f=document.createElement('div');f.style.height='4000px';document.querySelector('.notemain').prepend(f);
           window.L=[];const T=()=>Math.round(performance.now()%100000),log=(...a)=>L.push(a.join(':')+'@'+T());
           for(const t of ['mousedown','mouseup','mousemove','keydown','pointercancel','auxclick'])document.addEventListener(t,e=>0),addEventListener(t,e=>log(t,e.code||e.button,e.buttons??'',e.clientX??'',e.clientY??''),true);
           for(const t of ['blur','focus','popstate','resize'])addEventListener(t,()=>log(t));
@@ -93,7 +93,7 @@ try:
             move(X, Y - 60)
             move(X, Y)
             time.sleep(.2)
-        # 노트 본문의 빈 자리(화면 맨 아래 늘려 둔 곳)라 평소 커서는 화살표
+        # 노트 맨 위에 끼워 넣은 빈 자리라 평소 커서는 화살표
         reset()
         base = cursor()
         down("left"), up("left")
@@ -147,6 +147,7 @@ try:
         E("closeSettings()")
         for name in ("back", "fwd"):
             E("()=>{setNav('today');setNav('history');openNote(all[0].issue_id);pie.ran=0}")
+            E("()=>{const f=document.createElement('div');f.style.height='4000px';document.querySelector('.notemain').prepend(f)}")
             reset()
             down(name)
             time.sleep(.15)
