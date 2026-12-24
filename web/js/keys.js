@@ -1,6 +1,6 @@
 /* ---------- 앱 단축키 (2.52): 설정 → 단축키에서 바꾼다 ----------
    모든 앱 단축키는 KEY_ACTS 한 곳에 모으고, 각 화면의 키 처리는 keyHit("이름",e) 로만 묻는다. 새 단축키를 만들 때도 여기에 한 줄 더한다.
-   저장: ui.keys={이름:"Ctrl+K"} (빈 글자 = 끔, 없으면 기본). 글 쓸 때의 키(Ctrl+B · Ctrl+Enter …)와 번호 이동(Ctrl+1~9 · Alt+1~8)은 바꾸지 않는다(FIXED_KEYS). */
+   한 기능에 키를 여러 개 둘 수 있다. 저장: ui.keys={이름:["Ctrl+K"]} (빈 배열 = 끔, 없으면 기본). 글 쓸 때의 키(Ctrl+B · Ctrl+Enter …)와 번호 이동(Ctrl+1~9 · Alt+1~8)은 바꾸지 않는다(FIXED_KEYS). */
 const KEY_NAME={ArrowLeft:"Left",ArrowRight:"Right",ArrowUp:"Up",ArrowDown:"Down",Escape:"Esc",Delete:"Delete",Backspace:"Backspace",Enter:"Enter",Tab:"Tab",Space:"Space",
   PageUp:"PageUp",PageDown:"PageDown",Home:"Home",End:"End",Insert:"Insert",Minus:"-",Equal:"=",Comma:",",Period:".",Slash:"/",NumpadDivide:"/",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Backslash:"\\",Backquote:"`"};
 function keyCombo(e){      // 눌린 키 → "Ctrl+Alt+Shift+K" (자판 배열 · 한/영 상태와 상관없이 e.code 로, 없을 때만 e.key)
@@ -56,9 +56,9 @@ const KEY_ACTS=[
   ...APP_SCREENS.map(([k,l])=>({id:"go:"+k,l,g:"go",d:[],run:()=>{setNav(k);toTop()}})),
 ];
 const keyAct=id=>KEY_ACTS.find(a=>a.id===id);
-const keyCustom=id=>!!ui.keys&&typeof ui.keys[id]==="string";
+const keyCustom=id=>!!ui.keys&&Array.isArray(ui.keys[id]);
 function keysOf(id){      // 지금 듣는 키들. 기본 키 가운데 우클릭 메뉴 단축키로 먼저 쓰던 것은 양보한다
-  if(keyCustom(id))return ui.keys[id]?[ui.keys[id]]:[];
+  if(keyCustom(id))return ui.keys[id];
   const used=Object.values(ui.ctxKeys||{});return keyAct(id).d.filter(k=>!used.includes(k));
 }
 const keyText=id=>keysOf(id)[0]||"";
@@ -82,16 +82,16 @@ const RESERVED_KEYS={
   "F10":"창 메뉴로 포커스가 옮겨 가요","F11":"브라우저: 전체 화면","Ctrl+T":"브라우저: 새 탭(새 창이 열려요)","Ctrl+Shift+T":"브라우저: 닫은 탭 다시 열기","Ctrl+Shift+N":"브라우저: 시크릿 창",
   "Ctrl+Shift+W":"브라우저: 창 닫기","Ctrl+Shift+Q":"브라우저: 종료","Ctrl+Shift+Delete":"브라우저: 인터넷 사용 기록 삭제","Ctrl+Shift+B":"브라우저: 북마크 바",
   "Ctrl+Shift+O":"브라우저: 북마크 관리자","Ctrl+H":"브라우저: 방문 기록","Ctrl+Shift+M":"브라우저: 프로필 전환"};
-/* 단축키를 쓸 수 있는지: {block: 이유}(쓸 수 없음) · {warn: 이유}(써도 되지만 안 될 수 있음) · {}(괜찮음). self 는 "app:이름" 또는 "ctx:항목" */
+/* 단축키를 쓸 수 있는지: {block: 이유, own: 이미 쓰는 쪽(옮겨 올 수 있음)}(쓸 수 없음) · {warn: 이유}(써도 되지만 안 될 수 있음) · {}(괜찮음). self 는 "app:이름" 또는 "ctx:항목" */
 function keyCheck(combo,self,plain){
   if(!combo)return {block:"키를 알아보지 못했어요"};
   const parts=combo.split("+"),key=parts[parts.length-1],mods=parts.slice(0,-1),bare=!/^F\d{1,2}$/.test(key)&&!mods.some(m=>m==="Ctrl"||m==="Alt");
   if(["Esc","Tab","Enter","Backspace","Delete"].includes(key)&&bare)return {block:"이 키는 단축키로 쓸 수 없어요"};
   if(bare&&!(plain&&!mods.length&&/^[A-Z/]$/.test(key)))return {block:"글을 쓸 때와 겹치지 않게 Ctrl 이나 Alt 를 함께 누르거나, F1 ~ F12 를 써 주세요"};
   const a=KEY_ACTS.find(x=>"app:"+x.id!==self&&keysOf(x.id).includes(combo));
-  if(a)return {block:`‘${a.l}’ 단축키로 이미 쓰고 있어요 (설정 → 단축키에서 바꿀 수 있어요)`};
+  if(a)return {block:`‘${a.l}’ 에 이미 쓰고 있어요`,own:"app:"+a.id};
   const c=CTX_ITEMS.find(([k])=>"ctx:"+k!==self&&ctxKeyOf(k)===combo);
-  if(c)return {block:`우클릭 메뉴의 ‘${c[1]}’ 에 이미 쓰고 있어요`};
+  if(c)return {block:`우클릭 메뉴의 ‘${c[1]}’ 에 이미 쓰고 있어요`,own:"ctx:"+c[0]};
   if(FIXED_KEYS[combo])return {block:`바꿀 수 없는 키예요 (${FIXED_KEYS[combo]})`};
   if(RESERVED_KEYS[combo])return {warn:`${RESERVED_KEYS[combo]} — 이 PC에서 앱까지 오지 않거나 원래 동작이 같이 일어날 수 있어요`};
   if(mods.includes("Ctrl")&&mods.includes("Alt"))return {warn:"Ctrl+Alt 조합은 일부 PC에서 다른 프로그램 · 그래픽 드라이버 · 자판(AltGr)이 먼저 쓸 수 있어요"};
@@ -123,23 +123,59 @@ async function quitNow(){
   quitApp();
 }
 
-/* ---------- 설정 → 단축키 ---------- */
-const keySetHtml=()=>`<table class="ctxtbl keytbl"><thead><tr><th>기능</th><th>단축키</th><th></th></tr></thead><tbody id="keyRows"></tbody></table>
-  <div class="row" style="margin-top:10px"><button type="button" class="mini" id="keyReset">모두 기본으로</button></div>
-  <span class="hint">누른 뒤 새 키 조합을 누르면 바뀌어요 (Esc 취소 · Backspace 끄기). 이미 쓰는 키는 겹치지 않게 막아요. 글 쓸 때의 키(Ctrl+B · Ctrl+Enter …)와 번호로 가는 키(Ctrl+1~9 · Alt+1~8)는 바꿀 수 없어요. 우클릭 메뉴 항목의 단축키는 <b>화면 → 우클릭 메뉴</b>에서 정해요.</span>`;
+/* ---------- 설정 → 단축키: 옵시디언의 단축키 설정처럼 한 목록에서 찾고, ＋ 로 더하고, 키의 ✕ 로 빼고, ↺ 로 되돌린다 ----------
+   우클릭 메뉴 항목의 '바로 실행' 키(ui.ctxKeys, 항목마다 하나)도 같은 목록에 나온다. 패널을 여는 키는 설정 → 바로가기 패널에 따로 둔다 */
+const hk={q:"",f:"all",key:""};
+const HK_F=[["all","모두"],["on","단축키 있음"],["off","단축키 없음"],["mine","내가 바꾼 것"]];
+const HK_IC={key:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>',add:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 4v7h7"/>',x:'<path d="M7 7l10 10M17 7L7 17"/>'};
+function keyRow(self){      // 목록 한 줄: 앱 단축키와 우클릭 메뉴 항목을 같은 모양으로
+  const [t,id]=[self.slice(0,3),self.slice(4)];
+  if(t==="app"){
+    const a=keyAct(id),keys=keysOf(id),put=v=>{const m={...(ui.keys||{})};if(!v||v.length===a.d.length&&a.d.every(k=>v.includes(k)))delete m[id];else m[id]=v;ui.keys=m;saveUI()};
+    return {self,l:a.l,g:a.g,keys,fixed:[],mine:keyCustom(id),plain:a.plain,def:a.d,add:k=>put([...keysOf(id),k]),del:k=>put(keysOf(id).filter(x=>x!==k)),reset:()=>put(null)};
+  }
+  const v=ctxKeyOf(id),put=k=>{const m={...(ui.ctxKeys||{})};if(k)m[id]=k;else delete m[id];ui.ctxKeys=m;saveUI()};
+  return {self,l:CTX_ITEMS.find(x=>x[0]===id)[1],g:"ctx",keys:v?[v]:[],fixed:id!=="downloads"&&CTX_DEFKEY[id]?[CTX_DEFKEY[id]]:[],mine:!!v,def:[],one:true,add:put,del:()=>put(""),reset:()=>put("")};
+}
+const HK_GROUPS=[...KEY_GROUPS,["ctx","우클릭 메뉴 항목"]];
+const keyRowsAll=()=>[...KEY_ACTS.filter(a=>a.id!=="pie").map(a=>keyRow("app:"+a.id)),...CTX_ITEMS.filter(([k])=>!["downloads","memoPins"].includes(k)||ctxKeyOf(k)).map(([k])=>keyRow("ctx:"+k))];      // 앱 단축키에 똑같은 것이 있는 항목은 두 번 보이지 않게
+const keyShow=k=>k.split("+").map(x=>`<kbd>${esc(x)}</kbd>`).join("");
+const hkBtn=(attr,ic,title)=>`<button type="button" class="hk-b" ${attr} title="${esc(title)}" aria-label="${esc(title)}">${actIc(HK_IC[ic])}</button>`;
+const keyRowHtml=r=>`<div class="hk-row" data-hk="${r.self}"><span class="hk-l">${esc(r.l)}</span><span class="hk-ks">${r.fixed.map(k=>`<span class="hk-k fix" title="바꿀 수 없는 키예요">${keyShow(k)}</span>`).join("")}${r.keys.map(k=>{const w=RESERVED_KEYS[k];
+    return `<span class="hk-k${w?" warn":""}"${w?` title="${esc(w)} — 이 PC에서 안 될 수 있어요"`:""}>${keyShow(k)}<button type="button" data-hkx="${esc(k)}" title="이 키 빼기" aria-label="${esc(`${r.l} ${k} 빼기`)}">${actIc(HK_IC.x)}</button></span>`}).join("")}${r.keys.length+r.fixed.length?"":`<span class="hk-none">없음</span>`}</span>
+  <span class="hk-bs">${r.mine?hkBtn("data-hkback","back",r.def.length?`기본으로 되돌리기 (${r.def.join(" · ")})`:"지정한 키 지우기"):""}${hkBtn("data-hkadd","add",r.one&&r.keys.length?"다른 키로 바꾸기":"단축키 추가")}</span></div>`;
+const keySetHtml=()=>`<div class="hk-bar"><input type="search" id="hkQ" value="${esc(hk.q)}" placeholder="기능 이름이나 키로 찾기" aria-label="단축키 찾기" autocomplete="off">
+    <button type="button" id="hkKey" class="hk-find" title="키를 눌러서 어디에 쓰는지 찾기">${actIc(HK_IC.key)}<span>키로 찾기</span></button>
+    <select id="hkF" aria-label="보일 단축키">${HK_F.map(([k,l])=>`<option value="${k}" ${hk.f===k?"selected":""}>${l}</option>`).join("")}</select></div>
+  <div class="hk-cap"><span id="hkN"></span><button type="button" class="mini" id="keyReset">모두 기본으로</button></div>
+  <div id="keyRows" class="hk-list"></div>
+  <span class="hint">글 쓸 때의 키(Ctrl+B · Ctrl+Enter …)와 번호로 가는 키(Ctrl+1~9 · Alt+1~8)는 바꿀 수 없어요. 바로가기 패널을 여는 키는 <b>바로가기 패널</b> 탭에 있어요.</span>`;
 function keySetPaint(){
+  const one=$("#pieKeyRow");if(one){one.innerHTML=keyRowHtml({...keyRow("app:pie"),l:"키로 열기"});keyRowsWire(one)}
   const el=$("#keyRows");if(!el)return;
-  el.innerHTML=KEY_GROUPS.map(([g,gl])=>`<tr class="ctxgh"><td colspan="3">${gl}</td></tr>`+KEY_ACTS.filter(a=>a.g===g).map(a=>{const ks=keysOf(a.id),w=keyCustom(a.id)&&ks[0]?keyCheck(ks[0],"app:"+a.id,a.plain).warn:"";
-    return `<tr data-keyrow="${a.id}"><td>${esc(a.l)}</td><td><button type="button" class="mini ctxkey" data-key="${a.id}" title="눌러서 바꾸기" aria-label="${esc(a.l)} 단축키 바꾸기">${ks.length?ks.map(k=>`<kbd>${esc(k)}</kbd>`).join(" · "):keyCustom(a.id)?"꺼 둠":"지정"}</button>${w?`<span class="ctxwarn" title="${esc(w)}">⚠</span>`:""}</td>
-      <td>${keyCustom(a.id)?`<button type="button" class="mini" data-keyback="${a.id}">${a.d.length?"기본으로":"지우기"}</button>`:ks.length?`<button type="button" class="mini" data-keyoff="${a.id}">끄기</button>`:""}</td></tr>`}).join("")).join("");
-  const put=(id,v)=>{const m={...(ui.keys||{})};if(v==null)delete m[id];else m[id]=v;ui.keys=m;saveUI();keySetPaint();keyTitles()};
-  el.querySelectorAll("[data-key]").forEach(b=>b.onclick=()=>{const a=keyAct(b.dataset.key);
-    keyRecord(b,{label:a.l,check:c=>keyCheck(c,"app:"+a.id,a.plain),save:v=>put(a.id,!v&&!a.d.length?null:v),done:keySetPaint})});
-  el.querySelectorAll("[data-keyoff]").forEach(b=>b.onclick=()=>put(b.dataset.keyoff,""));
-  el.querySelectorAll("[data-keyback]").forEach(b=>b.onclick=()=>{const a=keyAct(b.dataset.keyback),bad=a.d.map(k=>keyCheck(k,"app:"+a.id,a.plain).block).find(Boolean);
-    if(bad){toast(`기본 키로 되돌릴 수 없어요: ${bad}`,4500);return}put(a.id,null)});
-  $("#keyReset").onclick=async()=>{if(!Object.keys(ui.keys||{}).length){toast("모두 기본 그대로예요",1800);return}
-    if(!await askC("앱 단축키를 모두 기본으로 되돌릴까요?"))return;ui.keys={};saveUI();keySetPaint();keyTitles();toast("단축키를 기본으로 되돌렸어요",2200)};
+  const all0=keyRowsAll(),q=hk.q.trim().toLowerCase().replace(/\s*\+\s*/g,"+");
+  const list=all0.filter(r=>{const ks=[...r.keys,...r.fixed];
+    return (hk.f==="all"||(hk.f==="mine"?r.mine:hk.f==="on"?ks.length:!ks.length))&&(!hk.key||ks.includes(hk.key))&&(!q||r.l.toLowerCase().includes(q)||ks.some(k=>k.toLowerCase().includes(q)))});
+  el.innerHTML=HK_GROUPS.map(([g,gl])=>{const l=list.filter(r=>r.g===g);return l.length?`<div class="hk-g">${gl}</div>`+l.map(keyRowHtml).join(""):""}).join("")
+    ||`<div class="hk-empty">${hk.key?(keysOf("pie").includes(hk.key)?`${esc(hk.key)} 은(는) 바로가기 패널을 여는 키예요`:FIXED_KEYS[hk.key]?`${esc(hk.key)} 은(는) 바꿀 수 없는 키예요 — ${esc(FIXED_KEYS[hk.key])}`:`${esc(hk.key)} 은(는) 아직 아무 데도 쓰지 않아요`):"맞는 단축키가 없어요"}</div>`;
+  $("#hkN").textContent=list.length===all0.length?`기능 ${all0.length}개`:`기능 ${all0.length}개 중 ${list.length}개`;
+  const kb=$("#hkKey");kb.classList.remove("rec");kb.classList.toggle("on",!!hk.key);kb.innerHTML=`${actIc(HK_IC[hk.key?"x":"key"])}<span>${esc(hk.key||"키로 찾기")}</span>`;
+  $("#hkQ").oninput=e=>{hk.q=e.target.value;keySetPaint()};
+  $("#hkF").onchange=e=>{hk.f=e.target.value;keySetPaint()};
+  kb.onclick=()=>{if(hk.key){hk.key="";keySetPaint();return}keyRecord(kb,{check:()=>({}),save:k=>{hk.key=k},done:keySetPaint,quiet:true})};
+  $("#keyReset").onclick=async()=>{const keep=ui.keys&&ui.keys.pie;
+    if(!Object.keys(ui.keys||{}).some(k=>k!=="pie")&&!Object.keys(ui.ctxKeys||{}).length){toast("모두 기본 그대로예요",1800);return}
+    if(!await askC("단축키를 모두 기본으로 되돌릴까요?\n우클릭 메뉴 항목에 지정한 키도 지워져요. 바로가기 패널을 여는 키는 그대로예요."))return;
+    ui.keys=keep?{pie:keep}:{};ui.ctxKeys={};saveUI();keySetPaint();keyTitles();toast("단축키를 기본으로 되돌렸어요",2200)};
+  keyRowsWire(el);
+}
+function keyRowsWire(el){
+  const draw=()=>{keySetPaint();keyTitles()};
+  el.querySelectorAll("[data-hk]").forEach(d=>{const self=d.dataset.hk,r=keyRow(self);
+    d.querySelectorAll("[data-hkx]").forEach(b=>b.onclick=()=>{r.del(b.dataset.hkx);draw()});
+    const back=d.querySelector("[data-hkback]");if(back)back.onclick=()=>{const bad=r.def.map(k=>keyCheck(k,self,r.plain).block).find(Boolean);if(bad){toast(`기본 키로 되돌릴 수 없어요: ${bad}`,4500);return}r.reset();draw()};
+    d.querySelector("[data-hkadd]").onclick=e=>keyRecord(e.currentTarget,{label:r.l,check:c=>r.keys.includes(c)?{block:"이미 이 기능에 있는 키예요"}:keyCheck(c,self,r.plain),done:draw,
+      save:(c,own)=>{if(own)keyRow(own).del(c);keyRow(self).add(c)}})});
 }
 function keyTitles(){      // 늘 떠 있는 단추의 설명 (다른 곳은 그릴 때 keyTip 으로 붙인다)
   const d=$("#btnDl"),g=$("#gsBtn");

@@ -6,7 +6,7 @@ $("#btnSet").onclick=openSettings;
 $("#modal").onclick=e=>{if(e.target.id==="modal")closeSettings()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#modal").classList.contains("show"))closeSettings()});
 /* 설정은 종류별 탭으로 나눠 보여 준다: [키, 이름]. 각 묶음(.msec)의 data-st 가 탭 키 */
-const ST_TABS=[["gen","일반","⚙️"],["sync","가져오기 · 기준","🔄"],["view","화면","🎨"],["keys","단축키","⌨️"],["font","글꼴","🔤"],["write","레드마인 쓰기","✍️"],["backup","백업","💾"],["help","도움말","📖"]];
+const ST_TABS=[["gen","일반","⚙️"],["sync","가져오기 · 기준","🔄"],["view","화면","🎨"],["pie","바로가기 패널","🎯"],["keys","단축키","⌨️"],["font","글꼴","🔤"],["write","레드마인 쓰기","✍️"],["backup","백업","💾"],["help","도움말","📖"]];
 const sMore=html=>`<details class="smore"><summary>자세히</summary><div class="desc">${html}</div></details>`;     // 긴 설명은 접어 둔다
 /* 긴 목록(백업 파일 · 쓰기 기록 · 깃허브 백업 시점)은 접어 두고 개수만 보인다. 펼친 상태는 기억 */
 const sFold=(id,title,n,html)=>`<details class="sfold" data-sfold="${id}" ${(ui.setFold||{})[id]?"open":""}><summary>${title} <span class="cnt">${n}</span></summary><div class="flist">${html}</div></details>`;
@@ -78,17 +78,16 @@ async function renderSettings(){
      <div class="srow"><span class="sl">메뉴 줄 간격</span><div class="sc"><div class="seg"><button type="button" id="ndNorm" class="${ui.navDense?"":"on"}">보통</button><button type="button" id="ndDense" class="${ui.navDense?"on":""}">촘촘</button></div></div></div>
      <div class="srow"><span class="sl">메뉴에 보일 항목</span><div class="sc navopt">${NAV_OPT.map(([k,l])=>`<label class="chk"><input type="checkbox" data-navopt="${k}" ${navHid(k)?"":"checked"}> ${l}</label>`).join("")}<span class="hint">끈 항목은 왼쪽 메뉴에서 숨겨요 · <b>오늘</b>과 지금 보는 화면은 늘 보여요</span></div></div>
      <div class="srow"><span class="sl">우클릭 메뉴</span><div class="sc ctxopt"><label class="chk"><input type="checkbox" id="ctxNative" ${ui.ctxNative?"checked":""}> 브라우저 기본 메뉴 쓰기</label>
-       <table class="ctxtbl"><thead><tr><th>보이기</th><th>항목</th><th title="메뉴가 떠 있을 때 이 글자를 누르면 바로 실행">메뉴 키</th><th title="메뉴 없이 어디서나 바로 실행 (Ctrl · Alt 조합 또는 F1~F12)">바로 실행 단축키</th></tr></thead><tbody>
-       ${Object.entries(CTX_GROUPS).map(([g,gl])=>`<tr class="ctxgh"><td colspan="4">${gl}</td></tr>`+CTX_ITEMS.filter(x=>x[2]===g).map(([k,l])=>`<tr data-ctxrow="${k}"><td><input type="checkbox" data-ctxopt="${k}" ${ctxOn(k)?"checked":""} ${ui.ctxNative?"disabled":""} aria-label="${esc(l)} 보이기"></td><td>${esc(l)}</td><td><kbd class="ck">${esc(CTX_ACCEL[k]||"")}</kbd></td>
-         <td>${CTX_DEFKEY[k]&&!ctxKeyOf(k)?`<kbd class="ctxdef" title="원래부터 있는 단축키예요 (다른 키를 더 지정할 수 있어요)">${esc(CTX_DEFKEY[k])}</kbd><span class="meta ctxdeft">기본</span>`:""}<button type="button" class="mini ctxkey" data-ctxkey="${k}">${ctxKeyOf(k)?`<kbd>${esc(ctxKeyOf(k))}</kbd>`:CTX_DEFKEY[k]?"＋ 다른 키":"지정"}</button>${ctxKeyOf(k)?`<button type="button" class="icon ctxkeyx" data-ctxkeyx="${k}" title="단축키 지우기">✕</button>`:""}${ctxKeyOf(k)&&ctxKeyCheck(ctxKeyOf(k),k).warn?`<span class="ctxwarn" title="${esc(ctxKeyCheck(ctxKeyOf(k),k).warn)}">⚠</span>`:""}</td></tr>`).join("")).join("")}
+       <table class="ctxtbl"><thead><tr><th>보이기</th><th>항목</th><th title="메뉴가 떠 있을 때 이 글자를 누르면 바로 실행">메뉴 키</th></tr></thead><tbody>
+       ${Object.entries(CTX_GROUPS).map(([g,gl])=>`<tr class="ctxgh"><td colspan="3">${gl}</td></tr>`+CTX_ITEMS.filter(x=>x[2]===g).map(([k,l])=>`<tr data-ctxrow="${k}"><td><input type="checkbox" data-ctxopt="${k}" ${ctxOn(k)?"checked":""} ${ui.ctxNative?"disabled":""} aria-label="${esc(l)} 보이기"></td><td>${esc(l)}</td><td><kbd class="ck">${esc(CTX_ACCEL[k]||"")}</kbd></td></tr>`).join("")).join("")}
        </tbody></table>
-       <span class="hint">그 자리에서 쓸 수 있는 항목만 메뉴에 나와요. 메뉴가 떠 있을 때 <b>메뉴 키</b>(글자)를 누르면 바로 실행되고, <b>바로 실행 단축키</b>는 메뉴 없이 어디서나 실행돼요 (링크 · 사진 · 일감은 마우스가 있는 곳, 없으면 지금 연 노트). 단축키끼리 · 앱 단축키와는 겹칠 수 없고, 윈도우 · 브라우저가 먼저 쓰는 키는 ⚠ 로 알려 줘요 · <b>Shift+우클릭</b>은 언제나 브라우저 기본 메뉴</span></div></div>
+       <span class="hint">그 자리에서 쓸 수 있는 항목만 메뉴에 나와요. 메뉴가 떠 있을 때 <b>메뉴 키</b>(글자)를 누르면 바로 실행돼요. 메뉴 없이 바로 실행하는 키는 <b>단축키</b> 탭에서 정해요 · <b>Shift+우클릭</b>은 언제나 브라우저 기본 메뉴</span></div></div>
      <div class="srow"><span class="sl">확대/축소</span><div class="sc"><label class="chk"><input type="checkbox" id="zAllow" ${ui.allowZoom?"checked":""}> 허용</label><span class="hint">기본은 막혀 있어요 · Ctrl+0 = 100%</span></div></div>
      <div class="srow"><span class="sl">개발자 도구</span><div class="sc"><label class="chk"><input type="checkbox" id="dtAllow" ${ui.allowDevtools?"checked":""}> 허용</label><span class="hint">기본은 막혀 있어요 · F12 · Ctrl+Shift+I / J / C · Ctrl+U(소스 보기)</span></div></div>
      ${sMore(`<b>새 디자인</b>: 선 아이콘 · 밑줄 탭 · 묶은 메뉴로 화면을 덜어 낸 모양이에요. 정리 기록 자동 저장, 댓글 상태 선택칸, 목록형 오늘 화면 같은 동작도 함께 바뀌어요. 저장된 데이터는 똑같아요.<br><b>노트 모양</b>: 한 장의 문서(굵은 구분선 + 큰 제목)처럼 보거나 예전처럼 카드로 나눠 봐요.<br><b>메뉴 줄 간격</b>: 메뉴가 길어 스크롤이 생기면 촘촘으로. 새 디자인에서는 메뉴 묶음 제목을 눌러 접고, 가져오기 단추 옆 ▸ 로 아래 안내를 접어요.<br><b>확대/축소</b>: 크롬 기반이라 확대하면 화면이 어긋날 수 있어 기본은 막아 둬요(Ctrl+휠 · Ctrl +/- · 두 손가락). 글자 크기는 <b>글꼴</b> 탭에서 바꾸세요.`)}`)}
 
-   ${sec("keys","바로가기 패널","마우스 <b>휠 버튼을 누르고 있으면</b> 그 자리에 떠요. 칸 위로 옮겨서 떼면 실행되고, 가운데나 바깥에서 떼면 그냥 닫혀요.",pieSetHtml())}
-   ${sec("keys","앱 단축키","",keySetHtml())}
+   ${sec("pie","바로가기 패널","마우스 <b>휠 버튼을 누르고 있으면</b> 그 자리에 떠요. 칸 위로 옮겨서 떼면 실행되고, 가운데나 바깥에서 떼면 그냥 닫혀요.",pieSetHtml())}
+   ${sec("keys","단축키","＋ 를 누르고 새 키를 누르면 더해져요. 한 기능에 여러 개를 둘 수 있어요.",keySetHtml())}
 
    ${sec("font","글꼴","서버에 저장돼서 어느 창에서 열어도 같아요.",`
      <div class="srow"><span class="sl">본문 글꼴</span><div class="sc"><select id="fBody">${fontOpts(BODY_FONTS,S.font_body)}</select></div></div>
@@ -160,8 +159,6 @@ async function renderSettings(){
   if($("#dlIcon"))$("#dlIcon").onchange=e=>{ui.dlIcon=e.target.checked;saveUI();if($("#dlpanel.show"))dlPaint()};
   if($("#dlDirBtn")){$("#dlDirBtn").onclick=dlFolderDialog;$("#dlDirOpen").onclick=()=>dlAct("reveal");api("/api/dl").then(r=>{if($("#dlDirNow"))$("#dlDirNow").textContent=r.folder}).catch(()=>{})}
   $("#ctxNative").onchange=e=>{ui.ctxNative=e.target.checked;saveUI();$("#modal").querySelectorAll("[data-ctxopt]").forEach(c=>c.disabled=ui.ctxNative);toast(ui.ctxNative?"우클릭하면 브라우저 기본 메뉴가 떠요":"우클릭하면 앱 메뉴가 떠요",2200)};
-  $("#modal").querySelectorAll("[data-ctxkeyx]").forEach(b=>b.onclick=()=>{const m=Object.assign({},ui.ctxKeys);delete m[b.dataset.ctxkeyx];ui.ctxKeys=m;saveUI();renderSettings()});
-  $("#modal").querySelectorAll("[data-ctxkey]").forEach(b=>b.onclick=()=>ctxRecord(b.dataset.ctxkey,b));
   $("#modal").querySelectorAll("[data-ctxopt]").forEach(c=>c.onchange=()=>{const h=new Set(ui.ctxOff||[]);if(c.checked)h.delete(c.dataset.ctxopt);else h.add(c.dataset.ctxopt);ui.ctxOff=[...h];saveUI()});
   $("#modal").querySelectorAll("[data-navopt]").forEach(c=>c.onchange=()=>{const k=c.dataset.navopt,h=new Set(ui.navHide||[]);
     if(c.checked){h.delete(k);if(k==="vault")VAULTS.forEach(([v])=>h.delete(v))}else h.add(k);ui.navHide=[...h];

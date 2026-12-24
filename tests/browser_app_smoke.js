@@ -212,9 +212,9 @@
     ev('mouseup',cx,cy-110,1,0);await wait(250);check('release on a slice runs it',!$('#pie')&&nav==='today');
     ui.pieKeep=['blank'];const kept=ev('mousedown',cx,cy);check('kept zones stay with the browser',!kept.defaultPrevented&&!$('#pie'));
     const kd=(code,o={})=>{const e=new KeyboardEvent('keydown',{code,key:code.replace('Key','').toLowerCase(),bubbles:true,cancelable:true,...o});document.body.dispatchEvent(e);return e};
-    ui.keys={downloads:'Ctrl+K','go:todo':'F2',tabClose:''};
+    ui.keys={downloads:['Ctrl+K'],'go:todo':['F2','Alt+U'],tabClose:[]};
     check('freed browser keys stay blocked',kd('KeyJ',{ctrlKey:true}).defaultPrevented&&!$('#dlpanel.show')&&kd('KeyW',{ctrlKey:true}).defaultPrevented);
-    kd('F2',{key:'F2'});check('a screen can have its own key',nav==='todo');
+    kd('F2',{key:'F2'});check('a screen can have its own key',nav==='todo');setNav('memo');kd('KeyU',{altKey:true});check('a feature can have several keys',nav==='todo');
     check('key conflicts are refused',!!keyCheck('Ctrl+K','app:save').block&&!!keyCheck('Ctrl+Q','ctx:copy').block&&!!keyCheck('A','app:gsearch').block&&!keyCheck('Ctrl+J','app:save').block);
     ui.pie=pieWas;ui.pieKeep=keepWas;ui.keys=keysWas;saveUI();setNav('today');await wait(50)}
     check('no uncaught full-page script errors',window.__smokeErrors.length===0);

@@ -55,11 +55,10 @@ const CTX_ACCEL={memoNew:"N",memoTodo:"T",memoRange:"P",memoPins:"G",memoPin:"P"
 /* 기본 단축키: 원래부터 있는 키(브라우저 편집 키 · 앱 단축키). 메뉴와 설정 표에 보여 주고, 지정한 단축키가 없으면 이것이 그 항목의 단축키 */
 const CTX_DEFKEY={undo:"Ctrl+Z",cut:"Ctrl+X",copy:"Ctrl+C",paste:"Ctrl+V",selectAll:"Ctrl+A",get downloads(){return keyText("downloads")},reload:"F5"};
 const ctxOn=k=>!(ui.ctxOff||[]).includes(k);
-/* ---------- 바로 실행 단축키 (설정 → 화면 구성 → 우클릭 메뉴): 메뉴 없이 그 항목을 실행한다 (ui.ctxKeys = {항목: "Ctrl+Shift+D"}) ---------- */
+/* ---------- 바로 실행 단축키 (설정 → 단축키): 메뉴 없이 그 항목을 실행한다 (ui.ctxKeys = {항목: "Ctrl+Shift+D"}) ---------- */
 /* 키 이름 읽기 · 앱 단축키 · 겹침 검사는 keys.js */
 const ctxKeyOf=k=>((ui.ctxKeys||{})[k]||"");
 const ctxKeyShown=k=>ctxKeyOf(k)||CTX_DEFKEY[k]||"";      // 화면에 보일 단축키: 지정한 것, 없으면 기본
-const ctxKeyCheck=(combo,self)=>keyCheck(combo,"ctx:"+self);
 let ctxLastPt=null,ctxRec=false;
 addEventListener("mousemove",e=>{ctxLastPt=[e.clientX,e.clientY]},{passive:true});
 function ctxContext(t){      // 그 자리(우클릭한 곳 · 단축키는 마우스가 있는 곳과 지금 포커스)에서 쓸 수 있는 것
@@ -121,29 +120,27 @@ function ctxShow(x,y,items,c){
     b.onclick=()=>run(+b.dataset.ci);b.onmouseenter=()=>mark(+b.dataset.ci)});
   setTimeout(()=>{document.addEventListener("mousedown",out,true);addEventListener("keydown",key,true);addEventListener("blur",close)},0);
 }
-/* 설정에서 단축키 지정: 다음에 누르는 키 조합을 받는다 (Esc = 취소 · Backspace/Delete = 지우기). 겹치면 막고, 윈도우 · 브라우저가 쓰는 키면 주의를 보여 주고 물어본다.
+/* 설정에서 단축키 지정: 다음에 누르는 키 조합을 받는다 (Esc 나 다른 곳 누르기 = 취소). 다른 기능이 쓰는 키면 옮겨 올지, 윈도우 · 브라우저가 쓰는 키면 그래도 쓸지 물어본다.
    윈도우가 가져가는 키(Ctrl+Alt+Delete · Win 키 조합 등)는 눌러도 앱에 오지 않아 여기서 받을 수 없다 — 그래서 아무 일도 안 일어나면 그 키는 쓸 수 없는 것 */
-function keyRecord(btn,{label,check,save,done:after}){
-  if(ctxRec)return;ctxRec=true;btn.classList.add("rec");btn.textContent="키를 누르세요… (Esc 취소)";
-  const hint=setTimeout(()=>{if(ctxRec)btn.textContent="키를 누르세요… (안 잡히면 윈도우가 쓰는 키예요 · Esc 취소)"},4000);
+function keyRecord(btn,o){
+  const {label="",check,save,done:after,quiet}=o;
+  if(ctxRec)return;ctxRec=true;btn.classList.add("rec");btn.textContent="키를 누르세요…";btn.title="Esc 로 취소";
+  const hint=setTimeout(()=>{if(ctxRec)btn.textContent="안 잡히면 윈도우가 쓰는 키예요 · Esc 취소"},4000);
   const stop=()=>{ctxRec=false;clearTimeout(hint);removeEventListener("keydown",on,true);removeEventListener("mousedown",away,true)};
   const done=()=>{stop();after()};
-  const away=e=>{if(!btn.contains(e.target))done()};      // 다른 곳을 누르면 취소 (키를 기다리는 채로 남지 않게)
+  const away=e=>{if(!btn.contains(e.target))done()};      // 키를 기다리는 채로 남지 않게
   const on=async e=>{
     if(["Control","Alt","Shift","Meta","HangulMode","HanjaMode","Process"].includes(e.key)||e.isComposing)return;   // 조합 키만 누른 동안은 기다린다
     e.preventDefault();e.stopPropagation();
     if(e.key==="Escape"&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){done();return}
-    if((e.key==="Backspace"||e.key==="Delete")&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){save("");toast(`‘${label}’ 단축키를 지웠어요`,2000);done();return}
     const combo=keyCombo(e),chk=check(combo);
-    if(chk.block){toast(`${combo||"이 키"}: ${chk.block}`,4500);return}      // 다른 키를 다시 누를 수 있게 기다린다
+    if(!combo||chk.block&&!chk.own){toast(`${combo||"이 키"}: ${chk.block||"키를 알아보지 못했어요"}`,4500);return}      // 다른 키를 다시 누를 수 있게 기다린다
     stop();
+    if(chk.own&&!await wdlg({title:`${esc(combo)} 을(를) 옮겨 올까요?`,ok:"옮겨 오기",cancel:"다른 키 고르기",focusNo:true,
+      body:`${esc(chk.block)}.<br><span class="meta">옮겨 오면 거기에서는 빠지고 ‘${esc(label)}’ 에 들어가요.</span>`})){keyRecord(btn,o);return}
     if(chk.warn&&!await wdlg({title:`⚠ ${esc(combo)} 은(는) 잘 안 될 수 있어요`,ok:"그래도 쓰기",cancel:"다른 키 고르기",focusNo:true,
-      body:`${esc(chk.warn)}.<br><span class="meta">지정한 뒤 눌러 봐서 ‘${esc(label)}’ 이(가) 실행되지 않으면 다른 키로 바꿔 주세요.</span>`})){keyRecord(btn,{label,check,save,done:after});return}
-    save(combo);toast(`‘${label}’ 단축키: ${combo}`,2500);after();
+      body:`${esc(chk.warn)}.<br><span class="meta">지정한 뒤 눌러 봐서 ‘${esc(label)}’ 이(가) 실행되지 않으면 다른 키로 바꿔 주세요.</span>`})){keyRecord(btn,o);return}
+    save(combo,chk.own);if(!quiet)toast(`‘${label}’ 단축키: ${combo}`,2500);after();
   };
   addEventListener("keydown",on,true);addEventListener("mousedown",away,true);
-}
-function ctxRecord(k,btn){
-  keyRecord(btn,{label:(CTX_ITEMS.find(x=>x[0]===k)||[])[1]||k,check:c=>ctxKeyCheck(c,k),done:renderSettings,
-    save:v=>{const m=Object.assign({},ui.ctxKeys);if(v)m[k]=v;else delete m[k];ui.ctxKeys=m;saveUI()}});
 }

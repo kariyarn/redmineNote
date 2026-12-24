@@ -107,7 +107,7 @@ addEventListener("keydown",e=>{
   else if((e.key==="Enter"||e.key===" ")&&pie.sel>=0)piePick(pie.sel);
 },true);
 
-/* ---------- 설정 → 단축키 → 바로가기 패널 ---------- */
+/* ---------- 설정 → 바로가기 패널 ---------- */
 const pieSetHtml=()=>`<div class="pie-set"><div class="pie-ed">
     <div id="pieRows" class="pie-rows"></div>
     <div class="row pie-add"><select id="pieAdd" aria-label="패널에 추가할 화면 · 기능"><option value="">＋ 화면 · 기능 추가</option><optgroup label="화면">${APP_SCREENS.map(([k,l])=>`<option value="nav:${k}">${l}</option>`).join("")}</optgroup><optgroup label="기능">${APP_ACTS.map(([k,l])=>`<option value="act:${k}">${l}</option>`).join("")}</optgroup></select>
@@ -115,6 +115,7 @@ const pieSetHtml=()=>`<div class="pie-set"><div class="pie-ed">
     <div id="pieHits" class="pie-hits"></div>
     <div class="row"><button type="button" class="mini" id="pieReset">기본 구성으로</button><span class="meta" id="pieN"></span></div>
   </div><div class="pie-prev" id="piePrev" aria-hidden="true"></div></div>
+  <h5 class="pie-h5">여는 방법</h5><div id="pieKeyRow" class="hk-list"></div>
   <div class="srow"><span class="sl">휠 클릭</span><div class="sc pie-zones">${PIE_ZONES.map(([z,l,old])=>`<label><span>${l}</span><select data-pz="${z}"><option value="">바로가기 패널</option><option value="keep" ${pieKeeps(z)?"selected":""}>${old}</option></select></label>`).join("")}
     <span class="hint">휠 클릭으로 원래 하던 일과 겹치는 곳은 하나씩 고를 수 있어요. 패널로 두어도 <b>Ctrl+휠 클릭</b>은 늘 원래 동작이에요.</span></div></div>`;
 function pieSetPaint(){
@@ -140,6 +141,6 @@ const pieHas=x=>pieList().some(y=>y.t===x.t&&String(y.k)===String(x.k));
 function pieAdd(x){      // 설정 · 우클릭 메뉴에서 칸 더하기
   const l=pieList();
   if(pieHas(x)){toast("이미 패널에 있어요",2000);return false}
-  if(l.length>=PIE_MAX){toast(`바로가기 패널은 ${PIE_MAX}개까지예요 — 설정 → 단축키에서 하나를 빼 주세요`,4000);return false}
+  if(l.length>=PIE_MAX){toast(`바로가기 패널은 ${PIE_MAX}개까지예요 — 설정 → 바로가기 패널에서 하나를 빼 주세요`,4000);return false}
   ui.pie=[...l,x];saveUI();pieSetPaint();return true;
 }
