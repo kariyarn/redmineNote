@@ -24,6 +24,7 @@ from .fonts import font_files
 from . import downloads as dl
 from .comment_format import image_path
 from .lifecycle import open_or_notify, shutdown
+from .mouse import tap_idle_key
 from .redmine import check_login, explain, fetch_ids, fetch_linked, my_id, rm_issue, rm_members, rm_statuses, sync
 from .rm_deploy import deploy_issues, deploy_state, rm_peek, rm_projects, rm_search
 from .rm_write import do_write, parse_write_request, preview_write, recover_write, refresh_local, rm_attachments, write_info
@@ -681,6 +682,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(obj, code)
             elif u.path == "/api/second-launch":  # 이미 켜져 있는데 또 실행됨
                 self.send_json({"ok": True, "opened": open_or_notify()})
+            elif u.path == "/api/wheel-stop":  # 바로가기 패널이 열릴 때: 브라우저 자동 스크롤 끝내기
+                self.send_json({"ok": tap_idle_key()})
             elif u.path == "/api/quit":
                 self.send_json({"ok": True})
                 threading.Timer(0.4, shutdown).start()

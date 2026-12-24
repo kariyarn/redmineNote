@@ -40,7 +40,7 @@ document.addEventListener("keydown",e=>{const b=keyHit("back",e);if(b||keyHit("f
 history.replaceState({rn:1},"");
 const navSentinel=()=>history.pushState({rn:1},"");
 addEventListener("pointerdown",navSentinel,{once:true});addEventListener("keydown",navSentinel,{once:true});   // 터치패드 제스처 등 다른 뒤로가기도 앱 안에서 처리
-addEventListener("popstate",()=>{navSentinel();goBack()});      // (터치패드 등의 앞으로 제스처는 브라우저가 알려 주지 않아 지원하지 않는다)
+addEventListener("popstate",()=>{navSentinel();if(!ctxRec)goBack()});      // (터치패드 등의 앞으로 제스처는 브라우저가 알려 주지 않아 지원하지 않는다)
 applyUI();applyTheme();
 /* 화면이 열려 있는 동안 서버에 신호를 보낸다. 창을 닫으면 신호가 끊기고, 서버는 잠시 뒤 스스로 종료한다. */
 const ping=()=>fetch("/api/ping",{method:"POST",keepalive:true}).catch(()=>{});

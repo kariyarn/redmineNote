@@ -2,7 +2,7 @@
    모든 앱 단축키는 KEY_ACTS 한 곳에 모으고, 각 화면의 키 처리는 keyHit("이름",e) 로만 묻는다. 새 단축키를 만들 때도 여기에 한 줄 더한다.
    한 기능에 키를 여러 개 둘 수 있다. 저장: ui.keys={이름:["Ctrl+K"]} (빈 배열 = 끔, 없으면 기본). 글 쓸 때의 키(Ctrl+B · Ctrl+Enter …)와 번호 이동(Ctrl+1~9 · Alt+1~8)은 바꾸지 않는다(FIXED_KEYS). */
 const KEY_NAME={ArrowLeft:"Left",ArrowRight:"Right",ArrowUp:"Up",ArrowDown:"Down",Escape:"Esc",Delete:"Delete",Backspace:"Backspace",Enter:"Enter",Tab:"Tab",Space:"Space",
-  PageUp:"PageUp",PageDown:"PageDown",Home:"Home",End:"End",Insert:"Insert",Minus:"-",Equal:"=",Comma:",",Period:".",Slash:"/",NumpadDivide:"/",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Backslash:"\\",Backquote:"`"};
+  PageUp:"PageUp",PageDown:"PageDown",Home:"Home",End:"End",Insert:"Insert",Minus:"-",Equal:"=",Comma:",",Period:".",Slash:"/",NumpadDivide:"/",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Backslash:"\\",Backquote:"`",BrowserBack:"BrowserBack",BrowserForward:"BrowserForward"};
 function keyCombo(e){      // 눌린 키 → "Ctrl+Alt+Shift+K" (자판 배열 · 한/영 상태와 상관없이 e.code 로, 없을 때만 e.key)
   const c=e.code||"";let k=/^Key[A-Z]$/.test(c)?c.slice(3):/^Digit\d$/.test(c)?c.slice(5):/^Numpad\d$/.test(c)?c.slice(6):/^F\d{1,2}$/.test(c)?c:KEY_NAME[c]||"";
   if(!k&&!c){const q=e.key||"";k=/^[a-z0-9]$/i.test(q)?q.toUpperCase():/^F\d{1,2}$/.test(q)||q==="/"?q:KEY_NAME[q]||""}

@@ -62,14 +62,14 @@ async function pieRun(x){
   }
   if(x.t==="act")return appAct(x.k)[3]();
   if(x.t==="nav"){setNav(x.k);toTop();return}
-  const id=+x.k;if(pieNote(x)){openNote(id);return}
+  const id=+x.k;if(pieNote(x)){openNote(id);$("#center").scrollTop=0;return}      // 이미 열어 둔 탭이어도 맨 위부터
   if(!await askC(`#${id} 노트가 이 PC에 없어요. 레드마인에서 열까요?`,{ok:"레드마인에서 열기"}))return;
   openExternal(`${cfg.url}/issues/${id}`);
 }
 function pieOpenKey(){if(pie.el){pieClose();return}const p=ctxLastPt||[innerWidth/2,innerHeight/2];pieShow(p[0],p[1],false)}
 
 /* 마우스 버튼: 창의 '캡처' 단계에서 먼저 받는다. 누르는 순간에는 아무것도 막지 않아 원래 동작(윈도우 자동 스크롤 등)이 평소처럼 시작되고,
-   꾹 누른 것이 확인되면 그때 자동 스크롤을 끄고 패널로 바꾼다. 그 전에 떼거나 끌기 시작하면(끌어서 스크롤) 패널은 뜨지 않는다 */
+   꾹 누른 것이 확인되면 그때 자동 스크롤을 끄고(pieNative) 패널로 바꾼다. 그 전에 떼거나 끌기 시작하면(끌어서 스크롤) 패널은 뜨지 않는다 */
 const PIE_DRAG=15;      // 브라우저의 자동 스크롤이 움직이기 시작하는 거리
 const PIE_BTN={M1:"휠 버튼",M2:"오른쪽 버튼",M3:"뒤로 버튼",M4:"앞으로 버튼"},PIE_BIT={1:4,2:2,3:8,4:16};
 const PIE_HOLD=300,PIE_HOLDS=[[0,"누르자마자"],[200,"짧게 (0.2초)"],[300,"보통 (0.3초)"],[500,"길게 (0.5초)"]];
@@ -79,7 +79,11 @@ const pieHoldOf=c=>c==="M2"?pieHold()||PIE_HOLD:pieHold();      // 오른쪽 버
 const pieCombo=e=>e.metaKey||!PIE_BTN["M"+e.button]?"":(e.ctrlKey?"Ctrl+":"")+(e.altKey?"Alt+":"")+(e.shiftKey?"Shift+":"")+"M"+e.button;
 const pieStop=e=>{e.preventDefault();e.stopImmediatePropagation()};
 const pieMine=e=>{const c=pieCombo(e);return !!c&&pieMice().includes(c)&&!appBusy()&&!ctxRec&&!(e.button===1&&pieKeeps(pieZone(e.target)))};
-function pieNoScroll(t){      // 이미 시작된 브라우저 자동 스크롤 끄기: 끄는 명령이 따로 없어, 스크롤되는 칸의 배치를 한 번 새로 만들게 한다 (스크롤 위치 · 글은 그대로, 화면도 깜빡이지 않는다)
+/* 이미 시작된 브라우저 자동 스크롤 끄기. 화면(JS)에서 끄는 명령은 없고 '아무 키나 누르면' 끝나므로, 서버가 아무 기능 없는 키(F24)를 한 번 눌러 준다 → 스크롤 · 커서 모양이 모두 원래대로.
+   그 전까지는 창 전체를 덮은 패널 때문에 스크롤되지 않는다. 키를 못 보냈을 때도 멀리(PIE_FAR) 옮겼다 떼면 브라우저가 스스로 끝내고, 제자리에서 뗐으면 pieNoScroll 로 스크롤만이라도 막는다 */
+const PIE_FAR=20;
+const pieNative=()=>post("/api/wheel-stop",{}).then(r=>!!r.ok,()=>false);
+function pieNoScroll(t){      // 스크롤되는 칸의 배치를 한 번 새로 만들어 자동 스크롤이 놓치게 한다 (스크롤 위치 · 글은 그대로. 커서 모양은 다음 클릭까지 남는다)
   let box=null;for(let e=t&&t.closest?t:t&&t.parentElement;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement){
     const s=getComputedStyle(e);if(/auto|scroll/.test(s.overflowY+s.overflowX)&&(e.scrollHeight>e.clientHeight||e.scrollWidth>e.clientWidth))box=e}
   if(!box)return;
@@ -99,18 +103,21 @@ addEventListener("mousedown",e=>{
     const i=pieAt(e.clientX,e.clientY);i>=0?piePick(i):pieClose();return;
   }
   if(!pieMine(e))return;
-  pie.btn=e.button;pie.at=pie.from=[e.clientX,e.clientY];
-  const ms=pieHoldOf(pieCombo(e)),back=pieFocus(),t=e.target,show=()=>{pie.wait=null;if(appBusy())return;pie.eat=true;if(ms){if(pie.btn===1)pieNoScroll(t);back()}document.querySelectorAll(".popmenu").forEach(m=>m.remove());pieShow(pie.at[0],pie.at[1],true)};
+  pie.btn=e.button;pie.seen=pie.far=false;pie.left=null;pie.scr=[e.screenX,e.screenY];pie.at=pie.from=[e.clientX,e.clientY];
+  const ms=pieHoldOf(pieCombo(e)),back=pieFocus(),t=e.target,show=()=>{pie.wait=null;if(appBusy())return;pie.eat=true;if(ms){if(pie.btn===1){const ok=pieNative();pie.left=()=>ok.then(k=>{if(!k)pieNoScroll(t)})}back()}document.querySelectorAll(".popmenu").forEach(m=>m.remove());pieShow(pie.at[0],pie.at[1],true)};
   if(ms)pie.wait=setTimeout(show,ms);else{pieStop(e);show()}
 },true);
 addEventListener("mousemove",e=>{
-  const off=!(e.buttons&PIE_BIT[pie.btn]);
+  const has=!!(e.buttons&PIE_BIT[pie.btn]);if(has)pie.seen=true;
+  const off=!has&&(pie.btn<3||pie.seen);      // 뒤로 · 앞으로 버튼은 누르고 있어도 알려 주지 않는 마우스가 있다
+  if(pie.scr&&Math.max(Math.abs(e.screenX-pie.scr[0]),Math.abs(e.screenY-pie.scr[1]))>PIE_FAR)pie.far=true;
   if(pie.wait){pie.at=[e.clientX,e.clientY];if(off||pie.btn===1&&Math.hypot(pie.at[0]-pie.from[0],pie.at[1]-pie.from[1])>PIE_DRAG)pieUnwait();return}
   if(!pie.el)return;
   if(pie.hold&&off){pieClose();return}      // 창 밖에서 떼어 놓친 경우: 실행하지 않고 닫는다
   pieMove(e.clientX,e.clientY);
 },true);
 addEventListener("mouseup",e=>{
+  if(e.button===pie.btn&&pie.left){if(!pie.far)pie.left();pie.left=null}
   if(e.button===pie.btn)pieUnwait();      // 열리기 전에 뗐다 = 짧은 클릭: 그대로 흘려보내 원래 동작을 하게 한다
   if(pie.eat)pieStop(e);
   if(!pie.el||!pie.hold||e.button!==pie.btn)return;
@@ -177,11 +184,18 @@ function pieMousePaint(){      // 마우스로 열기: 단축키 목록과 같�
 }
 function pieMouseRecord(btn,save,after){      // 다음에 누르는 마우스 버튼을 받는다. Esc 나 왼쪽 버튼 = 취소
   if(ctxRec)return;ctxRec=true;btn.classList.add("rec");btn.textContent="마우스 버튼을 누르세요… (Esc 취소)";
-  const stop=()=>{ctxRec=false;removeEventListener("mousedown",on,true);removeEventListener("keydown",key,true);after()};
-  const key=e=>{if(e.key==="Escape"){pieStop(e);stop()}};
+  const stop=()=>{ctxRec=false;removeEventListener("mousedown",on,true);removeEventListener("keydown",key,true);removeEventListener("popstate",nav,true);after()};
+  const nav=()=>{stop();toast("이 마우스는 버튼 대신 ‘뒤로 가기’ 명령을 보내고 있어요. 마우스 프로그램에서 이 버튼을 기본(일반 버튼)으로 바꿔 주세요",7000)};
+  const key=async e=>{
+    if(e.key==="Escape"){pieStop(e);stop();return}
+    const c=keyCombo(e);if(!["Alt+Left","Alt+Right","BrowserBack","BrowserForward"].includes(c))return;      // 마우스 프로그램이 뒤로 · 앞으로 버튼을 키로 바꿔 보내는 경우
+    pieStop(e);stop();const chk=keyCheck(c,"app:pie"),nm=/Left|Back/.test(c)?"뒤로":"앞으로";if(chk.block&&!chk.own){toast(chk.block,4000);return}
+    if(!await wdlg({title:`${nm} 버튼이 키보드 신호로 들어와요`,ok:"이 버튼으로 열기",cancel:"취소",focusNo:true,body:`이 마우스는 ${nm} 버튼을 누르면 <b>${esc(c)}</b> 키를 보내요. 누르고 있는 것을 알 수 없어서, <b>한 번 누르면 패널이 열리고 칸을 클릭</b>하는 방식으로 쓸 수 있어요.${chk.own?`<br><span class="meta">‘${nm}’ 단축키에서는 이 키가 빠져요.</span>`:""}`}))return;
+    if(chk.own)keyRow(chk.own).del(c);keyRow("app:pie").add(c);keySetPaint();keyTitles();
+  };
   const on=e=>{const c=pieCombo(e);if(!c){if(e.button===0){if(e.ctrlKey||e.altKey||e.shiftKey)toast("왼쪽 버튼은 쓸 수 없어요",2500);stop()}return}
     pieStop(e);pie.eat=true;stop();save(c)};
-  addEventListener("mousedown",on,true);addEventListener("keydown",key,true);
+  addEventListener("mousedown",on,true);addEventListener("keydown",key,true);addEventListener("popstate",nav,true);
 }
 const pieSave=v=>{if(v)ui.pie=v;else delete ui.pie;saveUI();pieMarks()};
 /* 패널에 넣은 노트의 표시: 목록 줄 · 노트 위쪽 · 탭에 자리를 늘 그려 두고, 패널이 바뀌면 화면을 다시 그리지 않고 켜고 끈다 */

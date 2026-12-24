@@ -47,6 +47,7 @@ function openNote(id,o={}){
   tabPlace(id,o.newTab);
   cur=id;seenOpen=id;todayWide=false;if(!NAVLABEL[nav]&&nav!=="today"&&nav!=="history")nav="history";view="note";renderAll();
   if(back&&tabScroll.has(id)&&!(cmNew&&cmNew.id===id))$("#center").scrollTop=tabScroll.get(id);     // 방금 새 댓글로 이동했으면 그대로
+  else if(ck!==id&&!(cmNew&&cmNew.id===id))$("#center").scrollTop=0;      // 처음 여는 노트는 맨 위부터 (앞 화면을 내려 보던 위치가 남지 않게)
   tabSave();
 }
 
