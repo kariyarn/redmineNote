@@ -22,16 +22,12 @@ const CTX_ITEMS=[      // [키, 이름, 묶음, 보일 때(c), 할 일(c), 메�
   ["memoColor","메모 색 바꾸기","memo",c=>!!c.stk,c=>{c.stk.classList.add("pick");const b=c.stk.querySelector('[data-a="col"]');if(b)b.focus()}],
   ["memoDel","메모 삭제","memo",c=>!!c.stk,c=>c.stk.querySelector('[data-a="del"]').click()],
   ["find","통합 검색에서 찾기","sel",c=>c.sel&&!c.edit&&c.sel.trim().length<=60,c=>gsOpen(c.sel.trim())],
-  ["noteTab","새 탭에서 열기","note",c=>!!c.note,c=>openNote(c.note,{bg:true})],
+  ["noteTab","새 탭에서 열기","note",c=>!!c.note&&!c.here,c=>openNote(c.note,{bg:true})],
   ["noteCopy","#번호 제목 복사","note",c=>!!c.note,c=>{const n=all.find(x=>x.issue_id===c.note);copyText(n?`#${n.issue_id} ${n.subject}`:`#${c.note}`,"복사했어요")}],
   ["noteRm","레드마인에서 열기 ↗","note",c=>!!c.note&&!!cfg.url,c=>openExternal(`${cfg.url}/issues/${c.note}`)],
   ["noteStar","즐겨찾기 추가 · 해제","note",c=>!!c.note,c=>toggleStar(c.note).then(()=>toast(all.find(x=>x.issue_id===c.note)?.starred?`#${c.note} 즐겨찾기했어요 ★`:`#${c.note} 즐겨찾기를 풀었어요`,2000)).catch(e=>toast("저장하지 못했어요: "+e.message,4000)),
     c=>all.find(x=>x.issue_id===c.note)?.starred?"즐겨찾기 해제 ☆":"즐겨찾기 추가 ★"],
-  ["notePie","바로가기 패널에 추가 · 빼기","note",c=>!!c.note,c=>{const x={t:"note",k:c.note};
-      if(!pieHas(x)){if(pieAdd(x))toast(`#${c.note} 을(를) 바로가기 패널에 넣었어요`,2400);return}
-      const l=pieList();if(l.length<=PIE_MIN){toast(`바로가기 패널은 ${PIE_MIN}개보다 적게 둘 수 없어요`,3000);return}
-      ui.pie=l.filter(y=>!(y.t==="note"&&+y.k===c.note));saveUI();toast(`#${c.note} 을(를) 바로가기 패널에서 뺐어요`,2400)},
-    c=>pieHas({t:"note",k:c.note})?"바로가기 패널에서 빼기":"바로가기 패널에 추가"],
+  ["notePie","바로가기 패널에 추가 · 빼기","note",c=>!!c.note,c=>pieToggle({t:"note",k:c.note}),c=>pieToggleName({t:"note",k:c.note})],
   ["noteDr","DR 모아보기 추가 · 빼기","note",c=>{const n=c.note&&all.find(x=>x.issue_id===c.note);return !!n&&drManualMode()&&catOf(n)==="DR"&&notDeploy(n)},
     c=>{drManualToggle(c.note);if(view==="summary")renderCenter();renderList()},
     c=>drManualHas(c.note)?"DR 모아보기에서 빼기":"DR 모아보기에 추가"],
@@ -69,6 +65,7 @@ function ctxContext(t){      // 그 자리(우클릭한 곳 · 단축키는 마�
     note:row?+(row.dataset.id||row.dataset.open)||0:0,row:row&&row.closest("#list")?row:null};
   c.stk=t.closest&&t.closest("#cork .stk")||null;c.cork=!!t.closest&&!!t.closest("#cork")&&!c.stk;if(c.stk)c.note=0;      // 메모 보드: 빈 곳 / 포스트잇 위
   if(c.cork&&ctxLastPt){const r=$("#cork").getBoundingClientRect();c.at={x:ctxLastPt[0]-r.left,y:ctxLastPt[1]-r.top}}
+  if(!c.note&&!row&&view==="note"&&cur&&!c.edit&&!c.sel&&!c.img&&!a&&t.closest&&t.closest("#center .notewrap")){c.note=cur;c.here=true}      // 열어 둔 노트의 빈 곳 · 본문: 그 노트
   if(c.note&&!all.some(x=>x.issue_id===c.note))c.note=0;
   return c;
 }

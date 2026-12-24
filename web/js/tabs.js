@@ -53,7 +53,7 @@ function renderTabBar(){
     if(isScr(k))return `<div class="ntab scr${on?" on":""}" role="tab" aria-selected="${on}" data-tab="${k}" draggable="true" title="${esc(NAVLABEL[k]||k)}&#10;${tip}"><span class="ntab-ic">${NAVICON[k]||""}</span><span class="ntab-t">${esc(NAVLABEL[k]||k)}</span>${x}</div>`;
     const n=all.find(a=>a.issue_id===k);if(!n)return "";
     return `<div class="ntab${on?" on":""}${k!==cur&&isUnseen(n)?" unseen":""}" role="tab" aria-selected="${on}" data-tab="${k}" draggable="true" title="#${k} ${esc(n.subject)}&#10;${tip}">`
-      +`<span class="ntab-dot s-${stOf(n)}"></span><span class="ntab-no">#${k}</span><span class="ntab-t">${esc(n.subject)}</span>${x}</div>`}).join("")}</div>`:"";
+      +`<span class="ntab-dot s-${stOf(n)}"></span><span class="ntab-no">#${k}</span>${pieMark1(k)}<span class="ntab-t">${esc(n.subject)}</span>${x}</div>`}).join("")}</div>`:"";
   wireTabs();
 }
 function tabAfterClose(gone,nx){  // 지금 탭을 닫은 뒤: 다음 탭으로, 없으면 노트는 비우고 화면은 오늘로
@@ -87,7 +87,7 @@ function wireTabs(){
     t.onmousedown=e=>{if(e.button===1)e.preventDefault()};      // 휠 클릭의 자동 스크롤을 막는다
     t.onauxclick=e=>{if(e.button===1){e.preventDefault();tabClose(id)}};
     t.oncontextmenu=e=>{e.preventDefault();const i=tabs.indexOf(id);
-      popMenu(t,[["탭 닫기",()=>tabClose(id)],["다른 탭 모두 닫기",()=>tabCloseMany(x=>x===id)],["오른쪽 탭 닫기",()=>tabCloseMany(x=>tabs.indexOf(x)<=i)],...(isScr(id)?[]:[["새 레드마인 창에서 열기 ↗",()=>openExternal(`${cfg.url}/issues/${id}`)]])])};
+      popMenu(t,[["탭 닫기",()=>tabClose(id)],["다른 탭 모두 닫기",()=>tabCloseMany(x=>x===id)],["오른쪽 탭 닫기",()=>tabCloseMany(x=>tabs.indexOf(x)<=i)],...(x=>pieOk(x)?[[pieToggleName(x),()=>pieToggle(x)]]:[])(isScr(id)?{t:"nav",k:id}:{t:"note",k:id}),...(isScr(id)?[]:[["새 레드마인 창에서 열기 ↗",()=>openExternal(`${cfg.url}/issues/${id}`)]])])};
     t.ondragstart=e=>{drag=id;t.classList.add("drag");e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(id))}catch(_){}};
     t.ondragend=()=>{drag=null;bar.querySelectorAll(".ntab").forEach(x=>x.classList.remove("drag","dropl","dropr"))};
     t.ondragover=e=>{if(drag==null||drag===id)return;e.preventDefault();const r=t.getBoundingClientRect(),left=e.clientX<r.left+r.width/2;t.classList.toggle("dropl",left);t.classList.toggle("dropr",!left)};
