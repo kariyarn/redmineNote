@@ -259,7 +259,7 @@ function renderHistory(){
   }
   const rest=list.length-shown,fa=histActive();
   const sub=q?`‘${esc($("#q").value.trim())}’ 검색 결과 ${list.length}건 · 모든 조건과 상관없이 전체에서 찾았어요`:`내 일 ${list.length}건${fa?` · 필터 ${fa}개 적용 중`:""}`;
-  const empty=!list.length?(!all.length?firstSyncBox():`<div class="empty2"><b>${q?"검색 결과가 없어요":"조건에 맞는 이력이 없어요"}</b>${q?"다른 단어로 찾아보거나, ‘본문·댓글까지 검색’을 켜 보세요.":(fa||sel.length?"필터나 주제를 풀어 보세요.":"레드마인에서 가져오면 여기에 쌓여요.")}${!q&&(fa||sel.length)?`<div class="row"><button id="hreset2">필터 초기화</button></div>`:""}${q?`<div class="row"><button type="button" id="hgs" title="내 노트에 없는 일감 · 위키 · 보관함 · 트러블슈팅까지 (Ctrl+Shift+F)">통합 검색에서 찾기 (레드마인 전체 포함)</button></div>`:""}</div>`):"";
+  const empty=!list.length?(!all.length?firstSyncBox():`<div class="empty2"><b>${q?"검색 결과가 없어요":"조건에 맞는 이력이 없어요"}</b>${q?"다른 단어로 찾아보거나, ‘본문·댓글까지 검색’을 켜 보세요.":(fa||sel.length?"필터나 주제를 풀어 보세요.":"레드마인에서 가져오면 여기에 쌓여요.")}${!q&&(fa||sel.length)?`<div class="row"><button id="hreset2">필터 초기화</button></div>`:""}${q?`<div class="row"><button type="button" id="hgs" title="내 노트에 없는 일감 · 위키 · 보관함 · 트러블슈팅까지${keyTip("gsearch")}">통합 검색에서 찾기 (레드마인 전체 포함)</button></div>`:""}</div>`):"";
   const copyRow="";
   setList(`<div class="pane-title">이력</div><div class="pane-sub">${sub}</div>${copyRow}${html}${rest>0?`<div class="row" style="justify-content:center;margin:14px 0"><button id="hmore">더 보기 (${rest}건 남음)</button></div>`:""}${empty}`,
     ["hist",q,sel.join(),selMode,hist.cat,hist.per,hist.flag,scopeW(),scopeR()].join("|"));

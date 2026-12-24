@@ -49,7 +49,7 @@ function renderTabBar(){
   const ck=view==="note"&&todayFull()?null:curKey();
   const show=tabs.length>1;      // 탭이 하나뿐이면 탭 줄을 숨긴다 (탭은 그대로 기억)
   bar.hidden=!show;
-  bar.innerHTML=show?`<div id="ntabs" role="tablist" aria-label="열어 둔 탭">${tabs.map(k=>{const on=k===ck,x=`<button type="button" class="ntab-x" data-tabx="${k}" title="탭 닫기 (Ctrl+W)" aria-label="탭 닫기">×</button>`,tip="휠 클릭 · × 로 닫기 · 끌어서 순서 바꾸기 · 우클릭 메뉴";
+  bar.innerHTML=show?`<div id="ntabs" role="tablist" aria-label="열어 둔 탭">${tabs.map(k=>{const on=k===ck,x=`<button type="button" class="ntab-x" data-tabx="${k}" title="탭 닫기${keyTip("tabClose")}" aria-label="탭 닫기">×</button>`,tip="휠 클릭 · × 로 닫기 · 끌어서 순서 바꾸기 · 우클릭 메뉴";
     if(isScr(k))return `<div class="ntab scr${on?" on":""}" role="tab" aria-selected="${on}" data-tab="${k}" draggable="true" title="${esc(NAVLABEL[k]||k)}&#10;${tip}"><span class="ntab-ic">${NAVICON[k]||""}</span><span class="ntab-t">${esc(NAVLABEL[k]||k)}</span>${x}</div>`;
     const n=all.find(a=>a.issue_id===k);if(!n)return "";
     return `<div class="ntab${on?" on":""}${k!==cur&&isUnseen(n)?" unseen":""}" role="tab" aria-selected="${on}" data-tab="${k}" draggable="true" title="#${k} ${esc(n.subject)}&#10;${tip}">`
@@ -100,22 +100,14 @@ function wireTabs(){
 /* 크롬과 같은 단축키. 앱 창(--app)에서는 브라우저가 Ctrl+W · Ctrl+Tab 을 화면에 먼저 넘겨 주므로 막고 탭에 쓸 수 있다.
    Ctrl+W(Ctrl+F4) = 지금 탭 닫기 (탭이 없어도 창은 닫지 않는다 — 무심코 눌러 창 전체가 닫히지 않게)
    Ctrl+Tab · Ctrl+PageDown = 다음 탭, Ctrl+Shift+Tab · Ctrl+PageUp = 이전 탭, Ctrl+1~8 = 그 번째 탭, Ctrl+9 = 마지막 탭 */
+function tabCloseNow(){
+  if(tabs.includes(curKey()))tabClose(curKey());
+  else toast("닫을 탭이 없어요 · 창을 닫으려면 오른쪽 위 × 를 누르세요",2600);
+}
 document.addEventListener("keydown",e=>{
-  if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
-  const k=e.key,dlg=$("#modal").classList.contains("show")||!!$("#wdlg.show");
-  if((k==="w"||k==="W"||e.code==="KeyW"||k==="F4")&&!e.shiftKey){
-    e.preventDefault();e.stopPropagation();
-    if(dlg)return;
-    if(tabs.includes(curKey()))tabClose(curKey());
-    else toast("닫을 탭이 없어요 · 창을 닫으려면 오른쪽 위 × 를 누르세요",2600);
-    return;
-  }
+  const dlg=$("#modal").classList.contains("show")||!!$("#wdlg.show");
+  if(keyHit("tabClose",e)){e.preventDefault();e.stopPropagation();if(!dlg)tabCloseNow();return}
   if(dlg)return;
-  if(k==="Tab"||k==="PageUp"||k==="PageDown"){e.preventDefault();tabStep(k==="PageUp"||(k==="Tab"&&e.shiftKey)?-1:1);return}
-  if(!e.shiftKey&&/^Digit[1-9]$/.test(e.code||"")&&tabs.length>1){e.preventDefault();const n=+e.code.slice(5);tabActivate(tabs[n===9?tabs.length-1:Math.min(n,tabs.length)-1])}
+  const p=keyHit("tabPrev",e);if(p||keyHit("tabNext",e)){e.preventDefault();tabStep(p?-1:1);return}
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&/^Digit[1-9]$/.test(e.code||"")&&tabs.length>1){e.preventDefault();const n=+e.code.slice(5);tabActivate(tabs[n===9?tabs.length-1:Math.min(n,tabs.length)-1])}
 },true);
-document.addEventListener("keydown",e=>{
-  if(!e.altKey||e.ctrlKey||e.metaKey||$("#modal").classList.contains("show"))return;
-  if(e.key==="PageUp"||e.key==="PageDown"){e.preventDefault();tabStep(e.key==="PageUp"?-1:1)}
-  else if(e.code==="KeyW"&&!e.shiftKey&&tabs.includes(curKey())){e.preventDefault();tabClose(curKey())}
-});

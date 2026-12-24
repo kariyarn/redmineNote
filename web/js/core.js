@@ -109,7 +109,7 @@ async function loadSettings(){
   else if(hadLocalUi)post("/api/settings",{ui_prefs2:JSON.stringify(ui)}).catch(()=>{});                                                                        // 없으면 이 브라우저의 설정을 서버로 한 번 옮긴다
   if(!ui.dictV){ui.hr=false;ui.dictV=1;saveUI()}      // 예전에 저장된 설정에 '사전 숨김'이 있어도, 주제 사전은 한 번 기본으로 다시 보이게 한다 (그 뒤에는 사용자가 정한 대로)
   uiSynced=true;
-  applyFont();
+  applyFont();keyTitles();
 }
 async function saveS(k,v){S[k]=String(v);await post("/api/settings",{[k]:String(v)})}
 
@@ -274,6 +274,6 @@ $("#q").onkeydown=e=>{   // 엔터: 맨 위 결과를 열고 검색창을 비운
   if(id)openNote(id);else renderAll();
 };
 document.addEventListener("keydown",e=>{   // / 를 누르면 검색창으로
-  if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!isTyping()&&$("#listhead").style.display!=="none"){e.preventDefault();$("#q").focus()}
+  if(keyHit("search",e)&&(e.ctrlKey||e.altKey||!isTyping())&&!appBusy()&&$("#listhead").style.display!=="none"){e.preventDefault();$("#q").focus()}
 });
 

@@ -36,7 +36,7 @@ function goForward(){
 }
 ["mousedown","mouseup","auxclick"].forEach(t=>document.addEventListener(t,e=>{
   if(e.button===3||e.button===4){e.preventDefault();if(t==="mouseup")(e.button===3?goBack:goForward)()}}));      // 마우스 뒤로(3)/앞으로(4) 버튼: 브라우저의 페이지 이동을 막고 앱 안에서 이동
-document.addEventListener("keydown",e=>{if(e.altKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();(e.key==="ArrowLeft"?goBack:goForward)()}});
+document.addEventListener("keydown",e=>{const b=keyHit("back",e);if(b||keyHit("forward",e)){e.preventDefault();(b?goBack:goForward)()}});
 history.replaceState({rn:1},"");
 const navSentinel=()=>history.pushState({rn:1},"");
 addEventListener("pointerdown",navSentinel,{once:true});addEventListener("keydown",navSentinel,{once:true});   // 터치패드 제스처 등 다른 뒤로가기도 앱 안에서 처리

@@ -284,3 +284,42 @@ input,select,textarea{border-color:var(--line);border-radius:8px}
 #dlpanel .dlfoot{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--surface);border-top:1px solid var(--line)}
 #dlpanel .dlfoot>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* 바로가기 패널 (pie.js) · 설정의 단축키 탭 */
+#pie{position:fixed;inset:0;z-index:2147483000;cursor:default;user-select:none}
+.pie-r{position:absolute;width:344px;height:344px;animation:pie-in .11s ease-out}
+@keyframes pie-in{from{opacity:0;transform:scale(.9)}}
+.pie-svg{display:block;overflow:visible;filter:drop-shadow(0 8px 22px rgba(0,0,0,.24))}
+.pie-svg path{fill:var(--surface);stroke:var(--line);stroke-width:1.5;transform-origin:center;transition:fill .08s,transform .08s}
+.pie-svg path.on{fill:var(--accent);stroke:var(--accent);transform:scale(1.045)}
+.pie-it{position:absolute;transform:translate(-50%,-50%);width:78px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;color:var(--text);pointer-events:none}
+.pie-it .ic{width:20px;height:20px;flex:none}
+.pie-it span{font-size:var(--fs2);line-height:1.25;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.pie-it i{font:600 var(--fs1)/1 var(--mono);color:var(--sub)}
+.pie-it.on,.pie-it.on i{color:var(--accent-ink)}
+.pie-it.on span{font-weight:700}
+.pie-c{position:absolute;transform:translate(-50%,-50%);width:100px;height:100px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;box-sizing:border-box;color:var(--sub);pointer-events:none}
+.pie-c span{font-size:var(--fs1);line-height:1.3;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.pie-c.has{color:var(--text);font-weight:600}
+#pie.go{pointer-events:none}
+#pie.go .pie-r{animation:pie-go .17s ease-in forwards}
+#pie.go path.on{transform:scale(1.09)}
+@keyframes pie-go{55%{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pie-r,.pie-svg path{animation:none;transition:none}}
+.pie-set{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.pie-ed{flex:1 1 320px;min-width:0}
+.pie-prev{position:relative;flex:none;width:344px;height:344px;zoom:.72}
+.pie-row{display:flex;align-items:center;gap:8px;padding:3px 0}
+.pie-row .ic{width:17px;height:17px;flex:none;color:var(--sub)}
+.pie-row>b{width:1em;font-size:var(--fs2);color:var(--sub);text-align:center}
+.pie-row .pie-b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#modal .pie-row input{flex:1 1 0;min-width:0;width:auto}
+#modal .pie-row .pie-h{border:0;background:none;cursor:grab;color:var(--sub);padding:2px 4px;touch-action:none}
+.pie-row.sorting{opacity:.6}
+.pie-add{margin:8px 0 4px;gap:8px;flex-wrap:wrap}
+#modal .pie-add>*{flex:1 1 150px;min-width:0;width:auto}
+.pie-hits{display:flex;flex-direction:column;margin-bottom:6px}
+#modal .pie-hits button{border:0;background:none;text-align:left;padding:5px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+#modal .pie-hits button:hover{background:var(--accent-soft)}
+.pie-zones label{display:flex;align-items:center;gap:10px;width:100%}
+.pie-zones label>span{flex:0 0 11.5rem}
+.keytbl kbd{font:600 var(--fs2) ui-monospace,Consolas,monospace}
